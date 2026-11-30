@@ -217,8 +217,9 @@ export default function KalenderPage() {
         <button
           type="button"
           onClick={() => setStatusFilter('all')}
-          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${statusFilter === 'all' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
-            }`}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${
+            statusFilter === 'all' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
+          }`}
         >
           <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Total Terpantau</p>
           <p className="mt-2 text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">{metrics.total}</p>
@@ -228,8 +229,9 @@ export default function KalenderPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'aktif' ? 'all' : 'aktif')}
-          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${statusFilter === 'aktif' ? 'border-[#34C759]/60 ring-1 ring-[#34C759]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
-            }`}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${
+            statusFilter === 'aktif' ? 'border-[#34C759]/60 ring-1 ring-[#34C759]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
+          }`}
         >
           <p className="text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158]">Masih Aktif</p>
           <p className="mt-2 text-[28px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.03em] tabular-nums leading-none">{metrics.aktif}</p>
@@ -239,8 +241,9 @@ export default function KalenderPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'segera_berakhir' ? 'all' : 'segera_berakhir')}
-          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${statusFilter === 'segera_berakhir' ? 'border-[#FF9F0A]/60 ring-1 ring-[#FF9F0A]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
-            }`}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${
+            statusFilter === 'segera_berakhir' ? 'border-[#FF9F0A]/60 ring-1 ring-[#FF9F0A]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
+          }`}
         >
           <p className="text-[12px] font-medium text-[#B26A00] dark:text-[#FFB340]">Segera Berakhir</p>
           <p className="mt-2 text-[28px] font-semibold text-[#B26A00] dark:text-[#FFB340] tracking-[-0.03em] tabular-nums leading-none">{metrics.segeraBerakhir}</p>
@@ -250,8 +253,9 @@ export default function KalenderPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'kadaluarsa' ? 'all' : 'kadaluarsa')}
-          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${statusFilter === 'kadaluarsa' ? 'border-[#FF3B30]/60 ring-1 ring-[#FF3B30]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
-            }`}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${
+            statusFilter === 'kadaluarsa' ? 'border-[#FF3B30]/60 ring-1 ring-[#FF3B30]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
+          }`}
         >
           <p className="text-[12px] font-medium text-[#D70015] dark:text-[#FF6961]">Sudah Kadaluarsa</p>
           <p className="mt-2 text-[28px] font-semibold text-[#D70015] dark:text-[#FF6961] tracking-[-0.03em] tabular-nums leading-none">{metrics.kadaluarsa}</p>
@@ -348,21 +352,23 @@ export default function KalenderPage() {
               <div
                 key={dayNum}
                 onClick={() => setSelectedDay(selectedDay === dayNum ? null : dayNum)}
-                className={`min-h-[70px] sm:min-h-[90px] p-2 rounded-lg border transition-all cursor-pointer flex flex-col justify-between ${isSelected
+                className={`min-h-[70px] sm:min-h-[90px] p-2 rounded-lg border transition-all cursor-pointer flex flex-col justify-between ${
+                  isSelected
                     ? 'ring-2 ring-blue-600 bg-blue-50/50 dark:bg-blue-950/40 border-blue-400 dark:border-blue-600'
                     : isToday
-                      ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'
-                      : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                  }`}
+                    ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'
+                    : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                }`}
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className={`text-xs font-semibold rounded-md w-6 h-6 flex items-center justify-center ${isToday
+                    className={`text-xs font-semibold rounded-md w-6 h-6 flex items-center justify-center ${
+                      isToday
                         ? 'bg-amber-500 text-slate-950 font-bold'
                         : isSelected
-                          ? 'bg-blue-600 text-white font-bold'
-                          : 'text-slate-800 dark:text-slate-200'
-                      }`}
+                        ? 'bg-blue-600 text-white font-bold'
+                        : 'text-slate-800 dark:text-slate-200'
+                    }`}
                   >
                     {dayNum}
                   </span>
@@ -536,12 +542,13 @@ export default function KalenderPage() {
                       </td>
                       <td className="py-3.5 px-4">
                         <span
-                          className={`font-medium text-xs ${calc.status === 'kadaluarsa'
+                          className={`font-medium text-xs ${
+                            calc.status === 'kadaluarsa'
                               ? 'text-rose-600 dark:text-rose-400'
                               : calc.status === 'segera_berakhir'
-                                ? 'text-amber-600 dark:text-amber-400'
-                                : 'text-slate-700 dark:text-slate-300'
-                            }`}
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-slate-700 dark:text-slate-300'
+                          }`}
                         >
                           {calc.message}
                         </span>
@@ -647,12 +654,13 @@ export default function KalenderPage() {
                 const calc = calculateExpiryStatus(selectedOrmas.tanggalKadaluarsa);
                 return (
                   <div
-                    className={`p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${calc.status === 'kadaluarsa'
+                    className={`p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                      calc.status === 'kadaluarsa'
                         ? 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
                         : calc.status === 'segera_berakhir'
-                          ? 'bg-[#FF9F0A]/12 text-[#B26A00] dark:text-[#FFB340]'
-                          : 'bg-[#34C759]/10 text-[#1D8A38] dark:text-[#30D158]'
-                      }`}
+                        ? 'bg-[#FF9F0A]/12 text-[#B26A00] dark:text-[#FFB340]'
+                        : 'bg-[#34C759]/10 text-[#1D8A38] dark:text-[#30D158]'
+                    }`}
                   >
                     <div>
                       <span className="text-[11px] font-medium opacity-80 block">Status Masa Berlaku</span>

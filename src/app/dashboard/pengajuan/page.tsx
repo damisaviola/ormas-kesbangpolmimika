@@ -124,7 +124,7 @@ export default function PengajuanPage() {
           setSubmissions(fresh);
         }
       })
-      .catch(() => { })
+      .catch(() => {})
       .finally(() => {
         if (isMounted) setIsLoading(false);
       });
@@ -389,17 +389,19 @@ export default function PengajuanPage() {
               key={tab.id}
               type="button"
               onClick={() => setSelectedStatus(tab.id)}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors whitespace-nowrap border cursor-pointer ${active
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors whitespace-nowrap border cursor-pointer ${
+                active
                   ? 'bg-[#0071E3] text-white border-[#0071E3] dark:bg-[#0A84FF] dark:border-[#0A84FF]'
                   : 'bg-white dark:bg-[#1C1C1E] text-[#6E6E73] dark:text-[#98989D] border-black/[0.06] dark:border-white/[0.08] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
+              }`}
             >
               <span>{tab.label}</span>
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular-nums ${active
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular-nums ${
+                  active
                     ? 'bg-white/20 text-white'
                     : 'bg-black/[0.05] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white'
-                  }`}
+                }`}
               >
                 {tab.count}
               </span>
@@ -468,10 +470,11 @@ export default function PengajuanPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${viewMode === 'card'
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${
+                  viewMode === 'card'
                     ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                     : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                  }`}
+                }`}
                 title="Tampilkan dalam bentuk Kartu"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -483,10 +486,11 @@ export default function PengajuanPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${viewMode === 'table'
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${
+                  viewMode === 'table'
                     ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                     : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                  }`}
+                }`}
                 title="Tampilkan dalam bentuk Tabel"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -644,12 +648,13 @@ export default function PengajuanPage() {
                         </div>
                         <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${(item.kelengkapanPersen ?? 0) >= 80
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              (item.kelengkapanPersen ?? 0) >= 80
                                 ? 'bg-emerald-500'
                                 : (item.kelengkapanPersen ?? 0) >= 40
-                                  ? 'bg-amber-500'
-                                  : 'bg-blue-600'
-                              }`}
+                                ? 'bg-amber-500'
+                                : 'bg-blue-600'
+                            }`}
                             style={{ width: `${item.kelengkapanPersen ?? 0}%` }}
                           />
                         </div>
@@ -782,12 +787,13 @@ export default function PengajuanPage() {
                           </div>
                           <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${(item.kelengkapanPersen ?? 0) >= 80
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                (item.kelengkapanPersen ?? 0) >= 80
                                   ? 'bg-emerald-500'
                                   : (item.kelengkapanPersen ?? 0) >= 40
-                                    ? 'bg-amber-500'
-                                    : 'bg-blue-600'
-                                }`}
+                                  ? 'bg-amber-500'
+                                  : 'bg-blue-600'
+                              }`}
                               style={{ width: `${item.kelengkapanPersen ?? 0}%` }}
                             />
                           </div>
@@ -880,10 +886,11 @@ export default function PengajuanPage() {
                   key={pageNum}
                   type="button"
                   onClick={() => setCurrentPage(pageNum)}
-                  className={`w-8 h-8 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${currentPage === pageNum
+                  className={`w-8 h-8 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                    currentPage === pageNum
                       ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
                       : 'bg-[#F5F5F7] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.06]'
-                    }`}
+                  }`}
                 >
                   {pageNum}
                 </button>

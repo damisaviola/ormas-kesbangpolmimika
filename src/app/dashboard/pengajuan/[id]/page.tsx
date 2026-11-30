@@ -160,7 +160,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               setLogs(json.data);
             }
           })
-          .catch(() => { });
+          .catch(() => {});
       }
 
       // Ambil dokumen tambahan dari API jika ada
@@ -221,12 +221,12 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   ratio: '78%',
                   tanggalUnggah: item.tanggalUnggah
                     ? new Date(item.tanggalUnggah).toLocaleDateString('id-ID', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
                     : undefined,
                   inDatabase: true,
                 };
@@ -237,7 +237,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               setUploadedSurat((prev) => ({ ...upSurat, ...prev }));
             }
           })
-          .catch(() => { });
+          .catch(() => {});
       }
 
       // Ambil anggota tambahan dari API jika ada
@@ -269,7 +269,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               if (ben && ben.nama) setBendaharaNama(ben.nama);
             }
           })
-          .catch(() => { });
+          .catch(() => {});
       }
     };
 
@@ -318,12 +318,12 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
       statusLower === 'disetujui' || statusLower === 'resmi'
         ? 'Disetujui (SKT Terbit)'
         : statusLower === 'proses'
-          ? 'Sedang Diproses / Verifikasi Lapangan'
-          : statusLower === 'ditangguhkan' || statusLower === 'revisi'
-            ? 'Perlu Perbaikan / Revisi Berkas'
-            : statusLower === 'ditolak'
-              ? 'Ditolak'
-              : approvalStatus;
+        ? 'Sedang Diproses / Verifikasi Lapangan'
+        : statusLower === 'ditangguhkan' || statusLower === 'revisi'
+        ? 'Perlu Perbaikan / Revisi Berkas'
+        : statusLower === 'ditolak'
+        ? 'Ditolak'
+        : approvalStatus;
 
     createNotification({
       title: `Status Permohonan SKT: ${statusLabel}`,
@@ -334,10 +334,10 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         statusLower === 'disetujui' || statusLower === 'resmi'
           ? 'success'
           : statusLower === 'ditolak'
-            ? 'danger'
-            : statusLower === 'ditangguhkan' || statusLower === 'revisi'
-              ? 'warning'
-              : 'info',
+          ? 'danger'
+          : statusLower === 'ditangguhkan' || statusLower === 'revisi'
+          ? 'warning'
+          : 'info',
       category: 'pengajuan',
       sender: 'Bakesbangpol Kabupaten Mimika',
       recipientRole: 'ormas',
@@ -832,23 +832,25 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               <div className="flex items-center gap-3">
                 <div>
                   <p className="text-[11px] font-medium text-[#86868B]">Kelengkapan Berkas</p>
-                  <p className={`text-[13px] font-semibold tabular-nums mt-0.5 ${currentCompleteness >= 80
+                  <p className={`text-[13px] font-semibold tabular-nums mt-0.5 ${
+                    currentCompleteness >= 80
                       ? 'text-[#1D8A38] dark:text-[#30D158]'
                       : currentCompleteness >= 50
-                        ? 'text-[#B26A00] dark:text-[#FFB340]'
-                        : 'text-[#D70015] dark:text-[#FF6961]'
-                    }`}>
+                      ? 'text-[#B26A00] dark:text-[#FFB340]'
+                      : 'text-[#D70015] dark:text-[#FF6961]'
+                  }`}>
                     {currentCompleteness}% ({completeness.completed}/{completeness.total})
                   </p>
                 </div>
                 <div className="w-24 bg-black/[0.08] dark:bg-white/[0.1] h-2 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${currentCompleteness >= 80
+                    className={`h-full rounded-full ${
+                      currentCompleteness >= 80
                         ? 'bg-[#34C759]'
                         : currentCompleteness >= 50
-                          ? 'bg-[#FF9F0A]'
-                          : 'bg-[#FF3B30]'
-                      }`}
+                        ? 'bg-[#FF9F0A]'
+                        : 'bg-[#FF3B30]'
+                    }`}
                     style={{ width: `${currentCompleteness}%` }}
                   />
                 </div>
@@ -969,10 +971,11 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[12px] font-medium transition-colors text-center cursor-pointer ${activeTab === tab.id
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[12px] font-medium transition-colors text-center cursor-pointer ${
+                activeTab === tab.id
                   ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] font-semibold'
                   : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
+              }`}
             >
               {tab.icon}
               <span className="truncate">{tab.label}</span>
@@ -1042,12 +1045,13 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   </span>
                   <div className="flex-1 bg-black/[0.06] dark:bg-white/[0.08] h-2 rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${currentCompleteness >= 80
+                      className={`h-full rounded-full ${
+                        currentCompleteness >= 80
                           ? 'bg-[#34C759]'
                           : currentCompleteness >= 50
-                            ? 'bg-[#FF9F0A]'
-                            : 'bg-[#FF3B30]'
-                        }`}
+                          ? 'bg-[#FF9F0A]'
+                          : 'bg-[#FF3B30]'
+                      }`}
                       style={{ width: `${currentCompleteness}%` }}
                     />
                   </div>
@@ -1372,10 +1376,11 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                         setUploadedDocs((prev) => ({ ...prev, [doc.id]: nextState }));
                         showToast(nextState ? `Dokumen ${doc.title} diverifikasi ✓` : `Dokumen ${doc.title} dibatalkan`);
                       }}
-                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${isUploaded
+                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${
+                        isUploaded
                           ? 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white'
                           : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white'
-                        }`}
+                      }`}
                     >
                       {isUploaded ? (
                         <>
@@ -1517,8 +1522,8 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                           {isPermohonanUploading
                             ? 'Mengompresi...'
                             : isPermohonanUploaded
-                              ? permohonanDetail?.namaFile || 'Surat_Permohonan.pdf'
-                              : 'Pilih file PDF...'}
+                            ? permohonanDetail?.namaFile || 'Surat_Permohonan.pdf'
+                            : 'Pilih file PDF...'}
                         </span>
                         <input
                           type="file"
@@ -1703,10 +1708,11 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                         setUploadedSurat((prev) => ({ ...prev, [surat.id]: nextState }));
                         showToast(nextState ? `Surat ${surat.title} diverifikasi ✓` : `Surat ${surat.title} dibatalkan`);
                       }}
-                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${isUploaded
+                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${
+                        isUploaded
                           ? 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white'
                           : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white'
-                        }`}
+                      }`}
                     >
                       {isUploaded ? (
                         <>
@@ -2239,20 +2245,22 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                           </td>
                           <td className="py-3.5 px-4">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isLeader
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                                isLeader
                                   ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800'
                                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                                }`}
+                              }`}
                             >
                               {m.jabatan}
                             </span>
                           </td>
                           <td className="py-3.5 px-3 text-center font-medium">
                             <span
-                              className={`inline-block px-1.5 py-0.2 rounded text-[11px] font-medium ${m.jk === 'Perempuan'
+                              className={`inline-block px-1.5 py-0.2 rounded text-[11px] font-medium ${
+                                m.jk === 'Perempuan'
                                   ? 'bg-pink-50 text-pink-700 dark:bg-pink-950/50 dark:text-pink-300'
                                   : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                                }`}
+                              }`}
                             >
                               {m.jk === 'Perempuan' ? 'P' : 'L'}
                             </span>

@@ -223,20 +223,22 @@ export default function DashboardHeader() {
                   <button
                     type="button"
                     onClick={() => setNotifTab('all')}
-                    className={`py-1 rounded-md text-center transition-colors cursor-pointer ${notifTab === 'all'
+                    className={`py-1 rounded-md text-center transition-colors cursor-pointer ${
+                      notifTab === 'all'
                         ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                         : 'text-[#6E6E73] dark:text-[#98989D]'
-                      }`}
+                    }`}
                   >
                     Semua ({notifications.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setNotifTab('unread')}
-                    className={`py-1 rounded-md text-center transition-colors cursor-pointer ${notifTab === 'unread'
+                    className={`py-1 rounded-md text-center transition-colors cursor-pointer ${
+                      notifTab === 'unread'
                         ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                         : 'text-[#6E6E73] dark:text-[#98989D]'
-                      }`}
+                    }`}
                   >
                     Belum dibaca ({unreadCount})
                   </button>
@@ -256,8 +258,9 @@ export default function DashboardHeader() {
                       <div
                         key={n.id}
                         onClick={() => handleItemClick(n)}
-                        className={`px-4 py-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.04] transition-colors cursor-pointer flex items-start gap-3 ${isUnread ? 'bg-[#0071E3]/[0.03] dark:bg-[#0A84FF]/[0.05]' : ''
-                          }`}
+                        className={`px-4 py-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.04] transition-colors cursor-pointer flex items-start gap-3 ${
+                          isUnread ? 'bg-[#0071E3]/[0.03] dark:bg-[#0A84FF]/[0.05]' : ''
+                        }`}
                       >
                         <div className="w-7 h-7 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D] flex items-center justify-center shrink-0 mt-0.5">
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

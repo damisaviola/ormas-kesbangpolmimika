@@ -307,7 +307,7 @@ export default function OrganisasiPage() {
                   <div className="px-4 py-1.5 text-[10px] font-semibold text-[#86868B] uppercase tracking-wider border-b border-black/[0.05] dark:border-white/[0.06]">
                     Opsi Ekspor Data
                   </div>
-
+                  
                   <button
                     onClick={() => handleExportExcel('all-categories')}
                     className="w-full text-left px-4 py-2.5 hover:bg-[#34C759]/[0.08] flex items-center justify-between text-[#1D8A38] dark:text-[#30D158] font-medium cursor-pointer"
@@ -607,10 +607,11 @@ export default function OrganisasiPage() {
                 <button
                   type="button"
                   onClick={() => handleCopy(selectedOrmasForDetail.nomorSk, 'skt')}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors shrink-0 cursor-pointer ${copiedText === 'skt'
+                  className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors shrink-0 cursor-pointer ${
+                    copiedText === 'skt'
                       ? 'bg-[#34C759] text-white'
                       : 'bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1]'
-                    }`}
+                  }`}
                 >
                   {copiedText === 'skt' ? 'Tersalin!' : 'Salin SK'}
                 </button>

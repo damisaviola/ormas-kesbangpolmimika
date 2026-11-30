@@ -55,14 +55,15 @@ export function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: nu
                 {Array.from({ length: cols }).map((_, colIndex) => (
                   <td key={colIndex} className="py-3.5 px-4">
                     <Skeleton
-                      className={`h-3.5 ${colIndex === 0
+                      className={`h-3.5 ${
+                        colIndex === 0
                           ? 'w-8'
                           : colIndex === 1
-                            ? 'w-40'
-                            : colIndex === cols - 1
-                              ? 'w-16 ml-auto'
-                              : 'w-24'
-                        }`}
+                          ? 'w-40'
+                          : colIndex === cols - 1
+                          ? 'w-16 ml-auto'
+                          : 'w-24'
+                      }`}
                     />
                   </td>
                 ))}

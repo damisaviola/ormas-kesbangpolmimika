@@ -14,10 +14,11 @@ export default function StatCard({ metric }: { metric: DashboardMetric }) {
         </span>
         {showChange && (
           <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full ${isUp
+            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full ${
+              isUp
                 ? 'bg-[#34C759]/12 text-[#1D8A38] dark:bg-[#30D158]/15 dark:text-[#30D158]'
                 : 'bg-[#FF3B30]/10 text-[#D70015] dark:bg-[#FF453A]/15 dark:text-[#FF6961]'
-              }`}
+            }`}
           >
             {metric.change}
           </span>

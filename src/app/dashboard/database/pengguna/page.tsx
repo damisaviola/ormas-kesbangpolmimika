@@ -395,7 +395,8 @@ export default function DatabasePenggunaPage() {
         body: JSON.stringify({ id: u.id, status: nextStatus }),
       });
       showToast(
-        `Status akun "${u.nama}" berhasil diubah menjadi ${nextStatus === 'aktif' ? 'Aktif' : 'Nonaktif'
+        `Status akun "${u.nama}" berhasil diubah menjadi ${
+          nextStatus === 'aktif' ? 'Aktif' : 'Nonaktif'
         }.`
       );
     } catch {
@@ -516,8 +517,9 @@ export default function DatabasePenggunaPage() {
         <button
           type="button"
           onClick={() => setActiveTab('admin')}
-          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${activeTab === 'admin' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
-            }`}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${
+            activeTab === 'admin' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
+          }`}
         >
           <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Admin Kesbangpol</p>
           <p className="mt-2 text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">{adminCount}</p>
@@ -527,8 +529,9 @@ export default function DatabasePenggunaPage() {
         <button
           type="button"
           onClick={() => setActiveTab('ormas')}
-          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${activeTab === 'ormas' ? 'border-[#34C759]/60 ring-1 ring-[#34C759]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
-            }`}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${
+            activeTab === 'ormas' ? 'border-[#34C759]/60 ring-1 ring-[#34C759]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
+          }`}
         >
           <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">User Pengajuan Ormas</p>
           <p className="mt-2 text-[28px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.03em] tabular-nums leading-none">{ormasCount}</p>
@@ -544,8 +547,9 @@ export default function DatabasePenggunaPage() {
         <button
           type="button"
           onClick={() => setActiveTab('semua')}
-          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${activeTab === 'semua' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
-            }`}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${
+            activeTab === 'semua' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
+          }`}
         >
           <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Total Seluruh Akun</p>
           <p className="mt-2 text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">{totalCount}</p>
@@ -560,10 +564,11 @@ export default function DatabasePenggunaPage() {
           <div className="inline-flex items-center p-1 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] overflow-x-auto max-w-full text-[12px]">
             <button
               onClick={() => setActiveTab('admin')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${activeTab === 'admin'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${
+                activeTab === 'admin'
                   ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                   : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
+              }`}
             >
               <span>Admin Kesbangpol</span>
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/[0.05] dark:bg-white/[0.1] tabular-nums">
@@ -573,10 +578,11 @@ export default function DatabasePenggunaPage() {
 
             <button
               onClick={() => setActiveTab('ormas')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${activeTab === 'ormas'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${
+                activeTab === 'ormas'
                   ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                   : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
+              }`}
             >
               <span>User Pengajuan Ormas</span>
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/[0.05] dark:bg-white/[0.1] tabular-nums">
@@ -586,10 +592,11 @@ export default function DatabasePenggunaPage() {
 
             <button
               onClick={() => setActiveTab('semua')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${activeTab === 'semua'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${
+                activeTab === 'semua'
                   ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                   : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
+              }`}
             >
               <span>Semua Akun</span>
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/[0.05] dark:bg-white/[0.1] tabular-nums">
@@ -714,10 +721,11 @@ export default function DatabasePenggunaPage() {
                           </td>
                           <td className="py-3.5 px-4">
                             <span
-                              className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${isSuper
+                              className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${
+                                isSuper
                                   ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800'
                                   : 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/50 dark:border-purple-800'
-                                }`}
+                              }`}
                             >
                               <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
                               {isSuper ? 'Superadmin' : 'Verifikator'}
@@ -770,10 +778,11 @@ export default function DatabasePenggunaPage() {
                               <button
                                 onClick={() => setSelectedUserForDelete(u)}
                                 disabled={u.email === 'admin.kesbangpol@mimikakab.go.id'}
-                                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${u.email === 'admin.kesbangpol@mimikakab.go.id'
+                                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                  u.email === 'admin.kesbangpol@mimikakab.go.id'
                                     ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
                                     : 'text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                                  }`}
+                                }`}
                                 title={
                                   u.email === 'admin.kesbangpol@mimikakab.go.id'
                                     ? 'Akun Superadmin Utama dilindungi dari penghapusan'
@@ -888,19 +897,20 @@ export default function DatabasePenggunaPage() {
                           <td className="py-3.5 px-4">
                             <div className="space-y-0.5">
                               <span
-                                className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
+                                className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${
+                                  u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
                                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800'
                                     : u.statusSkt === 'menunggu' || u.statusSkt === 'diajukan'
-                                      ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800'
-                                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                                  }`}
+                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800'
+                                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                                }`}
                               >
                                 <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
                                 {u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
                                   ? 'SKT Resmi Terbit'
                                   : u.statusSkt === 'menunggu' || u.statusSkt === 'diajukan'
-                                    ? 'Menunggu Verifikasi'
-                                    : u.statusSkt || 'Belum Mengajukan'}
+                                  ? 'Menunggu Verifikasi'
+                                  : u.statusSkt || 'Belum Mengajukan'}
                               </span>
                               {u.nomorTiket && (
                                 <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400 pl-0.5">
@@ -1024,10 +1034,11 @@ export default function DatabasePenggunaPage() {
                 <button
                   type="button"
                   onClick={() => setAddAccountType('admin')}
-                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${addAccountType === 'admin'
+                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                    addAccountType === 'admin'
                       ? 'bg-slate-900 text-white dark:bg-blue-600'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                  }`}
                 >
                   <span>Admin Kesbangpol</span>
                 </button>
@@ -1035,10 +1046,11 @@ export default function DatabasePenggunaPage() {
                 <button
                   type="button"
                   onClick={() => setAddAccountType('ormas')}
-                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${addAccountType === 'ormas'
+                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                    addAccountType === 'ormas'
                       ? 'bg-slate-900 text-white dark:bg-emerald-600'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                  }`}
                 >
                   <span>User Pengajuan Ormas</span>
                 </button>
@@ -1406,8 +1418,9 @@ export default function DatabasePenggunaPage() {
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 ${isAdminAccount(selectedUserForDetail) ? 'bg-blue-600' : 'bg-emerald-600'
-                    }`}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 ${
+                    isAdminAccount(selectedUserForDetail) ? 'bg-blue-600' : 'bg-emerald-600'
+                  }`}
                 >
                   {selectedUserForDetail.nama
                     .split(' ')
@@ -1469,10 +1482,11 @@ export default function DatabasePenggunaPage() {
                   <dt className="text-slate-500 dark:text-slate-400 font-medium">Peran Akun</dt>
                   <dd className="sm:text-right">
                     <span
-                      className={`inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-md ${isAdminAccount(selectedUserForDetail)
+                      className={`inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-md ${
+                        isAdminAccount(selectedUserForDetail)
                           ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
                           : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                        }`}
+                      }`}
                     >
                       {isAdminAccount(selectedUserForDetail)
                         ? selectedUserForDetail.rawRole === 'verifikator'

@@ -111,7 +111,7 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
             setUserList(json.data);
           }
         })
-        .catch(() => { });
+        .catch(() => {});
     }
   }, [mode]);
 
@@ -220,8 +220,8 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
           s.status === 'disetujui' || s.status === 'resmi'
             ? 'bg-[#34C759]/12 text-[#1D8A38] dark:text-[#30D158]'
             : s.status === 'ditolak'
-              ? 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
-              : 'bg-[#FF9F0A]/12 text-[#B26A00] dark:text-[#FFB340]',
+            ? 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
+            : 'bg-[#FF9F0A]/12 text-[#B26A00] dark:text-[#FFB340]',
         url: mode === 'admin' ? `/dashboard/pengajuan/${s.id}` : `/dashboard-ormas/organisasi`,
       }));
 
@@ -256,8 +256,8 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
           s.status === 'disetujui' || s.status === 'resmi'
             ? 'bg-[#34C759]/12 text-[#1D8A38] dark:text-[#30D158]'
             : s.status === 'ditolak'
-              ? 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
-              : 'bg-[#0071E3]/10 text-[#0071E3] dark:text-[#0A84FF]',
+            ? 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
+            : 'bg-[#0071E3]/10 text-[#0071E3] dark:text-[#0A84FF]',
         url: mode === 'admin' ? `/dashboard/pengajuan/${s.id}` : `/dashboard-ormas/organisasi`,
       }));
 
@@ -291,24 +291,24 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
     const matchedUsers: DropdownItem[] =
       mode === 'admin'
         ? userList
-          .filter((u) => {
-            return (
-              (u.nama && u.nama.toLowerCase().includes(q)) ||
-              (u.email && u.email.toLowerCase().includes(q)) ||
-              (u.nip && u.nip.toLowerCase().includes(q)) ||
-              (u.ormasNama && u.ormasNama.toLowerCase().includes(q))
-            );
-          })
-          .slice(0, 2)
-          .map((u, idx) => ({
-            id: `usr-${u.id || idx}`,
-            category: 'Pengguna',
-            title: u.nama || u.email,
-            subtitle: `${u.email} • ${u.ormasNama ? `Ormas: ${u.ormasNama}` : u.instansi || 'Kesbangpol'}`,
-            badge: u.role === 'admin' ? 'ADMIN' : 'ORMAS',
-            badgeStyle: 'bg-black/[0.05] text-[#6E6E73] dark:bg-white/[0.08] dark:text-[#98989D]',
-            url: `/dashboard/database/pengguna?search=${encodeURIComponent(u.nama || u.email)}`,
-          }))
+            .filter((u) => {
+              return (
+                (u.nama && u.nama.toLowerCase().includes(q)) ||
+                (u.email && u.email.toLowerCase().includes(q)) ||
+                (u.nip && u.nip.toLowerCase().includes(q)) ||
+                (u.ormasNama && u.ormasNama.toLowerCase().includes(q))
+              );
+            })
+            .slice(0, 2)
+            .map((u, idx) => ({
+              id: `usr-${u.id || idx}`,
+              category: 'Pengguna',
+              title: u.nama || u.email,
+              subtitle: `${u.email} • ${u.ormasNama ? `Ormas: ${u.ormasNama}` : u.instansi || 'Kesbangpol'}`,
+              badge: u.role === 'admin' ? 'ADMIN' : 'ORMAS',
+              badgeStyle: 'bg-black/[0.05] text-[#6E6E73] dark:bg-white/[0.08] dark:text-[#98989D]',
+              url: `/dashboard/database/pengguna?search=${encodeURIComponent(u.nama || u.email)}`,
+            }))
         : [];
 
     const matchedMenu: DropdownItem[] = menuLinks
@@ -518,10 +518,11 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
                       <div
                         key={item.id}
                         onClick={() => handleSelect(item)}
-                        className={`px-4 py-2 cursor-pointer flex items-center justify-between gap-2.5 transition-colors ${isSelected
+                        className={`px-4 py-2 cursor-pointer flex items-center justify-between gap-2.5 transition-colors ${
+                          isSelected
                             ? 'bg-[#0071E3]/[0.08] dark:bg-[#0A84FF]/[0.15]'
                             : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
-                          }`}
+                        }`}
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -530,8 +531,9 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
                             </span>
                             {item.badge && (
                               <span
-                                className={`px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0 ${item.badgeStyle || 'bg-black/[0.05] text-[#6E6E73] dark:bg-white/[0.08] dark:text-[#98989D]'
-                                  }`}
+                                className={`px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0 ${
+                                  item.badgeStyle || 'bg-black/[0.05] text-[#6E6E73] dark:bg-white/[0.08] dark:text-[#98989D]'
+                                }`}
                               >
                                 {item.badge}
                               </span>

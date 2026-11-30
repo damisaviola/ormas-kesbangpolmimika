@@ -123,13 +123,15 @@ export default function DashboardSidebar() {
 
   const sidebarContent = (
     <div
-      className={`flex flex-col h-full bg-[#FBFBFD] dark:bg-[#111113] text-[#1D1D1F] dark:text-[#F5F5F7] select-none border-r border-black/[0.06] dark:border-white/[0.08] transition-[width] duration-150 ease-out ${isCollapsed ? 'w-[72px]' : 'w-[248px]'
-        }`}
+      className={`flex flex-col h-full bg-[#FBFBFD] dark:bg-[#111113] text-[#1D1D1F] dark:text-[#F5F5F7] select-none border-r border-black/[0.06] dark:border-white/[0.08] transition-[width] duration-150 ease-out ${
+        isCollapsed ? 'w-[72px]' : 'w-[248px]'
+      }`}
     >
       {/* Brand Header */}
       <div
-        className={`h-14 px-4 flex items-center border-b border-black/[0.05] dark:border-white/[0.06] ${isCollapsed ? 'justify-center' : 'justify-start gap-2.5'
-          }`}
+        className={`h-14 px-4 flex items-center border-b border-black/[0.05] dark:border-white/[0.06] ${
+          isCollapsed ? 'justify-center' : 'justify-start gap-2.5'
+        }`}
       >
         <Image
           src="/assets/pic/logo_kabupatenmimika_removebg.png"
@@ -166,11 +168,13 @@ export default function DashboardSidebar() {
               href={item.href}
               onClick={() => setMobileOpen(false)}
               title={isCollapsed ? item.label : undefined}
-              className={`flex items-center ${isCollapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-2.5 px-2.5 py-2'
-                } rounded-[10px] text-[13px] transition-colors ${active
+              className={`flex items-center ${
+                isCollapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-2.5 px-2.5 py-2'
+              } rounded-[10px] text-[13px] transition-colors ${
+                active
                   ? 'bg-[#0071E3]/[0.1] text-[#0071E3] dark:bg-[#0A84FF]/[0.18] dark:text-[#0A84FF] font-semibold'
                   : 'text-[#424245] dark:text-[#A1A1A6] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#1D1D1F] dark:hover:text-white font-medium'
-                }`}
+              }`}
             >
               <span className="flex items-center justify-center shrink-0">
                 {item.icon}
@@ -190,8 +194,9 @@ export default function DashboardSidebar() {
             >
               <span>Master Data</span>
               <svg
-                className={`w-3.5 h-3.5 transition-transform duration-150 ${isDatabaseOpen ? 'rotate-180' : ''
-                  }`}
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                  isDatabaseOpen ? 'rotate-180' : ''
+                }`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -213,11 +218,13 @@ export default function DashboardSidebar() {
                     href={sub.href}
                     onClick={() => setMobileOpen(false)}
                     title={isCollapsed ? sub.label : undefined}
-                    className={`flex items-center ${isCollapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-2.5 px-2.5 py-2'
-                      } rounded-[10px] text-[13px] transition-colors ${subActive
+                    className={`flex items-center ${
+                      isCollapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-2.5 px-2.5 py-2'
+                    } rounded-[10px] text-[13px] transition-colors ${
+                      subActive
                         ? 'bg-[#0071E3]/[0.1] text-[#0071E3] dark:bg-[#0A84FF]/[0.18] dark:text-[#0A84FF] font-semibold'
                         : 'text-[#424245] dark:text-[#A1A1A6] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#1D1D1F] dark:hover:text-white font-medium'
-                      }`}
+                    }`}
                   >
                     <span className="flex items-center justify-center shrink-0">{sub.icon}</span>
                     {!isCollapsed && <span className="truncate">{sub.label}</span>}
@@ -234,8 +241,9 @@ export default function DashboardSidebar() {
         <Link
           href="/"
           title={isCollapsed ? 'Kembali ke Portal Web' : undefined}
-          className={`flex items-center ${isCollapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-2.5 px-2.5 py-2'
-            } text-[13px] font-medium text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white rounded-[10px] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors`}
+          className={`flex items-center ${
+            isCollapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-2.5 px-2.5 py-2'
+          } text-[13px] font-medium text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white rounded-[10px] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors`}
         >
           <svg className="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
