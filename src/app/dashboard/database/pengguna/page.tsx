@@ -395,8 +395,7 @@ export default function DatabasePenggunaPage() {
         body: JSON.stringify({ id: u.id, status: nextStatus }),
       });
       showToast(
-        `Status akun "${u.nama}" berhasil diubah menjadi ${
-          nextStatus === 'aktif' ? 'Aktif' : 'Nonaktif'
+        `Status akun "${u.nama}" berhasil diubah menjadi ${nextStatus === 'aktif' ? 'Aktif' : 'Nonaktif'
         }.`
       );
     } catch {
@@ -453,12 +452,12 @@ export default function DatabasePenggunaPage() {
       )}
 
       {/* Header & Primary Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Database Akun Pengguna &amp; Administrator
+          <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
+            Database Pengguna
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
             Manajemen terpisah antara Akun Petugas Kesbangpol dan Akun User Pengajuan Ormas.
           </p>
         </div>
@@ -466,33 +465,33 @@ export default function DatabasePenggunaPage() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/10 hover:bg-[#34C759]/15 transition-colors cursor-pointer"
             title="Ekspor daftar ke format CSV"
           >
-            <svg className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <span>Ekspor CSV</span>
           </button>
 
           <button
             onClick={handlePrintPdf}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] transition-colors cursor-pointer"
             title="Cetak atau simpan sebagai dokumen PDF"
           >
-            <svg className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            <svg className="w-3.5 h-3.5 text-[#86868B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
             </svg>
             <span>Cetak PDF</span>
           </button>
 
           <button
             onClick={handleResetToDefault}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] transition-colors cursor-pointer"
             title="Sinkronisasi ulang dari database"
           >
-            <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            <svg className="w-3.5 h-3.5 text-[#86868B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             <span>Segarkan</span>
           </button>
@@ -502,124 +501,98 @@ export default function DatabasePenggunaPage() {
               setFormError(null);
               setShowAddModal(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] transition-colors cursor-pointer"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             <span>Tambah Pengguna</span>
           </button>
         </div>
       </div>
 
-      {/* Ringkasan Akun Terpadu */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-slate-800">
-          <button
-            type="button"
-            onClick={() => setActiveTab('admin')}
-            className={`p-4 sm:p-5 text-left transition-colors cursor-pointer ${
-              activeTab === 'admin' ? 'bg-slate-50/90 dark:bg-slate-800/50' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/20'
+      {/* Ringkasan Akun Bento Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => setActiveTab('admin')}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${activeTab === 'admin' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
             }`}
-          >
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Admin Kesbangpol</p>
-            <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{adminCount}</p>
-            <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Petugas &amp; Verifikator SKT</p>
-          </button>
+        >
+          <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Admin Kesbangpol</p>
+          <p className="mt-2 text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">{adminCount}</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Petugas &amp; Verifikator SKT</p>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('ormas')}
-            className={`p-4 sm:p-5 text-left transition-colors cursor-pointer ${
-              activeTab === 'ormas' ? 'bg-slate-50/90 dark:bg-slate-800/50' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/20'
+        <button
+          type="button"
+          onClick={() => setActiveTab('ormas')}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${activeTab === 'ormas' ? 'border-[#34C759]/60 ring-1 ring-[#34C759]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
             }`}
-          >
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">User Pengajuan Ormas</p>
-            <p className="mt-1.5 text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{ormasCount}</p>
-            <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Pemohon Layanan Mandiri</p>
-          </button>
+        >
+          <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">User Pengajuan Ormas</p>
+          <p className="mt-2 text-[28px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.03em] tabular-nums leading-none">{ormasCount}</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Pemohon Layanan Mandiri</p>
+        </button>
 
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Status Akun Aktif</p>
-            <p className="mt-1.5 text-2xl font-bold text-blue-600 dark:text-blue-400 tabular-nums">{activeCount}</p>
-            <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Dapat login &amp; beraktivitas</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('semua')}
-            className={`p-4 sm:p-5 text-left transition-colors cursor-pointer ${
-              activeTab === 'semua' ? 'bg-slate-50/90 dark:bg-slate-800/50' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/20'
-            }`}
-          >
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Seluruh Akun</p>
-            <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{totalCount}</p>
-            <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Admin + Ormas Terdaftar</p>
-          </button>
+        <div className="p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Status Akun Aktif</p>
+          <p className="mt-2 text-[28px] font-semibold text-[#0071E3] dark:text-[#0A84FF] tracking-[-0.03em] tabular-nums leading-none">{activeCount}</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Dapat login &amp; beraktivitas</p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('semua')}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${activeTab === 'semua' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
+            }`}
+        >
+          <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Total Seluruh Akun</p>
+          <p className="mt-2 text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">{totalCount}</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Admin + Ormas Terdaftar</p>
+        </button>
       </div>
 
       {/* Main Tab Navigation & Filter Bar */}
-      <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3 transition-colors">
+      <div className="p-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-3">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          {/* Tab Buttons */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 text-xs">
+          {/* Segmented Tab Buttons */}
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] overflow-x-auto max-w-full text-[12px]">
             <button
               onClick={() => setActiveTab('admin')}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${
-                activeTab === 'admin'
-                  ? 'bg-slate-900 text-white dark:bg-blue-600'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${activeTab === 'admin'
+                  ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+                }`}
             >
               <span>Admin Kesbangpol</span>
-              <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                  activeTab === 'admin'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/[0.05] dark:bg-white/[0.1] tabular-nums">
                 {adminCount}
               </span>
             </button>
 
             <button
               onClick={() => setActiveTab('ormas')}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${
-                activeTab === 'ormas'
-                  ? 'bg-slate-900 text-white dark:bg-emerald-600'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${activeTab === 'ormas'
+                  ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+                }`}
             >
               <span>User Pengajuan Ormas</span>
-              <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                  activeTab === 'ormas'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/[0.05] dark:bg-white/[0.1] tabular-nums">
                 {ormasCount}
               </span>
             </button>
 
             <button
               onClick={() => setActiveTab('semua')}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${
-                activeTab === 'semua'
-                  ? 'bg-slate-900 text-white dark:bg-slate-700'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 cursor-pointer ${activeTab === 'semua'
+                  ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+                }`}
             >
               <span>Semua Akun</span>
-              <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                  activeTab === 'semua'
-                    ? 'bg-slate-900 text-slate-200 dark:bg-slate-400 dark:text-slate-900'
-                    : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                }`}
-              >
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/[0.05] dark:bg-white/[0.1] tabular-nums">
                 {totalCount}
               </span>
             </button>
@@ -628,30 +601,30 @@ export default function DatabasePenggunaPage() {
           {/* Search Input */}
           <div className="w-full md:w-80 relative">
             <svg
-              className="w-4 h-4 text-slate-400 absolute left-3 top-2.5"
+              className="w-3.5 h-3.5 text-[#86868B] absolute left-3.5 top-2.5 pointer-events-none"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
             >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <input
               type="text"
               placeholder="Cari nama, NIP, ormas, email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 dark:text-slate-200"
+              className="w-full pl-9 pr-4 py-2 text-[12px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full border border-transparent focus:bg-white dark:focus:bg-[#2C2C2E] focus:border-[#0071E3]/50 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/15 text-[#1D1D1F] dark:text-white placeholder-[#86868B] transition-colors"
             />
           </div>
         </div>
 
         {/* Secondary Filter: Status */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
-          <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">Filter Status Akun:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-black/[0.05] dark:border-white/[0.06] text-[12px]">
+          <span className="text-[11px] font-medium text-[#86868B]">Filter Status Akun:</span>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-300 font-medium outline-none"
+            className="px-3 py-1 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white font-medium outline-none cursor-pointer"
           >
             <option value="all">Semua Status</option>
             <option value="aktif">Aktif</option>
@@ -664,7 +637,7 @@ export default function DatabasePenggunaPage() {
                 setSearchTerm('');
                 setStatusFilter('all');
               }}
-              className="text-[11px] text-blue-600 dark:text-blue-400 font-bold hover:underline ml-auto cursor-pointer"
+              className="text-[11px] text-[#0071E3] dark:text-[#0A84FF] font-medium hover:underline ml-auto cursor-pointer"
             >
               Reset Filter
             </button>
@@ -680,22 +653,22 @@ export default function DatabasePenggunaPage() {
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2.5">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
                 Administrator & Petugas Verifikator
               </h2>
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+              <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-black/[0.05] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
                 {filteredAdminUsers.length}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+            <p className="text-[12px] text-[#86868B] hidden sm:block">
               Aparatur Sipil Negara & Pengelola Sistem SI-ORMAS
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden transition-colors">
+          <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-                <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider text-[11px] border-b border-slate-200/80 dark:border-slate-800 select-none">
+              <table className="w-full text-left text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                <thead className="text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
                   <tr>
                     <th className="py-3 px-4 w-12 text-center">No</th>
                     <th className="py-3 px-4">Nama Petugas & NIP</th>
@@ -741,11 +714,10 @@ export default function DatabasePenggunaPage() {
                           </td>
                           <td className="py-3.5 px-4">
                             <span
-                              className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${
-                                isSuper
+                              className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${isSuper
                                   ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800'
                                   : 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/50 dark:border-purple-800'
-                              }`}
+                                }`}
                             >
                               <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
                               {isSuper ? 'Superadmin' : 'Verifikator'}
@@ -798,11 +770,10 @@ export default function DatabasePenggunaPage() {
                               <button
                                 onClick={() => setSelectedUserForDelete(u)}
                                 disabled={u.email === 'admin.kesbangpol@mimikakab.go.id'}
-                                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                                  u.email === 'admin.kesbangpol@mimikakab.go.id'
+                                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${u.email === 'admin.kesbangpol@mimikakab.go.id'
                                     ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
                                     : 'text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                                }`}
+                                  }`}
                                 title={
                                   u.email === 'admin.kesbangpol@mimikakab.go.id'
                                     ? 'Akun Superadmin Utama dilindungi dari penghapusan'
@@ -840,22 +811,22 @@ export default function DatabasePenggunaPage() {
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2.5">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
                 Akun Pengurus Ormas (Pemohon SKT)
               </h2>
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+              <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-black/[0.05] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
                 {filteredOrmasUsers.length}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+            <p className="text-[12px] text-[#86868B] hidden sm:block">
               Organisasi Kemasyarakatan Terdaftar & Pemohon SKT
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden transition-colors">
+          <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-                <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider text-[11px] border-b border-slate-200/80 dark:border-slate-800 select-none">
+              <table className="w-full text-left text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                <thead className="text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
                   <tr>
                     <th className="py-3 px-4 w-12 text-center">No</th>
                     <th className="py-3 px-4">Penanggung Jawab</th>
@@ -917,20 +888,19 @@ export default function DatabasePenggunaPage() {
                           <td className="py-3.5 px-4">
                             <div className="space-y-0.5">
                               <span
-                                className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${
-                                  u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
+                                className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
                                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800'
                                     : u.statusSkt === 'menunggu' || u.statusSkt === 'diajukan'
-                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800'
-                                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                                }`}
+                                      ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800'
+                                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                                  }`}
                               >
                                 <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
                                 {u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
                                   ? 'SKT Resmi Terbit'
                                   : u.statusSkt === 'menunggu' || u.statusSkt === 'diajukan'
-                                  ? 'Menunggu Verifikasi'
-                                  : u.statusSkt || 'Belum Mengajukan'}
+                                    ? 'Menunggu Verifikasi'
+                                    : u.statusSkt || 'Belum Mengajukan'}
                               </span>
                               {u.nomorTiket && (
                                 <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400 pl-0.5">
@@ -1054,11 +1024,10 @@ export default function DatabasePenggunaPage() {
                 <button
                   type="button"
                   onClick={() => setAddAccountType('admin')}
-                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                    addAccountType === 'admin'
+                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${addAccountType === 'admin'
                       ? 'bg-slate-900 text-white dark:bg-blue-600'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   <span>Admin Kesbangpol</span>
                 </button>
@@ -1066,11 +1035,10 @@ export default function DatabasePenggunaPage() {
                 <button
                   type="button"
                   onClick={() => setAddAccountType('ormas')}
-                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                    addAccountType === 'ormas'
+                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${addAccountType === 'ormas'
                       ? 'bg-slate-900 text-white dark:bg-emerald-600'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   <span>User Pengajuan Ormas</span>
                 </button>
@@ -1438,9 +1406,8 @@ export default function DatabasePenggunaPage() {
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 ${
-                    isAdminAccount(selectedUserForDetail) ? 'bg-blue-600' : 'bg-emerald-600'
-                  }`}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 ${isAdminAccount(selectedUserForDetail) ? 'bg-blue-600' : 'bg-emerald-600'
+                    }`}
                 >
                   {selectedUserForDetail.nama
                     .split(' ')
@@ -1502,11 +1469,10 @@ export default function DatabasePenggunaPage() {
                   <dt className="text-slate-500 dark:text-slate-400 font-medium">Peran Akun</dt>
                   <dd className="sm:text-right">
                     <span
-                      className={`inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-md ${
-                        isAdminAccount(selectedUserForDetail)
+                      className={`inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-md ${isAdminAccount(selectedUserForDetail)
                           ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
                           : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      }`}
+                        }`}
                     >
                       {isAdminAccount(selectedUserForDetail)
                         ? selectedUserForDetail.rawRole === 'verifikator'

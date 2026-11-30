@@ -8,7 +8,7 @@ import DashboardPageTransition from '@/components/dashboard/DashboardPageTransit
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-screen w-full bg-slate-100/80 dark:bg-slate-950 text-slate-800 dark:text-slate-200 flex font-sans antialiased overflow-hidden transition-colors duration-200">
+    <div className="h-screen w-full bg-[#F5F5F7] dark:bg-[#000000] text-[#1D1D1F] dark:text-[#F5F5F7] flex font-sans antialiased overflow-hidden">
       {/* Sidebar */}
       <DashboardSidebar />
 
@@ -18,8 +18,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <DashboardHeader />
 
         {/* Scrollable Page Content Area */}
-        <main className="flex-1 overflow-y-auto p-3.5 sm:p-5 w-full">
-          <DashboardPageTransition>{children}</DashboardPageTransition>
+        <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6 w-full">
+          <div className="max-w-[1440px] mx-auto w-full">
+            <DashboardPageTransition>{children}</DashboardPageTransition>
+          </div>
         </main>
       </div>
     </div>

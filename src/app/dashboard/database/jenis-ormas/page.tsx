@@ -138,12 +138,12 @@ export default function DatabaseJenisOrmasPage() {
       )}
 
       {/* Page Title & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Manajemen Jenis Organisasi
+          <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
+            Master Jenis Organisasi
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
             Daftar klasifikasi dan jumlah organisasi kemasyarakatan yang terdaftar di Kesbangpol Mimika.
           </p>
         </div>
@@ -151,32 +151,32 @@ export default function DatabaseJenisOrmasPage() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={handleResetDefault}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] transition-colors cursor-pointer"
             title="Pulihkan data default"
           >
-            <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            <svg className="w-3.5 h-3.5 text-[#86868B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             <span>Reset Default</span>
           </button>
 
           <button
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] transition-colors cursor-pointer"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            <span>Tambah Jenis Organisasi</span>
+            <span>Tambah Jenis</span>
           </button>
         </div>
       </div>
 
       {/* Control Bar: Tampilkan [10 25 50 100] & Search */}
-      <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-colors">
-        <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+      <div className="p-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-2 text-[12px] text-[#6E6E73] dark:text-[#98989D]">
           <span className="font-medium">Tampilkan</span>
-          <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5">
+          <div className="inline-flex rounded-xl bg-[#F5F5F7] dark:bg-white/[0.07] p-0.5">
             {[10, 25, 50, 100].map((size) => (
               <button
                 key={size}
@@ -184,33 +184,28 @@ export default function DatabaseJenisOrmasPage() {
                   setPageSize(size);
                   setCurrentPage(1);
                 }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 text-[12px] font-medium rounded-lg transition-colors cursor-pointer ${
                   pageSize === size
-                    ? 'bg-slate-900 text-white dark:bg-blue-600'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                    : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
                 }`}
               >
                 {size}
               </button>
             ))}
           </div>
-          <span className="text-slate-500 dark:text-slate-400">data per halaman</span>
+          <span>per halaman</span>
         </div>
 
         {/* Search Bar Input */}
         <div className="w-full sm:w-72 relative">
           <svg
-            className="w-4 h-4 text-slate-400 absolute left-3 top-2.5"
+            className="w-3.5 h-3.5 text-[#86868B] absolute left-3.5 top-2.5 pointer-events-none"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
             type="text"
@@ -220,81 +215,69 @@ export default function DatabaseJenisOrmasPage() {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 dark:text-slate-200"
+            className="w-full pl-9 pr-4 py-2 text-[12px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full border border-transparent focus:bg-white dark:focus:bg-[#2C2C2E] focus:border-[#0071E3]/50 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/15 text-[#1D1D1F] dark:text-white placeholder-[#86868B] transition-colors"
           />
         </div>
       </div>
 
-      {/* Table: No, Nama, Jumlah Organisasi, Aksi */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden transition-colors">
+      {/* Table */}
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-            <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider text-[11px] border-b border-slate-200/80 dark:border-slate-800 select-none">
+          <table className="w-full text-left text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <thead className="text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
               <tr>
-                <th className="py-3 px-4 sm:px-6 w-16 text-center">No</th>
-                <th className="py-3 px-4">Nama Jenis Organisasi</th>
-                <th className="py-3 px-4">Jumlah Terdaftar</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
+                <th className="py-3 px-4 sm:px-6 w-16 text-center font-medium">No</th>
+                <th className="py-3 px-4 font-medium">Nama Jenis Organisasi</th>
+                <th className="py-3 px-4 font-medium">Jumlah Terdaftar</th>
+                <th className="py-3 px-4 text-right font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+            <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
               {paginatedData.length > 0 ? (
                 paginatedData.map((item, idx) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                    className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] transition-colors"
                   >
-                    <td className="py-3.5 px-4 sm:px-6 text-center font-medium text-slate-400">
+                    <td className="py-3.5 px-4 sm:px-6 text-center font-medium text-[#86868B]">
                       {startIndex + idx + 1}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-slate-900 dark:text-white">
+                        <span className="font-medium text-[#1D1D1F] dark:text-white">
                           {item.namaJenis}
                         </span>
                         {item.deskripsi && (
-                          <span className="text-xs text-slate-400 dark:text-slate-500 hidden md:inline">
+                          <span className="text-[12px] text-[#86868B] hidden md:inline">
                             — {item.deskripsi}
                           </span>
                         )}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
                         {item.jumlahOrmas} Organisasi
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <div className="inline-flex items-center gap-1">
-                        {/* Edit Button */}
                         <button
                           onClick={() => setSelectedForEdit(item)}
-                          className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
+                          className="p-1.5 text-[#86868B] hover:text-[#0071E3] dark:hover:text-[#0A84FF] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] rounded-full transition-colors cursor-pointer"
                           title="Edit Jenis Organisasi"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={1.75}
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </button>
 
-                        {/* Delete Button */}
                         <button
                           onClick={() => setSelectedForDelete(item)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
+                          className="p-1.5 text-[#86868B] hover:text-[#FF3B30] hover:bg-[#FF3B30]/[0.08] rounded-full transition-colors cursor-pointer"
                           title="Hapus Jenis Organisasi"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={1.75}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                           </svg>
                         </button>
                       </div>
@@ -303,7 +286,7 @@ export default function DatabaseJenisOrmasPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="py-12 text-center text-slate-400 font-medium">
+                  <td colSpan={4} className="py-12 text-center text-[#86868B] font-medium">
                     Tidak ditemukan jenis organisasi yang sesuai.
                   </td>
                 </tr>
@@ -312,51 +295,46 @@ export default function DatabaseJenisOrmasPage() {
           </table>
         </div>
 
-        {/* Bottom Pagination Bar: [Pertama] [Sebelumnya] / 1 halaman [Selanjutnya] [Terakhir] */}
-        <div className="p-4 bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
-          <div className="text-slate-500 dark:text-slate-400 font-medium">
+        {/* Bottom Pagination Bar */}
+        <div className="px-5 py-3.5 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-[12px]">
+          <div className="text-[#6E6E73] dark:text-[#98989D]">
             Menampilkan {filtered.length > 0 ? startIndex + 1 : 0} sampai{' '}
-            {Math.min(startIndex + pageSize, filtered.length)} dari {filtered.length} jenis organisasi
+            {Math.min(startIndex + pageSize, filtered.length)} dari {filtered.length} jenis
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* Pertama */}
             <button
               onClick={() => setCurrentPage(1)}
               disabled={validCurrentPage === 1}
-              className="px-3 py-1.5 rounded-lg font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs"
+              className="px-3 py-1 rounded-full font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               Pertama
             </button>
 
-            {/* Sebelumnya */}
             <button
               onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               disabled={validCurrentPage === 1}
-              className="px-3 py-1.5 rounded-lg font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs"
+              className="px-3 py-1 rounded-full font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               Sebelumnya
             </button>
 
-            {/* Halaman info */}
-            <div className="px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 rounded-lg border border-blue-200 dark:border-blue-800">
-              {validCurrentPage} / {totalPages} halaman
+            <div className="px-3 py-1 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 rounded-full">
+              {validCurrentPage} / {totalPages}
             </div>
 
-            {/* Selanjutnya */}
             <button
               onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
               disabled={validCurrentPage >= totalPages}
-              className="px-3 py-1.5 rounded-lg font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs"
+              className="px-3 py-1 rounded-full font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               Selanjutnya
             </button>
 
-            {/* Terakhir */}
             <button
               onClick={() => setCurrentPage(totalPages)}
               disabled={validCurrentPage >= totalPages}
-              className="px-3 py-1.5 rounded-lg font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs"
+              className="px-3 py-1 rounded-full font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               Terakhir
             </button>
@@ -367,36 +345,36 @@ export default function DatabaseJenisOrmasPage() {
       {/* Modal: Tambah Jenis Organisasi */}
       {showAddModal && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 overflow-y-auto modal-backdrop"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 overflow-y-auto modal-backdrop"
           onClick={() => setShowAddModal(false)}
         >
           <form
             onSubmit={handleAddCategory}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800 my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
+            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
           >
-            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 shrink-0">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] shrink-0">
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
                   Tambah Jenis Organisasi
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Buat klasifikasi kategori organisasi baru.</p>
+                <p className="text-[12px] text-[#86868B]">Buat klasifikasi kategori organisasi baru.</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
                 aria-label="Tutup"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                className="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            <div className="p-5 space-y-3 text-xs overflow-y-auto flex-1">
+            <div className="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
                   Nama Jenis Organisasi *
                 </label>
                 <input
@@ -405,12 +383,12 @@ export default function DatabaseJenisOrmasPage() {
                   placeholder="Contoh: ORMAS, FKUB, YAYASAN..."
                   value={newNama}
                   onChange={(e) => setNewNama(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500 uppercase font-semibold"
+                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20 uppercase font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
                   Jumlah Organisasi Terdaftar
                 </label>
                 <input
@@ -418,12 +396,12 @@ export default function DatabaseJenisOrmasPage() {
                   min="0"
                   value={newJumlah}
                   onChange={(e) => setNewJumlah(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500 font-semibold"
+                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
                   Deskripsi / Keterangan
                 </label>
                 <textarea
@@ -431,22 +409,22 @@ export default function DatabaseJenisOrmasPage() {
                   placeholder="Keterangan klasifikasi organisasi..."
                   value={newDeskripsi}
                   onChange={(e) => setNewDeskripsi(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
+                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20"
                 />
               </div>
             </div>
 
-            <div className="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
+            <div className="px-5 py-3.5 bg-[#FBFBFD] dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="w-full sm:w-auto px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg text-center cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] rounded-full text-center cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg text-center cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2 text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full text-center cursor-pointer"
               >
                 Simpan
               </button>
@@ -459,33 +437,33 @@ export default function DatabaseJenisOrmasPage() {
       {/* Modal: Edit Jenis Organisasi */}
       {selectedForEdit && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 overflow-y-auto modal-backdrop"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 overflow-y-auto modal-backdrop"
           onClick={() => setSelectedForEdit(null)}
         >
           <form
             onSubmit={handleEditCategory}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800 my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
+            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
           >
-            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 shrink-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] shrink-0">
+              <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
                 Edit Jenis Organisasi
               </h3>
               <button
                 type="button"
                 onClick={() => setSelectedForEdit(null)}
                 aria-label="Tutup"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                className="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            <div className="p-5 space-y-3 text-xs overflow-y-auto flex-1">
+            <div className="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
                   Nama Jenis Organisasi
                 </label>
                 <input
@@ -495,12 +473,12 @@ export default function DatabaseJenisOrmasPage() {
                   onChange={(e) =>
                     setSelectedForEdit({ ...selectedForEdit, namaJenis: e.target.value })
                   }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500 uppercase font-semibold"
+                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20 uppercase font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
                   Jumlah Organisasi
                 </label>
                 <input
@@ -513,12 +491,12 @@ export default function DatabaseJenisOrmasPage() {
                       jumlahOrmas: Number(e.target.value),
                     })
                   }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500 font-semibold"
+                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
                   Deskripsi
                 </label>
                 <textarea
@@ -527,22 +505,22 @@ export default function DatabaseJenisOrmasPage() {
                   onChange={(e) =>
                     setSelectedForEdit({ ...selectedForEdit, deskripsi: e.target.value })
                   }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
+                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20"
                 />
               </div>
             </div>
 
-            <div className="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
+            <div className="px-5 py-3.5 bg-[#FBFBFD] dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setSelectedForEdit(null)}
-                className="w-full sm:w-auto px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg text-center cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] rounded-full text-center cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg text-center cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2 text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full text-center cursor-pointer"
               >
                 Simpan Perubahan
               </button>
@@ -555,31 +533,31 @@ export default function DatabaseJenisOrmasPage() {
       {/* Modal: Hapus Jenis Organisasi */}
       {selectedForDelete && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 overflow-y-auto modal-backdrop"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 overflow-y-auto modal-backdrop"
           onClick={() => setSelectedForDelete(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-center my-auto modal-card"
+            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-sm w-full p-6 shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] space-y-4 text-center my-auto modal-card"
           >
-            <div className="w-11 h-11 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-100 dark:border-rose-900/60 shrink-0">
+            <div className="w-11 h-11 rounded-full bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center mx-auto shrink-0">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth={2}
+                  strokeWidth={1.8}
                   d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                 />
               </svg>
             </div>
 
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
                 Hapus Jenis Organisasi?
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] mt-1">
                 Apakah Anda yakin ingin menghapus kategori{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
+                <strong className="text-[#1D1D1F] dark:text-white font-medium">
                   {selectedForDelete.namaJenis}
                 </strong>
                 ?
@@ -590,14 +568,14 @@ export default function DatabaseJenisOrmasPage() {
               <button
                 type="button"
                 onClick={() => setSelectedForDelete(null)}
-                className="w-full py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg text-center cursor-pointer"
+                className="w-full py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] rounded-full text-center cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleDeleteCategory}
-                className="w-full py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-lg text-center cursor-pointer"
+                className="w-full py-2 text-[12px] font-medium text-white bg-[#FF3B30] hover:bg-[#E02E24] rounded-full text-center cursor-pointer"
               >
                 Hapus
               </button>

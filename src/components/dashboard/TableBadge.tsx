@@ -15,34 +15,34 @@ export default function TableBadge({ status, label }: TableBadgeProps) {
       case 'resmi':
       case 'aktif':
         return {
-          pill: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
-          dot: 'bg-emerald-500',
+          pill: 'bg-[#34C759]/12 text-[#1D8A38] dark:bg-[#30D158]/15 dark:text-[#30D158]',
+          dot: 'bg-[#34C759] dark:bg-[#30D158]',
         };
       case 'proses':
       case 'diajukan':
       case 'perpanjangan':
         return {
-          pill: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400',
-          dot: 'bg-amber-500',
+          pill: 'bg-[#FF9F0A]/12 text-[#B26A00] dark:bg-[#FF9F0A]/15 dark:text-[#FFB340]',
+          dot: 'bg-[#FF9F0A]',
         };
       case 'menunggu':
       case 'disiapkan':
         return {
-          pill: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400',
-          dot: 'bg-blue-500',
+          pill: 'bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]',
+          dot: 'bg-[#0071E3] dark:bg-[#0A84FF]',
         };
       case 'ditolak':
       case 'kadaluarsa':
       case 'nonaktif':
       case 'bubar':
         return {
-          pill: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400',
-          dot: 'bg-rose-500',
+          pill: 'bg-[#FF3B30]/10 text-[#D70015] dark:bg-[#FF453A]/15 dark:text-[#FF6961]',
+          dot: 'bg-[#FF3B30] dark:bg-[#FF453A]',
         };
       default:
         return {
-          pill: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-          dot: 'bg-slate-400',
+          pill: 'bg-black/[0.05] text-[#6E6E73] dark:bg-white/[0.08] dark:text-[#98989D]',
+          dot: 'bg-[#8E8E93]',
         };
     }
   };
@@ -51,7 +51,7 @@ export default function TableBadge({ status, label }: TableBadgeProps) {
   const displayLabel = label || (status ? status.charAt(0).toUpperCase() + status.slice(1) : '-');
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium rounded-full ${pill}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-medium rounded-full ${pill}`}>
       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
       <span>{displayLabel}</span>
     </span>

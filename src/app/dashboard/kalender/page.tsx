@@ -161,14 +161,14 @@ export default function KalenderPage() {
   };
 
   return (
-    <div className="space-y-7 pb-12">
+    <div className="space-y-6 pb-12">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Kalender &amp; Pemantauan Kadaluarsa Ormas
+          <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
+            Kalender SKT Ormas
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
             Deteksi tanggal terbit SKT dan pemantauan jatuh tempo perpanjangan Ormas di Kabupaten Mimika.
           </p>
         </div>
@@ -176,10 +176,10 @@ export default function KalenderPage() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] transition-colors cursor-pointer"
           >
-            <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            <svg className="w-3.5 h-3.5 text-[#86868B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
             </svg>
             <span>Cetak Jadwal</span>
           </button>
@@ -188,14 +188,14 @@ export default function KalenderPage() {
 
       {/* Alert Notifikasi Berhasil */}
       {notificationSentOrmas && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[#34C759]/10 text-[#1D8A38] dark:text-[#30D158] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+            <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             <div>
-              <p className="text-xs font-semibold">Surat Peringatan Perpanjangan Terkirim</p>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
+              <p className="text-[12px] font-semibold">Surat Peringatan Perpanjangan Terkirim</p>
+              <p className="text-[11px] opacity-90">
                 Pemberitahuan jatuh tempo SKT telah dikirim ke <strong>{notificationSentOrmas}</strong>.
               </p>
             </div>
@@ -203,87 +203,80 @@ export default function KalenderPage() {
           <button
             onClick={() => setNotificationSentOrmas(null)}
             aria-label="Tutup"
-            className="p-1 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 rounded-md transition-colors cursor-pointer"
+            className="w-6 h-6 rounded-full hover:bg-[#34C759]/15 flex items-center justify-center transition-colors cursor-pointer"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
       )}
 
-      {/* Ringkasan Masa Berlaku SKT Terpadu */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-slate-800">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('all')}
-            className={`p-4 sm:p-5 text-left transition-colors cursor-pointer ${
-              statusFilter === 'all' ? 'bg-slate-50/80 dark:bg-slate-800/40' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/20'
+      {/* Ringkasan Masa Berlaku SKT Bento Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${statusFilter === 'all' ? 'border-[#0071E3]/60 ring-1 ring-[#0071E3]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
             }`}
-          >
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Terpantau</p>
-            <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{metrics.total}</p>
-            <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Organisasi dalam basis data</p>
-          </button>
+        >
+          <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Total Terpantau</p>
+          <p className="mt-2 text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">{metrics.total}</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Organisasi dalam basis data</p>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'aktif' ? 'all' : 'aktif')}
-            className={`p-4 sm:p-5 text-left transition-colors cursor-pointer ${
-              statusFilter === 'aktif' ? 'bg-emerald-50/60 dark:bg-emerald-950/30' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/20'
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'aktif' ? 'all' : 'aktif')}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${statusFilter === 'aktif' ? 'border-[#34C759]/60 ring-1 ring-[#34C759]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
             }`}
-          >
-            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Masih Aktif</p>
-            <p className="mt-1.5 text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{metrics.aktif}</p>
-            <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Masa berlaku &gt; 90 hari</p>
-          </button>
+        >
+          <p className="text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158]">Masih Aktif</p>
+          <p className="mt-2 text-[28px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.03em] tabular-nums leading-none">{metrics.aktif}</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Masa berlaku &gt; 90 hari</p>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'segera_berakhir' ? 'all' : 'segera_berakhir')}
-            className={`p-4 sm:p-5 text-left transition-colors cursor-pointer ${
-              statusFilter === 'segera_berakhir' ? 'bg-amber-50/60 dark:bg-amber-950/30' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/20'
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'segera_berakhir' ? 'all' : 'segera_berakhir')}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${statusFilter === 'segera_berakhir' ? 'border-[#FF9F0A]/60 ring-1 ring-[#FF9F0A]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
             }`}
-          >
-            <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Segera Berakhir</p>
-            <p className="mt-1.5 text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">{metrics.segeraBerakhir}</p>
-            <p className="mt-0.5 text-[11px] text-amber-600/80 dark:text-amber-400/80">Jatuh tempo dlm &le; 90 hari</p>
-          </button>
+        >
+          <p className="text-[12px] font-medium text-[#B26A00] dark:text-[#FFB340]">Segera Berakhir</p>
+          <p className="mt-2 text-[28px] font-semibold text-[#B26A00] dark:text-[#FFB340] tracking-[-0.03em] tabular-nums leading-none">{metrics.segeraBerakhir}</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Jatuh tempo dlm &le; 90 hari</p>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'kadaluarsa' ? 'all' : 'kadaluarsa')}
-            className={`p-4 sm:p-5 text-left transition-colors cursor-pointer ${
-              statusFilter === 'kadaluarsa' ? 'bg-rose-50/60 dark:bg-rose-950/30' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/20'
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'kadaluarsa' ? 'all' : 'kadaluarsa')}
+          className={`p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer ${statusFilter === 'kadaluarsa' ? 'border-[#FF3B30]/60 ring-1 ring-[#FF3B30]/25' : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12]'
             }`}
-          >
-            <p className="text-xs font-medium text-rose-700 dark:text-rose-400">Sudah Kadaluarsa</p>
-            <p className="mt-1.5 text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">{metrics.kadaluarsa}</p>
-            <p className="mt-0.5 text-[11px] text-rose-600/80 dark:text-rose-400/80">Wajib perpanjangan SKT</p>
-          </button>
-        </div>
+        >
+          <p className="text-[12px] font-medium text-[#D70015] dark:text-[#FF6961]">Sudah Kadaluarsa</p>
+          <p className="mt-2 text-[28px] font-semibold text-[#D70015] dark:text-[#FF6961] tracking-[-0.03em] tabular-nums leading-none">{metrics.kadaluarsa}</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Wajib perpanjangan SKT</p>
+        </button>
       </div>
 
       {/* Main Calendar View Section */}
-      {/* Main Calendar View Section */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 space-y-5 transition-colors">
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] p-4 sm:p-6 space-y-5">
         {/* Calendar Header Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-black/[0.05] dark:border-white/[0.06]">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-[18px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.01em]">
               {monthNames[month]} {year}
             </h2>
             <button
               onClick={handleToday}
-              className="px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg border border-blue-200 dark:border-blue-800 transition-colors"
+              className="px-3 py-1 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 hover:bg-[#0071E3]/15 rounded-full transition-colors cursor-pointer"
             >
               Bulan Sekarang
             </button>
             {selectedDay !== null && (
               <button
                 onClick={() => setSelectedDay(null)}
-                className="px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                className="px-3 py-1 text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] hover:bg-black/[0.06] rounded-full transition-colors cursor-pointer"
               >
                 Hapus Filter ({selectedDay} {monthNames[month]}) ✕
               </button>
@@ -292,34 +285,34 @@ export default function KalenderPage() {
 
           {/* Month Stepper Buttons & Legend */}
           <div className="flex items-center gap-3">
-            <div className="hidden lg:flex items-center gap-3 text-xs">
-              <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                <span className="w-2 h-2 rounded-full bg-blue-600"></span> Tanggal Mulai
+            <div className="hidden lg:flex items-center gap-3 text-[12px]">
+              <span className="inline-flex items-center gap-1.5 text-[#6E6E73] dark:text-[#98989D]">
+                <span className="w-2 h-2 rounded-full bg-[#0071E3]"></span> Tanggal Mulai
               </span>
-              <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                <span className="w-2 h-2 rounded-full bg-rose-500"></span> Tanggal Kadaluarsa
+              <span className="inline-flex items-center gap-1.5 text-[#6E6E73] dark:text-[#98989D]">
+                <span className="w-2 h-2 rounded-full bg-[#FF3B30]"></span> Tanggal Kadaluarsa
               </span>
             </div>
 
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-1 bg-[#F5F5F7] dark:bg-white/[0.07] p-0.5 rounded-full">
               <button
                 onClick={handlePrevMonth}
-                className="p-1.5 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
+                className="p-1.5 rounded-full hover:bg-white dark:hover:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white transition-colors cursor-pointer"
                 title="Bulan Sebelumnya"
                 aria-label="Previous Month"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
               <button
                 onClick={handleNextMonth}
-                className="p-1.5 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
+                className="p-1.5 rounded-full hover:bg-white dark:hover:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white transition-colors cursor-pointer"
                 title="Bulan Berikutnya"
                 aria-label="Next Month"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
             </div>
@@ -355,23 +348,21 @@ export default function KalenderPage() {
               <div
                 key={dayNum}
                 onClick={() => setSelectedDay(selectedDay === dayNum ? null : dayNum)}
-                className={`min-h-[70px] sm:min-h-[90px] p-2 rounded-lg border transition-all cursor-pointer flex flex-col justify-between ${
-                  isSelected
+                className={`min-h-[70px] sm:min-h-[90px] p-2 rounded-lg border transition-all cursor-pointer flex flex-col justify-between ${isSelected
                     ? 'ring-2 ring-blue-600 bg-blue-50/50 dark:bg-blue-950/40 border-blue-400 dark:border-blue-600'
                     : isToday
-                    ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'
-                    : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                }`}
+                      ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'
+                      : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className={`text-xs font-semibold rounded-md w-6 h-6 flex items-center justify-center ${
-                      isToday
+                    className={`text-xs font-semibold rounded-md w-6 h-6 flex items-center justify-center ${isToday
                         ? 'bg-amber-500 text-slate-950 font-bold'
                         : isSelected
-                        ? 'bg-blue-600 text-white font-bold'
-                        : 'text-slate-800 dark:text-slate-200'
-                    }`}
+                          ? 'bg-blue-600 text-white font-bold'
+                          : 'text-slate-800 dark:text-slate-200'
+                      }`}
                   >
                     {dayNum}
                   </span>
@@ -415,13 +406,13 @@ export default function KalenderPage() {
       </div>
 
       {/* Filter and Detection Table Section */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 space-y-4 transition-colors">
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-[16px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.01em]">
               Tabel Deteksi Tanggal Mulai &amp; Kadaluarsa
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[12px] text-[#86868B] mt-0.5">
               {selectedDay !== null
                 ? `Menampilkan agenda khusus pada tanggal ${selectedDay} ${monthNames[month]} ${year}`
                 : `Daftar seluruh ormas dengan status masa berlaku terhitung`}
@@ -429,39 +420,37 @@ export default function KalenderPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              Total <strong className="text-slate-800 dark:text-slate-200">{filteredOrmas.length}</strong> ormas ditemukan
+            <span className="text-[12px] text-[#86868B] tabular-nums">
+              Total <strong className="text-[#1D1D1F] dark:text-white font-medium">{filteredOrmas.length}</strong> ormas
             </span>
           </div>
         </div>
 
         {/* Filter Controls Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-          {/* Search */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
           <div className="sm:col-span-5 relative">
             <svg
-              className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none"
+              className="w-3.5 h-3.5 text-[#86868B] absolute left-3.5 top-2.5 pointer-events-none"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
             >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama ormas, nomor SKT, atau ketua..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+              className="w-full pl-9 pr-4 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full text-[12px] text-[#1D1D1F] dark:text-white placeholder-[#86868B] focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/15"
             />
           </div>
 
-          {/* Status Filter */}
           <div className="sm:col-span-4">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full py-2 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+              className="w-full py-2 px-3 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0071E3]/15 font-medium cursor-pointer"
             >
               <option value="all">Semua Status Masa Berlaku</option>
               <option value="aktif">Masih Aktif (&gt; 90 Hari)</option>
@@ -470,12 +459,11 @@ export default function KalenderPage() {
             </select>
           </div>
 
-          {/* Event Type Filter */}
           <div className="sm:col-span-3">
             <select
               value={eventTypeFilter}
               onChange={(e) => setEventTypeFilter(e.target.value as any)}
-              className="w-full py-2 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+              className="w-full py-2 px-3 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0071E3]/15 font-medium cursor-pointer"
             >
               <option value="all">Semua Tanggal</option>
               <option value="mulai">Tanggal Mulai Bulan Ini</option>
@@ -485,25 +473,25 @@ export default function KalenderPage() {
         </div>
 
         {/* Table View */}
-        <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
-          <table className="w-full text-left text-xs border-collapse">
+        <div className="overflow-x-auto border border-black/[0.05] dark:border-white/[0.08] rounded-2xl bg-white dark:bg-[#1C1C1E]">
+          <table className="w-full text-left text-[13px] border-collapse">
             <thead>
-              <tr className="bg-slate-50/80 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider text-[11px] border-b border-slate-200/80 dark:border-slate-800 select-none">
-                <th className="py-3 px-4 text-center w-12">No</th>
-                <th className="py-3 px-4">Nama Organisasi & SKT</th>
-                <th className="py-3 px-4">Tanggal Mulai</th>
-                <th className="py-3 px-4">Tanggal Kadaluarsa</th>
-                <th className="py-3 px-4">Masa Berlaku</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
+              <tr className="text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
+                <th className="py-3 px-4 text-center w-12 font-medium">No</th>
+                <th className="py-3 px-4 font-medium">Nama Organisasi & SKT</th>
+                <th className="py-3 px-4 font-medium">Tanggal Mulai</th>
+                <th className="py-3 px-4 font-medium">Tanggal Kadaluarsa</th>
+                <th className="py-3 px-4 font-medium">Masa Berlaku</th>
+                <th className="py-3 px-4 text-center font-medium">Status</th>
+                <th className="py-3 px-4 text-right font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+            <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
               {filteredOrmas.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-400">
-                    <p className="font-medium text-slate-600 dark:text-slate-400">Tidak ada ormas yang sesuai dengan filter.</p>
-                    <p className="text-xs text-slate-400 mt-1">Coba ubah tanggal atau bersihkan kata kunci pencarian.</p>
+                  <td colSpan={7} className="py-10 text-center text-[#86868B]">
+                    <p className="font-medium text-[#1D1D1F] dark:text-white">Tidak ada ormas yang sesuai dengan filter.</p>
+                    <p className="text-[12px] mt-1">Coba ubah tanggal atau bersihkan kata kunci pencarian.</p>
                   </td>
                 </tr>
               ) : (
@@ -513,7 +501,7 @@ export default function KalenderPage() {
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors group cursor-pointer"
+                      className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] transition-colors group cursor-pointer"
                       onClick={() => setSelectedOrmas(item)}
                     >
                       <td className="py-3.5 px-4 text-center font-mono text-slate-400 dark:text-slate-500">{idx + 1}</td>
@@ -548,13 +536,12 @@ export default function KalenderPage() {
                       </td>
                       <td className="py-3.5 px-4">
                         <span
-                          className={`font-medium text-xs ${
-                            calc.status === 'kadaluarsa'
+                          className={`font-medium text-xs ${calc.status === 'kadaluarsa'
                               ? 'text-rose-600 dark:text-rose-400'
                               : calc.status === 'segera_berakhir'
-                              ? 'text-amber-600 dark:text-amber-400'
-                              : 'text-slate-700 dark:text-slate-300'
-                          }`}
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-slate-700 dark:text-slate-300'
+                            }`}
                         >
                           {calc.message}
                         </span>
@@ -587,19 +574,19 @@ export default function KalenderPage() {
                               e.stopPropagation();
                               setSelectedOrmas(item);
                             }}
-                            className="px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
+                            className="px-3 py-1 rounded-full text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3]/[0.08] transition-colors cursor-pointer"
                           >
                             Detail
                           </button>
                           {(calc.status === 'segera_berakhir' || calc.status === 'kadaluarsa') && (
                             <button
                               onClick={(e) => {
-                              e.stopPropagation();
-                              handleSendReminder(item);
-                            }}
-                            className="px-2.5 py-1 rounded-md text-xs font-medium text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900 border border-amber-200 dark:border-amber-800 transition-colors"
-                            title="Kirim surat pengingat perpanjangan ke pengurus"
-                          >
+                                e.stopPropagation();
+                                handleSendReminder(item);
+                              }}
+                              className="px-3 py-1 rounded-full text-[12px] font-medium text-[#B26A00] dark:text-[#FFB340] bg-[#FF9F0A]/12 hover:bg-[#FF9F0A]/20 transition-colors cursor-pointer"
+                              title="Kirim surat pengingat perpanjangan ke pengurus"
+                            >
                               Kirim Peringatan
                             </button>
                           )}
@@ -617,27 +604,27 @@ export default function KalenderPage() {
       {/* Detail Modal Dialog */}
       {selectedOrmas && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 overflow-y-auto modal-backdrop"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4 overflow-y-auto modal-backdrop"
           onClick={() => setSelectedOrmas(null)}
         >
           <div
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-xl w-full shadow-xl border border-slate-200 dark:border-slate-800 relative my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
+            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-xl w-full shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] relative my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Modal */}
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
+            <div className="px-5 py-4 border-b border-black/[0.05] dark:border-white/[0.06] flex items-start justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded">
+                  <span className="text-[11px] font-medium bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D] px-2.5 py-0.5 rounded-full">
                     {selectedOrmas.jenisOrmas}
                   </span>
-                  <span className="text-xs text-slate-400 dark:text-slate-500 font-mono">{selectedOrmas.id}</span>
+                  <span className="text-[11px] text-[#86868B] font-mono">{selectedOrmas.id}</span>
                 </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] dark:text-white leading-snug">
                   {selectedOrmas.namaOrmas}
                 </h3>
                 {selectedOrmas.singkatan && (
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-[12px] text-[#86868B] mt-0.5">
                     Singkatan: {selectedOrmas.singkatan}
                   </p>
                 )}
@@ -646,10 +633,10 @@ export default function KalenderPage() {
                 type="button"
                 onClick={() => setSelectedOrmas(null)}
                 aria-label="Tutup"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                className="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
@@ -660,35 +647,34 @@ export default function KalenderPage() {
                 const calc = calculateExpiryStatus(selectedOrmas.tanggalKadaluarsa);
                 return (
                   <div
-                    className={`p-3.5 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
-                      calc.status === 'kadaluarsa'
-                        ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200'
+                    className={`p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${calc.status === 'kadaluarsa'
+                        ? 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
                         : calc.status === 'segera_berakhir'
-                        ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
-                        : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                    }`}
+                          ? 'bg-[#FF9F0A]/12 text-[#B26A00] dark:text-[#FFB340]'
+                          : 'bg-[#34C759]/10 text-[#1D8A38] dark:text-[#30D158]'
+                      }`}
                   >
                     <div>
                       <span className="text-[11px] font-medium opacity-80 block">Status Masa Berlaku</span>
-                      <p className="text-xs sm:text-sm font-bold mt-0.5">{calc.statusLabel}</p>
+                      <p className="text-[13px] font-semibold mt-0.5">{calc.statusLabel}</p>
                       <p className="text-[11px] mt-0.5 opacity-90">{calc.message}</p>
                     </div>
                     <div className="sm:text-right border-t sm:border-t-0 pt-1.5 sm:pt-0 border-current/10 shrink-0">
                       <span className="text-[11px] font-medium opacity-80 block">Durasi</span>
-                      <span className="text-xs font-mono font-semibold">{selectedOrmas.masaBerlakuTahun} Tahun</span>
+                      <span className="text-[12px] font-mono font-semibold">{selectedOrmas.masaBerlakuTahun} Tahun</span>
                     </div>
                   </div>
                 );
               })()}
 
-              <dl className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-b border-slate-100 dark:border-slate-800 text-xs">
+              <dl className="divide-y divide-black/[0.05] dark:divide-white/[0.06] border-t border-b border-black/[0.05] dark:border-white/[0.06] text-[12px]">
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Nomor SKT</dt>
-                  <dd className="font-mono font-semibold text-slate-900 dark:text-white break-all sm:text-right">{selectedOrmas.nomorSk}</dd>
+                  <dt className="text-[#86868B]">Nomor SKT</dt>
+                  <dd className="font-mono font-medium text-[#1D1D1F] dark:text-white break-all sm:text-right">{selectedOrmas.nomorSk}</dd>
                 </div>
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Tanggal Mulai Terbit</dt>
-                  <dd className="font-medium text-slate-900 dark:text-slate-100 sm:text-right">
+                  <dt className="text-[#86868B]">Tanggal Mulai Terbit</dt>
+                  <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
                     {new Date(selectedOrmas.tanggalMulai).toLocaleDateString('id-ID', {
                       day: 'numeric',
                       month: 'long',
@@ -697,8 +683,8 @@ export default function KalenderPage() {
                   </dd>
                 </div>
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Tanggal Kadaluarsa</dt>
-                  <dd className="font-medium text-slate-900 dark:text-slate-100 sm:text-right">
+                  <dt className="text-[#86868B]">Tanggal Kadaluarsa</dt>
+                  <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
                     {new Date(selectedOrmas.tanggalKadaluarsa).toLocaleDateString('id-ID', {
                       day: 'numeric',
                       month: 'long',
@@ -707,30 +693,30 @@ export default function KalenderPage() {
                   </dd>
                 </div>
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Ketua Umum</dt>
-                  <dd className="font-semibold text-slate-900 dark:text-slate-100 sm:text-right">{selectedOrmas.ketuaUmum}</dd>
+                  <dt className="text-[#86868B]">Ketua Umum</dt>
+                  <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">{selectedOrmas.ketuaUmum}</dd>
                 </div>
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Wilayah Distrik</dt>
-                  <dd className="text-slate-800 dark:text-slate-200 sm:text-right">Distrik {selectedOrmas.distrik}</dd>
+                  <dt className="text-[#86868B]">Wilayah Distrik</dt>
+                  <dd className="text-[#1D1D1F] dark:text-white sm:text-right">Distrik {selectedOrmas.distrik}</dd>
                 </div>
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium shrink-0">Alamat Sekretariat</dt>
-                  <dd className="text-slate-800 dark:text-slate-200 leading-relaxed sm:text-right">{selectedOrmas.alamat}</dd>
+                  <dt className="text-[#86868B] shrink-0">Alamat Sekretariat</dt>
+                  <dd className="text-[#1D1D1F] dark:text-white leading-relaxed sm:text-right">{selectedOrmas.alamat}</dd>
                 </div>
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Kontak Resmi</dt>
-                  <dd className="text-slate-800 dark:text-slate-200 break-words sm:text-right">{selectedOrmas.telepon} &bull; {selectedOrmas.email}</dd>
+                  <dt className="text-[#86868B]">Kontak Resmi</dt>
+                  <dd className="text-[#1D1D1F] dark:text-white break-words sm:text-right">{selectedOrmas.telepon} &bull; {selectedOrmas.email}</dd>
                 </div>
               </dl>
             </div>
 
             {/* Modal Actions */}
-            <div className="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
+            <div className="px-5 py-3.5 bg-[#FBFBFD] dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setSelectedOrmas(null)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors text-center cursor-pointer"
+                className="px-4 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] rounded-full transition-colors text-center cursor-pointer"
               >
                 Tutup
               </button>
@@ -740,7 +726,7 @@ export default function KalenderPage() {
                   handleSendReminder(selectedOrmas);
                   setSelectedOrmas(null);
                 }}
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-amber-600 dark:hover:bg-amber-500 rounded-lg transition-colors text-center cursor-pointer"
+                className="px-5 py-2 text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full transition-colors text-center cursor-pointer"
               >
                 Kirim Notifikasi Perpanjangan
               </button>

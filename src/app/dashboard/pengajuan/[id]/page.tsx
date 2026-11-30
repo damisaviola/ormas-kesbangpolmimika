@@ -160,7 +160,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               setLogs(json.data);
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
 
       // Ambil dokumen tambahan dari API jika ada
@@ -221,12 +221,12 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   ratio: '78%',
                   tanggalUnggah: item.tanggalUnggah
                     ? new Date(item.tanggalUnggah).toLocaleDateString('id-ID', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
                     : undefined,
                   inDatabase: true,
                 };
@@ -237,7 +237,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               setUploadedSurat((prev) => ({ ...upSurat, ...prev }));
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
 
       // Ambil anggota tambahan dari API jika ada
@@ -269,7 +269,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               if (ben && ben.nama) setBendaharaNama(ben.nama);
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
     };
 
@@ -318,12 +318,12 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
       statusLower === 'disetujui' || statusLower === 'resmi'
         ? 'Disetujui (SKT Terbit)'
         : statusLower === 'proses'
-        ? 'Sedang Diproses / Verifikasi Lapangan'
-        : statusLower === 'ditangguhkan' || statusLower === 'revisi'
-        ? 'Perlu Perbaikan / Revisi Berkas'
-        : statusLower === 'ditolak'
-        ? 'Ditolak'
-        : approvalStatus;
+          ? 'Sedang Diproses / Verifikasi Lapangan'
+          : statusLower === 'ditangguhkan' || statusLower === 'revisi'
+            ? 'Perlu Perbaikan / Revisi Berkas'
+            : statusLower === 'ditolak'
+              ? 'Ditolak'
+              : approvalStatus;
 
     createNotification({
       title: `Status Permohonan SKT: ${statusLabel}`,
@@ -334,10 +334,10 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         statusLower === 'disetujui' || statusLower === 'resmi'
           ? 'success'
           : statusLower === 'ditolak'
-          ? 'danger'
-          : statusLower === 'ditangguhkan' || statusLower === 'revisi'
-          ? 'warning'
-          : 'info',
+            ? 'danger'
+            : statusLower === 'ditangguhkan' || statusLower === 'revisi'
+              ? 'warning'
+              : 'info',
       category: 'pengajuan',
       sender: 'Bakesbangpol Kabupaten Mimika',
       recipientRole: 'ormas',
@@ -779,10 +779,8 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 p-4 rounded-xl bg-emerald-600 text-white shadow-2xl text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-top-3">
-          <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full bg-[#1D1D1F] text-white shadow-lg text-xs font-medium flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#34C759]" />
           {toastMessage}
         </div>
       )}
@@ -793,66 +791,64 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         <div className="flex items-center justify-between px-1">
           <Link
             href="/dashboard/pengajuan"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-amber-400 transition-colors"
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 19l-7-7 7-7" />
             </svg>
-            Kembali ke Daftar Pengajuan
+            Daftar Pengajuan
           </Link>
 
-          <span className="text-xs font-mono font-bold text-slate-400">
+          <span className="text-[11px] font-mono text-[#86868B]">
             ID: {id}
           </span>
         </div>
 
         {/* Title & Header Summary Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-2xs transition-colors">
+        <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                <span className="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 rounded border border-blue-200/80 dark:border-blue-800">
+              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                <span className="px-2.5 py-0.5 text-[11px] font-medium bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF] rounded-full">
                   Pendaftaran Organisasi
                 </span>
                 <TableBadge status={currentStatus} />
                 {pendaftarEmail && (
-                  <span className="px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 flex items-center gap-1">
-                    <svg className="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                    <span>Pemohon: {pendaftarEmail}</span>
+                  <span className="px-2.5 py-0.5 text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] rounded-full flex items-center gap-1">
+                    <span>{pendaftarEmail}</span>
                   </span>
                 )}
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                {metadata.namaOrmas || 'Formulir Pengajuan Baru'} {metadata.namaSingkat ? <span className="text-slate-400 text-base font-bold">({metadata.namaSingkat})</span> : null}
+              <h1 className="text-[20px] sm:text-[24px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.02em]">
+                {metadata.namaOrmas || 'Formulir Pengajuan Baru'}{' '}
+                {metadata.namaSingkat ? (
+                  <span className="text-[#86868B] text-[16px] font-normal">({metadata.namaSingkat})</span>
+                ) : null}
               </h1>
             </div>
 
-            {/* Kelengkapan Berkas Progress Pill (Real-Time) */}
-            <div className="bg-slate-50 dark:bg-slate-950/60 px-4 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shrink-0 self-start sm:self-auto">
+            {/* Kelengkapan Berkas Progress Pill */}
+            <div className="bg-[#F5F5F7] dark:bg-white/[0.06] px-4 py-3 rounded-2xl shrink-0 self-start sm:self-auto">
               <div className="flex items-center gap-3">
                 <div>
-                  <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Kelengkapan Berkas</p>
-                  <p className={`text-sm font-black transition-colors ${
-                    currentCompleteness >= 80
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                  <p className="text-[11px] font-medium text-[#86868B]">Kelengkapan Berkas</p>
+                  <p className={`text-[13px] font-semibold tabular-nums mt-0.5 ${currentCompleteness >= 80
+                      ? 'text-[#1D8A38] dark:text-[#30D158]'
                       : currentCompleteness >= 50
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-rose-600 dark:text-rose-400'
-                  }`}>
-                    {currentCompleteness}% Selesai ({completeness.completed}/{completeness.total})
+                        ? 'text-[#B26A00] dark:text-[#FFB340]'
+                        : 'text-[#D70015] dark:text-[#FF6961]'
+                    }`}>
+                    {currentCompleteness}% ({completeness.completed}/{completeness.total})
                   </p>
                 </div>
-                <div className="w-24 bg-slate-200 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div className="w-24 bg-black/[0.08] dark:bg-white/[0.1] h-2 rounded-full overflow-hidden">
                   <div
-                    className={`h-full transition-all duration-500 ${
-                      currentCompleteness >= 80
-                        ? 'bg-emerald-500'
+                    className={`h-full rounded-full ${currentCompleteness >= 80
+                        ? 'bg-[#34C759]'
                         : currentCompleteness >= 50
-                        ? 'bg-amber-500'
-                        : 'bg-rose-500'
-                    }`}
+                          ? 'bg-[#FF9F0A]'
+                          : 'bg-[#FF3B30]'
+                      }`}
                     style={{ width: `${currentCompleteness}%` }}
                   />
                 </div>
@@ -862,45 +858,45 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         </div>
       </div>
 
-      {/* Log Aktivitas Accordion Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs space-y-3 transition-colors">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+      {/* Log Aktivitas Card */}
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-3">
+        <div className="flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-amber-400 flex items-center justify-center border border-blue-100 dark:border-blue-900/60">
+            <div className="w-8 h-8 rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
             <div>
-              <h2 className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider">
+              <h2 className="text-[13px] font-semibold text-[#1D1D1F] dark:text-white">
                 Log Aktivitas
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Riwayat jejak audit & permohonan pendaftaran</p>
+              <p className="text-[11px] text-[#86868B]">Riwayat jejak audit &amp; permohonan pendaftaran</p>
             </div>
           </div>
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
-            Semua ({logs.length})
+          <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] px-2.5 py-0.5 rounded-full">
+            {logs.length} aktivitas
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-            <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider text-[11px] border-b border-slate-200/80 dark:border-slate-800 select-none">
+          <table className="w-full text-left text-[12px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <thead className="text-[#86868B] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
               <tr>
-                <th className="py-2.5 px-4 w-44">Timestamp</th>
-                <th className="py-2.5 px-4">Aktivitas</th>
-                <th className="py-2.5 px-4">Pesan</th>
-                <th className="py-2.5 px-4">Oleh</th>
+                <th className="py-2.5 px-4 w-44 font-medium">Timestamp</th>
+                <th className="py-2.5 px-4 font-medium">Aktivitas</th>
+                <th className="py-2.5 px-4 font-medium">Pesan</th>
+                <th className="py-2.5 px-4 font-medium">Oleh</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+            <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
               {logs.map((log, i) => (
-                <tr key={i} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
-                  <td className="py-2.5 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400">{log.timestamp}</td>
-                  <td className="py-2.5 px-4 font-medium text-slate-800 dark:text-slate-200">{log.aktivitas}</td>
-                  <td className="py-2.5 px-4 text-slate-500 dark:text-slate-400">{log.pesan}</td>
+                <tr key={i} className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] transition-colors">
+                  <td className="py-2.5 px-4 font-mono text-[11px] text-[#86868B]">{log.timestamp}</td>
+                  <td className="py-2.5 px-4 font-medium text-[#1D1D1F] dark:text-white">{log.aktivitas}</td>
+                  <td className="py-2.5 px-4 text-[#6E6E73] dark:text-[#98989D]">{log.pesan}</td>
                   <td className="py-2.5 px-4 font-medium">
-                    <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                    <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
                       {log.oleh}
                     </span>
                   </td>
@@ -911,9 +907,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         </div>
       </div>
 
-      {/* Mobile Responsive Segment Tab Controller */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-2 shadow-2xs transition-colors">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+      {/* Apple Segmented Tab Controller */}
+      <div className="bg-[#E8E8ED]/80 dark:bg-white/[0.06] rounded-2xl p-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1">
           {[
             {
               id: 'status',
@@ -973,11 +969,10 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-lg text-xs font-bold transition-all text-center ${
-                activeTab === tab.id
-                  ? 'bg-blue-600 dark:bg-blue-600 text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
-              }`}
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[12px] font-medium transition-colors text-center cursor-pointer ${activeTab === tab.id
+                  ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] font-semibold'
+                  : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+                }`}
             >
               {tab.icon}
               <span className="truncate">{tab.label}</span>
@@ -988,72 +983,71 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
       {/* TAB 1: STATUS & APPROVAL */}
       {activeTab === 'status' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Card Status Organisasi */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+          <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] pb-3">
+              <h2 className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white">
                 Status Organisasi
               </h2>
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+              <span className="text-[11px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 px-2.5 py-0.5 rounded-full">
                 Terverifikasi Sistem
               </span>
             </div>
 
-            <div className="text-xs divide-y divide-slate-100 dark:divide-slate-800/80">
+            <div className="text-[12px] divide-y divide-black/[0.04] dark:divide-white/[0.05]">
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">Nama Organisasi</span>
-                <span className="font-black text-slate-900 dark:text-white">{metadata.namaOrmas || '-'}</span>
+                <span className="text-[#86868B]">Nama Organisasi</span>
+                <span className="font-semibold text-[#1D1D1F] dark:text-white">{metadata.namaOrmas || '-'}</span>
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">Nama Singkat</span>
-                <span className="font-bold text-slate-800 dark:text-slate-200">{metadata.namaSingkat || '-'}</span>
+                <span className="text-[#86868B]">Nama Singkat</span>
+                <span className="font-medium text-[#1D1D1F] dark:text-white">{metadata.namaSingkat || '-'}</span>
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">Alamat Kantor / Sekretariat</span>
-                <span className="font-medium text-slate-800 dark:text-slate-200">{metadata.alamat || '-'}</span>
+                <span className="text-[#86868B]">Alamat Kantor / Sekretariat</span>
+                <span className="font-medium text-[#1D1D1F] dark:text-white">{metadata.alamat || '-'}</span>
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">Kode Pos</span>
-                <span className="font-mono text-slate-800 dark:text-slate-200">{metadata.kodePos || '-'}</span>
+                <span className="text-[#86868B]">Kode Pos</span>
+                <span className="font-mono text-[#1D1D1F] dark:text-white">{metadata.kodePos || '-'}</span>
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">No. Telepon</span>
-                <span className="font-medium text-slate-800 dark:text-slate-200">{metadata.telepon || '-'}</span>
+                <span className="text-[#86868B]">No. Telepon</span>
+                <span className="font-medium text-[#1D1D1F] dark:text-white">{metadata.telepon || '-'}</span>
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">Email Pemohon (Akun Terdaftar)</span>
-                <span className="font-semibold text-blue-600 dark:text-sky-400">
+                <span className="text-[#86868B]">Email Pemohon</span>
+                <span className="font-medium text-[#0071E3] dark:text-[#0A84FF]">
                   {pendaftarEmail || 'Tidak ada email'}
                 </span>
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">Nama Pendaftar</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <span className="text-[#86868B]">Nama Pendaftar</span>
+                <span className="font-medium text-[#1D1D1F] dark:text-white">
                   {pendaftarNama || ketuaNama || '-'}
                 </span>
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">Status</span>
+                <span className="text-[#86868B]">Status</span>
                 <div>
                   <TableBadge status={currentStatus} />
                 </div>
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
-                <span className="font-bold text-slate-500 dark:text-slate-400">Kelengkapan Data</span>
+                <span className="text-[#86868B]">Kelengkapan Data</span>
                 <div className="flex items-center gap-3 w-full">
-                  <span className="font-black text-amber-600 dark:text-amber-400 whitespace-nowrap shrink-0">
+                  <span className="font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0 tabular-nums">
                     {currentCompleteness}% ({completeness.completed}/{completeness.total})
                   </span>
-                  <div className="flex-1 bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                  <div className="flex-1 bg-black/[0.06] dark:bg-white/[0.08] h-2 rounded-full overflow-hidden">
                     <div
-                      className={`h-full transition-all duration-500 ${
-                        currentCompleteness >= 80
-                          ? 'bg-emerald-500'
+                      className={`h-full rounded-full ${currentCompleteness >= 80
+                          ? 'bg-[#34C759]'
                           : currentCompleteness >= 50
-                          ? 'bg-amber-500'
-                          : 'bg-rose-500'
-                      }`}
+                            ? 'bg-[#FF9F0A]'
+                            : 'bg-[#FF3B30]'
+                        }`}
                       style={{ width: `${currentCompleteness}%` }}
                     />
                   </div>
@@ -1061,7 +1055,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] flex justify-end">
               <button
                 onClick={() =>
                   showToast(
@@ -1070,7 +1064,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                       : `Kelengkapan Data ${currentCompleteness}%: (${completeness.completed} dari ${completeness.total} item berkas/identitas terisi)`
                   )
                 }
-                className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-sm transition-all"
+                className="px-4 py-2 text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full transition-colors cursor-pointer"
               >
                 Periksa Kelengkapan
               </button>
@@ -1078,21 +1072,21 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
           </div>
 
           {/* Card Approval */}
-          <form onSubmit={handleSaveApproval} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+          <form onSubmit={handleSaveApproval} className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] pb-3">
+              <h2 className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white">
                 Approval Verifikator
               </h2>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Aksi Verifikator</span>
+              <span className="text-[11px] font-medium text-[#86868B]">Aksi Verifikator</span>
             </div>
 
-            <div className="space-y-4 text-xs">
+            <div className="space-y-4 text-[12px]">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Keputusan Status Approval</label>
+                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1.5">Keputusan Status Approval</label>
                 <select
                   value={approvalStatus}
                   onChange={(e) => setApprovalStatus(e.target.value as StatusPengajuan)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3.5 py-2.5 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl font-medium text-[#1D1D1F] dark:text-white outline-none focus:ring-2 focus:ring-[#0071E3]/20 cursor-pointer"
                 >
                   <option value="disiapkan">disiapkan</option>
                   <option value="diajukan">diajukan</option>
@@ -1104,21 +1098,21 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Pesan / Catatan Verifikator</label>
+                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1.5">Pesan / Catatan Verifikator</label>
                 <textarea
                   rows={5}
                   placeholder="Tuliskan catatan hasil pemeriksaan berkas atau instruksi perbaikan..."
                   value={approvalPesan}
                   onChange={(e) => setApprovalPesan(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3.5 py-2.5 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none focus:ring-2 focus:ring-[#0071E3]/20"
                 />
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-md transition-all active:scale-98"
+                className="px-5 py-2 text-[12px] font-medium text-white bg-[#34C759] hover:bg-[#2EB850] rounded-full transition-colors cursor-pointer"
               >
                 Simpan Approval
               </button>
@@ -1378,11 +1372,10 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                         setUploadedDocs((prev) => ({ ...prev, [doc.id]: nextState }));
                         showToast(nextState ? `Dokumen ${doc.title} diverifikasi ✓` : `Dokumen ${doc.title} dibatalkan`);
                       }}
-                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${
-                        isUploaded
+                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${isUploaded
                           ? 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white'
                           : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white'
-                      }`}
+                        }`}
                     >
                       {isUploaded ? (
                         <>
@@ -1524,8 +1517,8 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                           {isPermohonanUploading
                             ? 'Mengompresi...'
                             : isPermohonanUploaded
-                            ? permohonanDetail?.namaFile || 'Surat_Permohonan.pdf'
-                            : 'Pilih file PDF...'}
+                              ? permohonanDetail?.namaFile || 'Surat_Permohonan.pdf'
+                              : 'Pilih file PDF...'}
                         </span>
                         <input
                           type="file"
@@ -1710,11 +1703,10 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                         setUploadedSurat((prev) => ({ ...prev, [surat.id]: nextState }));
                         showToast(nextState ? `Surat ${surat.title} diverifikasi ✓` : `Surat ${surat.title} dibatalkan`);
                       }}
-                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${
-                        isUploaded
+                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${isUploaded
                           ? 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white'
                           : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white'
-                      }`}
+                        }`}
                     >
                       {isUploaded ? (
                         <>
@@ -2247,22 +2239,20 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                           </td>
                           <td className="py-3.5 px-4">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                                isLeader
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isLeader
                                   ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800'
                                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                              }`}
+                                }`}
                             >
                               {m.jabatan}
                             </span>
                           </td>
                           <td className="py-3.5 px-3 text-center font-medium">
                             <span
-                              className={`inline-block px-1.5 py-0.2 rounded text-[11px] font-medium ${
-                                m.jk === 'Perempuan'
+                              className={`inline-block px-1.5 py-0.2 rounded text-[11px] font-medium ${m.jk === 'Perempuan'
                                   ? 'bg-pink-50 text-pink-700 dark:bg-pink-950/50 dark:text-pink-300'
                                   : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                              }`}
+                                }`}
                             >
                               {m.jk === 'Perempuan' ? 'P' : 'L'}
                             </span>
