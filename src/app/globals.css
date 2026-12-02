@@ -128,12 +128,55 @@ h1, h2, h3, h4, .font-heading {
   animation: dashboardPageEnter 0.14s ease-out;
 }
 
+/* Zero-blur GPU compositor animations for Apple-style Aurora waves */
+@keyframes auroraWaveFloatA {
+  0%, 100% {
+    transform: translate3d(-3%, -2%, 0) rotate(-22deg) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) rotate(-18deg) scale(1.06);
+  }
+}
+
+@keyframes auroraWaveFloatB {
+  0%, 100% {
+    transform: translate3d(3%, 2%, 0) rotate(16deg) scale(1.03);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) rotate(21deg) scale(0.97);
+  }
+}
+
+@keyframes auroraSineSlide {
+  0%, 100% {
+    transform: translate3d(-3%, 0, 0);
+  }
+  50% {
+    transform: translate3d(3%, -1.5%, 0);
+  }
+}
+
+.aurora-wave-a {
+  animation: auroraWaveFloatA 15s ease-in-out infinite alternate;
+}
+
+.aurora-wave-b {
+  animation: auroraWaveFloatB 19s ease-in-out infinite alternate;
+}
+
+.aurora-sine-slide {
+  animation: auroraSineSlide 13s ease-in-out infinite alternate;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dashboard-page-enter,
   .dashboard-page-enter > *,
   .animate-fade-in-up,
   .modal-backdrop,
-  .modal-card {
+  .modal-card,
+  .aurora-wave-a,
+  .aurora-wave-b,
+  .aurora-sine-slide {
     animation: none !important;
     transition: none !important;
   }
