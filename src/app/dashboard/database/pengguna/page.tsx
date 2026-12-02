@@ -1,8 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import TableBadge from '@/components/dashboard/TableBadge';
+import {
+  AppleModal,
+  AppleConfirmModal,
+  APPLE_MODAL_INPUT,
+  APPLE_MODAL_SELECT,
+  APPLE_MODAL_LABEL,
+  APPLE_MODAL_ERROR,
+  APPLE_MODAL_BTN_PRIMARY,
+  APPLE_MODAL_BTN_SECONDARY,
+  APPLE_MODAL_GROUP,
+} from '@/components/dashboard/AppleModal';
 import PenggunaLoading from '@/app/dashboard/database/pengguna/loading';
 import { UserAccount } from '@/types/dashboard';
 import { exportToCsv, printReportPdf } from '@/utils/exportUtils';
@@ -437,13 +447,13 @@ export default function DatabasePenggunaPage() {
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[100] flex items-center gap-2.5 px-4 py-2.5 bg-slate-900 text-white rounded-lg shadow-lg border border-slate-700 text-xs">
-          <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+        <div className="fixed bottom-6 right-6 z-[120] flex items-center gap-2.5 px-4 py-2.5 bg-[#1D1D1F] dark:bg-[#2C2C2E] text-white rounded-full shadow-[0_12px_32px_rgba(0,0,0,0.22)] border border-black/[0.08] dark:border-white/[0.1] text-xs">
+          <div className="w-2 h-2 rounded-full bg-[#34C759] shrink-0" />
           <span className="font-medium">{toastMessage}</span>
           <button
             onClick={() => setToastMessage(null)}
             aria-label="Tutup"
-            className="text-slate-400 hover:text-white ml-1 p-0.5 cursor-pointer"
+            className="text-white/60 hover:text-white ml-1 p-0.5 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -990,549 +1000,386 @@ export default function DatabasePenggunaPage() {
       {/* ========================================================
           MODAL: TAMBAH PENGGUNA BARU (DENGAN TABS ADMIN & ORMAS)
       ======================================================== */}
-      {showAddModal && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 overflow-y-auto modal-backdrop"
-          onClick={() => setShowAddModal(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full shadow-xl border border-slate-200 dark:border-slate-800 my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
+      <AppleModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Tambah Akun Pengguna"
+        subtitle="Pilih tipe akun untuk menyimpan ke database sistem"
+        maxWidth="lg"
+        asForm
+        onSubmit={handleAddUser}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              className={APPLE_MODAL_BTN_SECONDARY}
+            >
+              Batal
+            </button>
+            <button type="submit" className={APPLE_MODAL_BTN_PRIMARY}>
+              Simpan Akun
+            </button>
+          </>
+        }
+      >
+        {formError && <div className={APPLE_MODAL_ERROR}>{formError}</div>}
+
+        {/* Apple Segmented Control: Admin Kesbangpol VS User Pengajuan Ormas */}
+        <div className="grid grid-cols-2 gap-1 p-1 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl">
+          <button
+            type="button"
+            onClick={() => setAddAccountType('admin')}
+            className={`py-2 px-3 rounded-[9px] text-[12px] font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              addAccountType === 'admin'
+                ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
+                : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
-              <div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                  Tambah Akun Pengguna
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Pilih tipe akun untuk menyimpan ke database sistem
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                aria-label="Tutup"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+            <span>Admin Kesbangpol</span>
+          </button>
 
-            <div className="px-5 pt-4 space-y-3 overflow-y-auto flex-1">
-              {/* Error Message */}
-              {formError && (
-                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 dark:bg-rose-950/60 dark:border-rose-900 text-xs font-medium text-rose-600 dark:text-rose-400">
-                  {formError}
-                </div>
-              )}
-
-              {/* Type Switcher: Admin Kesbangpol VS User Pengajuan Ormas */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-                <button
-                  type="button"
-                  onClick={() => setAddAccountType('admin')}
-                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                    addAccountType === 'admin'
-                      ? 'bg-slate-900 text-white dark:bg-blue-600'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <span>Admin Kesbangpol</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAddAccountType('ormas')}
-                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                    addAccountType === 'ormas'
-                      ? 'bg-slate-900 text-white dark:bg-emerald-600'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <span>User Pengajuan Ormas</span>
-                </button>
-              </div>
-
-              {/* Form */}
-              <form id="add-user-form" onSubmit={handleAddUser} className="space-y-3 text-xs pb-4">
-                {addAccountType === 'admin' ? (
-                  <>
-                    <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Nama Lengkap Petugas <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Contoh: Bpk. Yohanes Maturbongs, S.STP"
-                        value={newUser.nama}
-                        onChange={(e) => setNewUser({ ...newUser, nama: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          NIP Petugas
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="19850423 201001 1 002"
-                          value={newUser.nip}
-                          onChange={(e) => setNewUser({ ...newUser, nip: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          Email Kedinasan <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          placeholder="petugas@mimikakab.go.id"
-                          value={newUser.email}
-                          onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          Kewenangan Akun
-                        </label>
-                        <select
-                          value={newUser.role}
-                          onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-800 dark:text-slate-200 outline-none"
-                        >
-                          <option value="superadmin">Superadmin Kesbangpol</option>
-                          <option value="verifikator">Petugas Verifikator Berkas</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          Satuan Kerja
-                        </label>
-                        <input
-                          type="text"
-                          value={newUser.instansi}
-                          onChange={(e) => setNewUser({ ...newUser, instansi: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
-                        />
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Nama Organisasi Kemasyarakatan (Ormas) <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Contoh: Yayasan Peduli Mimika Sejahtera"
-                        value={newUser.namaOrmas}
-                        onChange={(e) => setNewUser({ ...newUser, namaOrmas: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-emerald-500"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          Nama Penanggung Jawab <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Nama Ketua Umum / Pengurus"
-                          value={newUser.nama}
-                          onChange={(e) => setNewUser({ ...newUser, nama: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-emerald-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          Singkatan Ormas
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Contoh: YPMS"
-                          value={newUser.singkatan}
-                          onChange={(e) => setNewUser({ ...newUser, singkatan: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          Email Akun Ormas <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          placeholder="ormas@gmail.com"
-                          value={newUser.email}
-                          onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-emerald-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          No. HP / WhatsApp
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="0812-xxxx-xxxx"
-                          value={newUser.telepon}
-                          onChange={(e) => setNewUser({ ...newUser, telepon: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Kata Sandi <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      placeholder="Minimal 6 karakter"
-                      value={newUser.password}
-                      onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Konfirmasi Sandi <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      placeholder="Ulangi sandi"
-                      value={newUser.confirmPassword}
-                      onChange={(e) => setNewUser({ ...newUser, confirmPassword: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
-                    />
-                  </div>
-                </div>
-              </form>
-            </div>
-
-            <div className="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                form="add-user-form"
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors cursor-pointer"
-              >
-                Simpan Akun
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* ========================================================
-          MODAL: EDIT PENGGUNA
-      ======================================================== */}
-      {selectedUserForEdit && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 overflow-y-auto modal-backdrop"
-          onClick={() => setSelectedUserForEdit(null)}
-        >
-          <form
-            onSubmit={handleEditUser}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800 my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
+          <button
+            type="button"
+            onClick={() => setAddAccountType('ormas')}
+            className={`py-2 px-3 rounded-[9px] text-[12px] font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              addAccountType === 'ormas'
+                ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
+                : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                Edit Akun {isAdminAccount(selectedUserForEdit) ? 'Admin Kesbangpol' : 'User Ormas'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setSelectedUserForEdit(null)}
-                aria-label="Tutup"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+            <span>User Pengajuan Ormas</span>
+          </button>
+        </div>
 
-            <div className="px-5 py-4 space-y-3 text-xs overflow-y-auto flex-1">
+        <div className="space-y-3.5">
+          {addAccountType === 'admin' ? (
+            <>
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Nama Lengkap / Penanggung Jawab
+                <label className={APPLE_MODAL_LABEL}>
+                  Nama Lengkap Petugas <span className="text-[#FF3B30]">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  value={selectedUserForEdit.nama}
-                  onChange={(e) =>
-                    setSelectedUserForEdit({ ...selectedUserForEdit, nama: e.target.value })
-                  }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
+                  placeholder="Contoh: Bpk. Yohanes Maturbongs, S.STP"
+                  value={newUser.nama}
+                  onChange={(e) => setNewUser({ ...newUser, nama: e.target.value })}
+                  className={APPLE_MODAL_INPUT}
                 />
               </div>
 
-              {isAdminAccount(selectedUserForEdit) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    NIP Petugas
-                  </label>
+                  <label className={APPLE_MODAL_LABEL}>NIP Petugas</label>
                   <input
                     type="text"
-                    value={selectedUserForEdit.nip || ''}
-                    onChange={(e) =>
-                      setSelectedUserForEdit({ ...selectedUserForEdit, nip: e.target.value })
-                    }
                     placeholder="19850423 201001 1 002"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
+                    value={newUser.nip}
+                    onChange={(e) => setNewUser({ ...newUser, nip: e.target.value })}
+                    className={`${APPLE_MODAL_INPUT} font-mono`}
                   />
                 </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Alamat Email
+                  <label className={APPLE_MODAL_LABEL}>
+                    Email Kedinasan <span className="text-[#FF3B30]">*</span>
                   </label>
                   <input
                     type="email"
                     required
-                    value={selectedUserForEdit.email}
-                    onChange={(e) =>
-                      setSelectedUserForEdit({ ...selectedUserForEdit, email: e.target.value })
-                    }
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Nomor Telepon
-                  </label>
-                  <input
-                    type="text"
-                    value={selectedUserForEdit.telepon || ''}
-                    onChange={(e) =>
-                      setSelectedUserForEdit({ ...selectedUserForEdit, telepon: e.target.value })
-                    }
-                    placeholder="0812-xxxx-xxxx"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
+                    placeholder="petugas@mimikakab.go.id"
+                    value={newUser.email}
+                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                    className={APPLE_MODAL_INPUT}
                   />
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={APPLE_MODAL_LABEL}>Kewenangan Akun</label>
+                  <select
+                    value={newUser.role}
+                    onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
+                    className={`${APPLE_MODAL_SELECT} font-medium`}
+                  >
+                    <option value="superadmin">Superadmin Kesbangpol</option>
+                    <option value="verifikator">Petugas Verifikator Berkas</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={APPLE_MODAL_LABEL}>Satuan Kerja</label>
+                  <input
+                    type="text"
+                    value={newUser.instansi}
+                    onChange={(e) => setNewUser({ ...newUser, instansi: e.target.value })}
+                    className={APPLE_MODAL_INPUT}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  {isAdminAccount(selectedUserForEdit) ? 'Satuan Kerja / Instansi' : 'Nama Organisasi Kemasyarakatan'}
+                <label className={APPLE_MODAL_LABEL}>
+                  Nama Organisasi Kemasyarakatan (Ormas) <span className="text-[#FF3B30]">*</span>
                 </label>
                 <input
                   type="text"
-                  value={selectedUserForEdit.instansi || ''}
-                  onChange={(e) =>
-                    setSelectedUserForEdit({ ...selectedUserForEdit, instansi: e.target.value })
-                  }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none text-slate-900 dark:text-slate-100 focus:border-blue-500"
+                  required
+                  placeholder="Contoh: Yayasan Peduli Mimika Sejahtera"
+                  value={newUser.namaOrmas}
+                  onChange={(e) => setNewUser({ ...newUser, namaOrmas: e.target.value })}
+                  className={APPLE_MODAL_INPUT}
                 />
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={APPLE_MODAL_LABEL}>
+                    Nama Penanggung Jawab <span className="text-[#FF3B30]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nama Ketua Umum / Pengurus"
+                    value={newUser.nama}
+                    onChange={(e) => setNewUser({ ...newUser, nama: e.target.value })}
+                    className={APPLE_MODAL_INPUT}
+                  />
+                </div>
+                <div>
+                  <label className={APPLE_MODAL_LABEL}>Singkatan Ormas</label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: YPMS"
+                    value={newUser.singkatan}
+                    onChange={(e) => setNewUser({ ...newUser, singkatan: e.target.value })}
+                    className={APPLE_MODAL_INPUT}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={APPLE_MODAL_LABEL}>
+                    Email Akun Ormas <span className="text-[#FF3B30]">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="ormas@gmail.com"
+                    value={newUser.email}
+                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                    className={APPLE_MODAL_INPUT}
+                  />
+                </div>
+                <div>
+                  <label className={APPLE_MODAL_LABEL}>No. HP / WhatsApp</label>
+                  <input
+                    type="text"
+                    placeholder="0812-xxxx-xxxx"
+                    value={newUser.telepon}
+                    onChange={(e) => setNewUser({ ...newUser, telepon: e.target.value })}
+                    className={APPLE_MODAL_INPUT}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-black/[0.05] dark:border-white/[0.07]">
+            <div>
+              <label className={APPLE_MODAL_LABEL}>
+                Kata Sandi <span className="text-[#FF3B30]">*</span>
+              </label>
+              <input
+                type="password"
+                required
+                placeholder="Minimal 6 karakter"
+                value={newUser.password}
+                onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                className={APPLE_MODAL_INPUT}
+              />
+            </div>
+            <div>
+              <label className={APPLE_MODAL_LABEL}>
+                Konfirmasi Sandi <span className="text-[#FF3B30]">*</span>
+              </label>
+              <input
+                type="password"
+                required
+                placeholder="Ulangi sandi"
+                value={newUser.confirmPassword}
+                onChange={(e) => setNewUser({ ...newUser, confirmPassword: e.target.value })}
+                className={APPLE_MODAL_INPUT}
+              />
+            </div>
+          </div>
+        </div>
+      </AppleModal>
+
+      {/* ========================================================
+          MODAL: EDIT PENGGUNA
+      ======================================================== */}
+      <AppleModal
+        isOpen={Boolean(selectedUserForEdit)}
+        onClose={() => setSelectedUserForEdit(null)}
+        title={
+          selectedUserForEdit
+            ? `Edit Akun ${isAdminAccount(selectedUserForEdit) ? 'Admin Kesbangpol' : 'User Ormas'}`
+            : 'Edit Akun'
+        }
+        subtitle={selectedUserForEdit?.email}
+        maxWidth="md"
+        asForm
+        onSubmit={handleEditUser}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setSelectedUserForEdit(null)}
+              className={APPLE_MODAL_BTN_SECONDARY}
+            >
+              Batal
+            </button>
+            <button type="submit" className={APPLE_MODAL_BTN_PRIMARY}>
+              Simpan Perubahan
+            </button>
+          </>
+        }
+      >
+        {selectedUserForEdit && (
+          <div className="space-y-3.5">
+            <div>
+              <label className={APPLE_MODAL_LABEL}>Nama Lengkap / Penanggung Jawab</label>
+              <input
+                type="text"
+                required
+                value={selectedUserForEdit.nama}
+                onChange={(e) =>
+                  setSelectedUserForEdit({ ...selectedUserForEdit, nama: e.target.value })
+                }
+                className={APPLE_MODAL_INPUT}
+              />
+            </div>
+
+            {isAdminAccount(selectedUserForEdit) && (
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Status Akun
-                </label>
-                <select
-                  value={selectedUserForEdit.status}
+                <label className={APPLE_MODAL_LABEL}>NIP Petugas</label>
+                <input
+                  type="text"
+                  value={selectedUserForEdit.nip || ''}
                   onChange={(e) =>
-                    setSelectedUserForEdit({
-                      ...selectedUserForEdit,
-                      status: e.target.value as 'aktif' | 'nonaktif',
-                    })
+                    setSelectedUserForEdit({ ...selectedUserForEdit, nip: e.target.value })
                   }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-800 dark:text-slate-200 outline-none"
-                >
-                  <option value="aktif">Aktif (Dapat Login)</option>
-                  <option value="nonaktif">Nonaktif (Diblokir Sementara)</option>
-                </select>
+                  placeholder="19850423 201001 1 002"
+                  className={`${APPLE_MODAL_INPUT} font-mono`}
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={APPLE_MODAL_LABEL}>Alamat Email</label>
+                <input
+                  type="email"
+                  required
+                  value={selectedUserForEdit.email}
+                  onChange={(e) =>
+                    setSelectedUserForEdit({ ...selectedUserForEdit, email: e.target.value })
+                  }
+                  className={APPLE_MODAL_INPUT}
+                />
+              </div>
+              <div>
+                <label className={APPLE_MODAL_LABEL}>Nomor Telepon</label>
+                <input
+                  type="text"
+                  value={selectedUserForEdit.telepon || ''}
+                  onChange={(e) =>
+                    setSelectedUserForEdit({ ...selectedUserForEdit, telepon: e.target.value })
+                  }
+                  placeholder="0812-xxxx-xxxx"
+                  className={APPLE_MODAL_INPUT}
+                />
               </div>
             </div>
 
-            <div className="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectedUserForEdit(null)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors cursor-pointer"
-              >
-                Simpan Perubahan
-              </button>
+            <div>
+              <label className={APPLE_MODAL_LABEL}>
+                {isAdminAccount(selectedUserForEdit)
+                  ? 'Satuan Kerja / Instansi'
+                  : 'Nama Organisasi Kemasyarakatan'}
+              </label>
+              <input
+                type="text"
+                value={selectedUserForEdit.instansi || ''}
+                onChange={(e) =>
+                  setSelectedUserForEdit({ ...selectedUserForEdit, instansi: e.target.value })
+                }
+                className={APPLE_MODAL_INPUT}
+              />
             </div>
-          </form>
-        </div>,
-        document.body
-      )}
+
+            <div>
+              <label className={APPLE_MODAL_LABEL}>Status Akun</label>
+              <select
+                value={selectedUserForEdit.status}
+                onChange={(e) =>
+                  setSelectedUserForEdit({
+                    ...selectedUserForEdit,
+                    status: e.target.value as 'aktif' | 'nonaktif',
+                  })
+                }
+                className={`${APPLE_MODAL_SELECT} font-medium`}
+              >
+                <option value="aktif">Aktif (Dapat Login)</option>
+                <option value="nonaktif">Nonaktif (Diblokir Sementara)</option>
+              </select>
+            </div>
+          </div>
+        )}
+      </AppleModal>
 
       {/* ========================================================
           MODAL: DETAIL PROFIL LENGKAP
       ======================================================== */}
-      {selectedUserForDetail && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 overflow-y-auto modal-backdrop"
-          onClick={() => setSelectedUserForDetail(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full shadow-xl border border-slate-200 dark:border-slate-800 my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
-          >
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 ${
-                    isAdminAccount(selectedUserForDetail) ? 'bg-blue-600' : 'bg-emerald-600'
-                  }`}
-                >
-                  {selectedUserForDetail.nama
-                    .split(' ')
-                    .slice(0, 2)
-                    .map((n) => n[0])
-                    .join('')
-                    .toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                    {selectedUserForDetail.nama}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
-                    {selectedUserForDetail.email}
-                  </p>
-                </div>
-              </div>
+      <AppleModal
+        isOpen={Boolean(selectedUserForDetail)}
+        onClose={() => setSelectedUserForDetail(null)}
+        title={selectedUserForDetail?.nama}
+        subtitle={
+          selectedUserForDetail ? (
+            <span className="font-mono">{selectedUserForDetail.email}</span>
+          ) : undefined
+        }
+        headerLeading={
+          selectedUserForDetail ? (
+            <div
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-[13px] text-white shrink-0 ${
+                isAdminAccount(selectedUserForDetail)
+                  ? 'bg-[#0071E3] dark:bg-[#0A84FF]'
+                  : 'bg-[#34C759] dark:bg-[#30D158]'
+              }`}
+            >
+              {selectedUserForDetail.nama
+                .split(' ')
+                .slice(0, 2)
+                .map((n) => n[0])
+                .join('')
+                .toUpperCase()}
+            </div>
+          ) : undefined
+        }
+        maxWidth="lg"
+        footer={
+          selectedUserForDetail ? (
+            <>
               <button
                 type="button"
                 onClick={() => setSelectedUserForDetail(null)}
-                aria-label="Tutup"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Detail List (Clean Key-Value Rows) */}
-            <div className="px-5 py-2 overflow-y-auto flex-1">
-              <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">
-                    {isAdminAccount(selectedUserForDetail) ? 'Satuan Kerja' : 'Organisasi Kemasyarakatan'}
-                  </dt>
-                  <dd className="font-semibold text-slate-900 dark:text-slate-100 sm:text-right">
-                    {selectedUserForDetail.ormasNama || selectedUserForDetail.instansi || '-'}
-                  </dd>
-                </div>
-
-                {isAdminAccount(selectedUserForDetail) ? (
-                  <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                    <dt className="text-slate-500 dark:text-slate-400 font-medium">NIP Pegawai</dt>
-                    <dd className="font-mono font-semibold text-slate-800 dark:text-slate-200 sm:text-right">
-                      {selectedUserForDetail.nip ? `NIP. ${selectedUserForDetail.nip}` : 'Aparatur Sipil Negara'}
-                    </dd>
-                  </div>
-                ) : (
-                  <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                    <dt className="text-slate-500 dark:text-slate-400 font-medium">Nomor Tiket Pengajuan</dt>
-                    <dd className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 sm:text-right">
-                      {selectedUserForDetail.nomorTiket || 'Belum Ada Pengajuan'}
-                    </dd>
-                  </div>
-                )}
-
-                <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Peran Akun</dt>
-                  <dd className="sm:text-right">
-                    <span
-                      className={`inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-md ${
-                        isAdminAccount(selectedUserForDetail)
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                          : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      }`}
-                    >
-                      {isAdminAccount(selectedUserForDetail)
-                        ? selectedUserForDetail.rawRole === 'verifikator'
-                          ? 'Verifikator Berkas'
-                          : 'Superadmin Kesbangpol'
-                        : 'User Pengajuan Ormas'}
-                    </span>
-                  </dd>
-                </div>
-
-                <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Nomor Telepon / WA</dt>
-                  <dd className="font-medium text-slate-800 dark:text-slate-200 sm:text-right">
-                    {selectedUserForDetail.telepon || '-'}
-                  </dd>
-                </div>
-
-                <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Status Akun</dt>
-                  <dd className="sm:text-right">
-                    <TableBadge status={selectedUserForDetail.status} />
-                  </dd>
-                </div>
-
-                <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Tanggal Terdaftar</dt>
-                  <dd className="font-medium text-slate-800 dark:text-slate-200 sm:text-right">
-                    {selectedUserForDetail.tanggalDaftar || '-'}
-                  </dd>
-                </div>
-
-                <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-slate-500 dark:text-slate-400 font-medium">Terakhir Login</dt>
-                  <dd className="font-medium text-slate-800 dark:text-slate-200 sm:text-right">
-                    {selectedUserForDetail.terakhirLogin || '-'}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            {/* Footer */}
-            <div className="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectedUserForDetail(null)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
+                className={APPLE_MODAL_BTN_SECONDARY}
               >
                 Tutup
               </button>
@@ -1543,67 +1390,118 @@ export default function DatabasePenggunaPage() {
                   setSelectedUserForDetail(null);
                   setSelectedUserForEdit(toEdit);
                 }}
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors cursor-pointer"
+                className={APPLE_MODAL_BTN_PRIMARY}
               >
                 Edit Akun Ini
               </button>
+            </>
+          ) : undefined
+        }
+      >
+        {selectedUserForDetail && (
+          <dl className={APPLE_MODAL_GROUP}>
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <dt className="text-[#86868B]">
+                {isAdminAccount(selectedUserForDetail) ? 'Satuan Kerja' : 'Organisasi Kemasyarakatan'}
+              </dt>
+              <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                {selectedUserForDetail.ormasNama || selectedUserForDetail.instansi || '-'}
+              </dd>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+
+            {isAdminAccount(selectedUserForDetail) ? (
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">NIP Pegawai</dt>
+                <dd className="font-mono font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                  {selectedUserForDetail.nip
+                    ? `NIP. ${selectedUserForDetail.nip}`
+                    : 'Aparatur Sipil Negara'}
+                </dd>
+              </div>
+            ) : (
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Nomor Tiket Pengajuan</dt>
+                <dd className="font-mono font-medium text-[#1D8A38] dark:text-[#30D158] sm:text-right">
+                  {selectedUserForDetail.nomorTiket || 'Belum Ada Pengajuan'}
+                </dd>
+              </div>
+            )}
+
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <dt className="text-[#86868B]">Peran Akun</dt>
+              <dd className="sm:text-right">
+                <span
+                  className={`inline-flex px-2.5 py-0.5 text-[11px] font-medium rounded-full ${
+                    isAdminAccount(selectedUserForDetail)
+                      ? 'bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]'
+                      : 'bg-[#34C759]/12 text-[#1D8A38] dark:bg-[#30D158]/15 dark:text-[#30D158]'
+                  }`}
+                >
+                  {isAdminAccount(selectedUserForDetail)
+                    ? selectedUserForDetail.rawRole === 'verifikator'
+                      ? 'Verifikator Berkas'
+                      : 'Superadmin Kesbangpol'
+                    : 'User Pengajuan Ormas'}
+                </span>
+              </dd>
+            </div>
+
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <dt className="text-[#86868B]">Nomor Telepon / WA</dt>
+              <dd className="font-mono font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                {selectedUserForDetail.telepon || '-'}
+              </dd>
+            </div>
+
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <dt className="text-[#86868B]">Status Akun</dt>
+              <dd className="sm:text-right">
+                <TableBadge status={selectedUserForDetail.status} />
+              </dd>
+            </div>
+
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <dt className="text-[#86868B]">Tanggal Terdaftar</dt>
+              <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                {selectedUserForDetail.tanggalDaftar || '-'}
+              </dd>
+            </div>
+
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <dt className="text-[#86868B]">Terakhir Login</dt>
+              <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                {selectedUserForDetail.terakhirLogin || '-'}
+              </dd>
+            </div>
+          </dl>
+        )}
+      </AppleModal>
 
       {/* ========================================================
           MODAL: HAPUS PENGGUNA
       ======================================================== */}
-      {selectedUserForDelete && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 overflow-y-auto modal-backdrop"
-          onClick={() => setSelectedUserForDelete(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-center my-auto modal-card"
-          >
-            <div className="w-11 h-11 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-100 dark:border-rose-900/60 shrink-0">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </div>
-
-            <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                Hapus Akun Pengguna?
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Apakah Anda yakin ingin menghapus akun{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
-                  {selectedUserForDelete.nama}
-                </strong>{' '}
-                ({selectedUserForDelete.email})? Tindakan ini tidak dapat dibatalkan.
-              </p>
-            </div>
-
-            <div className="pt-1 flex items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedUserForDelete(null)}
-                className="w-full py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteUser}
-                className="w-full py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-lg transition-colors cursor-pointer"
-              >
-                Hapus Akun
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <AppleConfirmModal
+        isOpen={Boolean(selectedUserForDelete)}
+        onClose={() => setSelectedUserForDelete(null)}
+        onConfirm={handleDeleteUser}
+        title="Hapus Akun Pengguna?"
+        description={
+          selectedUserForDelete ? (
+            <>
+              Apakah Anda yakin ingin menghapus akun{' '}
+              <strong className="text-[#1D1D1F] dark:text-white font-semibold">
+                {selectedUserForDelete.nama}
+              </strong>{' '}
+              ({selectedUserForDelete.email})? Tindakan ini tidak dapat dibatalkan.
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel="Hapus Akun"
+        cancelLabel="Batal"
+        tone="danger"
+      />
     </div>
   );
 }

@@ -1,7 +1,14 @@
  'use client';
 
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  AppleModal,
+  AppleConfirmModal,
+  APPLE_MODAL_INPUT,
+  APPLE_MODAL_LABEL,
+  APPLE_MODAL_BTN_PRIMARY,
+  APPLE_MODAL_BTN_SECONDARY,
+} from '@/components/dashboard/AppleModal';
 import { INITIAL_JENIS_ORMAS } from '@/data/dashboard-data';
 import { JenisOrmasItem } from '@/types/dashboard';
 
@@ -15,6 +22,7 @@ export default function DatabaseJenisOrmasPage() {
 
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
   const [selectedForEdit, setSelectedForEdit] = useState<JenisOrmasItem | null>(null);
   const [selectedForDelete, setSelectedForDelete] = useState<JenisOrmasItem | null>(null);
 
@@ -112,23 +120,26 @@ export default function DatabaseJenisOrmasPage() {
   };
 
   const handleResetDefault = () => {
-    if (confirm('Pulihkan jenis organisasi ke daftar default?')) {
-      saveToStorage(INITIAL_JENIS_ORMAS);
-      showToast('Data jenis organisasi telah dipulihkan ke default.');
-    }
+    setShowResetModal(true);
+  };
+
+  const confirmResetDefault = () => {
+    saveToStorage(INITIAL_JENIS_ORMAS);
+    setShowResetModal(false);
+    showToast('Data jenis organisasi telah dipulihkan ke default.');
   };
 
   return (
     <div className="space-y-6">
       {/* Toast Notification Alert */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[100] flex items-center gap-2.5 px-4 py-2.5 bg-slate-900 text-white rounded-lg shadow-lg border border-slate-700 text-xs">
-          <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+        <div className="fixed bottom-6 right-6 z-[120] flex items-center gap-2.5 px-4 py-2.5 bg-[#1D1D1F] dark:bg-[#2C2C2E] text-white rounded-full shadow-[0_12px_32px_rgba(0,0,0,0.22)] border border-black/[0.08] dark:border-white/[0.1] text-xs">
+          <div className="w-2 h-2 rounded-full bg-[#34C759] shrink-0" />
           <span className="font-medium">{toastMessage}</span>
           <button
             onClick={() => setToastMessage(null)}
             aria-label="Tutup"
-            className="text-slate-400 hover:text-white ml-1 p-0.5 cursor-pointer"
+            className="text-white/60 hover:text-white ml-1 p-0.5 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -343,247 +354,173 @@ export default function DatabaseJenisOrmasPage() {
       </div>
 
       {/* Modal: Tambah Jenis Organisasi */}
-      {showAddModal && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 overflow-y-auto modal-backdrop"
-          onClick={() => setShowAddModal(false)}
-        >
-          <form
-            onSubmit={handleAddCategory}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
-          >
-            <div className="px-5 py-4 flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] shrink-0">
-              <div>
-                <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                  Tambah Jenis Organisasi
-                </h3>
-                <p className="text-[12px] text-[#86868B]">Buat klasifikasi kategori organisasi baru.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                aria-label="Tutup"
-                className="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+      <AppleModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Tambah Jenis Organisasi"
+        subtitle="Buat klasifikasi kategori organisasi baru."
+        maxWidth="md"
+        asForm
+        onSubmit={handleAddCategory}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              className={APPLE_MODAL_BTN_SECONDARY}
+            >
+              Batal
+            </button>
+            <button type="submit" className={APPLE_MODAL_BTN_PRIMARY}>
+              Simpan
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3.5">
+          <div>
+            <label className={APPLE_MODAL_LABEL}>
+              Nama Jenis Organisasi <span className="text-[#FF3B30]">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Contoh: ORMAS, FKUB, YAYASAN..."
+              value={newNama}
+              onChange={(e) => setNewNama(e.target.value)}
+              className={`${APPLE_MODAL_INPUT} uppercase font-medium`}
+            />
+          </div>
 
-            <div className="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
-                  Nama Jenis Organisasi *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: ORMAS, FKUB, YAYASAN..."
-                  value={newNama}
-                  onChange={(e) => setNewNama(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20 uppercase font-medium"
-                />
-              </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Jumlah Organisasi Terdaftar</label>
+            <input
+              type="number"
+              min="0"
+              value={newJumlah}
+              onChange={(e) => setNewJumlah(Number(e.target.value))}
+              className={`${APPLE_MODAL_INPUT} font-medium`}
+            />
+          </div>
 
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
-                  Jumlah Organisasi Terdaftar
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={newJumlah}
-                  onChange={(e) => setNewJumlah(Number(e.target.value))}
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20 font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
-                  Deskripsi / Keterangan
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Keterangan klasifikasi organisasi..."
-                  value={newDeskripsi}
-                  onChange={(e) => setNewDeskripsi(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20"
-                />
-              </div>
-            </div>
-
-            <div className="px-5 py-3.5 bg-[#FBFBFD] dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="w-full sm:w-auto px-4 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] rounded-full text-center cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="w-full sm:w-auto px-5 py-2 text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full text-center cursor-pointer"
-              >
-                Simpan
-              </button>
-            </div>
-          </form>
-        </div>,
-        document.body
-      )}
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Deskripsi / Keterangan</label>
+            <textarea
+              rows={3}
+              placeholder="Keterangan klasifikasi organisasi..."
+              value={newDeskripsi}
+              onChange={(e) => setNewDeskripsi(e.target.value)}
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+        </div>
+      </AppleModal>
 
       {/* Modal: Edit Jenis Organisasi */}
-      {selectedForEdit && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 overflow-y-auto modal-backdrop"
-          onClick={() => setSelectedForEdit(null)}
-        >
-          <form
-            onSubmit={handleEditCategory}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
-          >
-            <div className="px-5 py-4 flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] shrink-0">
-              <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                Edit Jenis Organisasi
-              </h3>
-              <button
-                type="button"
-                onClick={() => setSelectedForEdit(null)}
-                aria-label="Tutup"
-                className="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <div className="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
-                  Nama Jenis Organisasi
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={selectedForEdit.namaJenis}
-                  onChange={(e) =>
-                    setSelectedForEdit({ ...selectedForEdit, namaJenis: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20 uppercase font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
-                  Jumlah Organisasi
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={selectedForEdit.jumlahOrmas}
-                  onChange={(e) =>
-                    setSelectedForEdit({
-                      ...selectedForEdit,
-                      jumlahOrmas: Number(e.target.value),
-                    })
-                  }
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20 font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">
-                  Deskripsi
-                </label>
-                <textarea
-                  rows={3}
-                  value={selectedForEdit.deskripsi}
-                  onChange={(e) =>
-                    setSelectedForEdit({ ...selectedForEdit, deskripsi: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20"
-                />
-              </div>
-            </div>
-
-            <div className="px-5 py-3.5 bg-[#FBFBFD] dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectedForEdit(null)}
-                className="w-full sm:w-auto px-4 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] rounded-full text-center cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="w-full sm:w-auto px-5 py-2 text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full text-center cursor-pointer"
-              >
-                Simpan Perubahan
-              </button>
-            </div>
-          </form>
-        </div>,
-        document.body
-      )}
-
-      {/* Modal: Hapus Jenis Organisasi */}
-      {selectedForDelete && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 overflow-y-auto modal-backdrop"
-          onClick={() => setSelectedForDelete(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-sm w-full p-6 shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] space-y-4 text-center my-auto modal-card"
-          >
-            <div className="w-11 h-11 rounded-full bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center mx-auto shrink-0">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.8}
-                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                />
-              </svg>
+      <AppleModal
+        isOpen={Boolean(selectedForEdit)}
+        onClose={() => setSelectedForEdit(null)}
+        title="Edit Jenis Organisasi"
+        subtitle={selectedForEdit?.namaJenis}
+        maxWidth="md"
+        asForm
+        onSubmit={handleEditCategory}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setSelectedForEdit(null)}
+              className={APPLE_MODAL_BTN_SECONDARY}
+            >
+              Batal
+            </button>
+            <button type="submit" className={APPLE_MODAL_BTN_PRIMARY}>
+              Simpan Perubahan
+            </button>
+          </>
+        }
+      >
+        {selectedForEdit && (
+          <div className="space-y-3.5">
+            <div>
+              <label className={APPLE_MODAL_LABEL}>Nama Jenis Organisasi</label>
+              <input
+                type="text"
+                required
+                value={selectedForEdit.namaJenis}
+                onChange={(e) =>
+                  setSelectedForEdit({ ...selectedForEdit, namaJenis: e.target.value })
+                }
+                className={`${APPLE_MODAL_INPUT} uppercase font-medium`}
+              />
             </div>
 
             <div>
-              <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                Hapus Jenis Organisasi?
-              </h3>
-              <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-                Apakah Anda yakin ingin menghapus kategori{' '}
-                <strong className="text-[#1D1D1F] dark:text-white font-medium">
-                  {selectedForDelete.namaJenis}
-                </strong>
-                ?
-              </p>
+              <label className={APPLE_MODAL_LABEL}>Jumlah Organisasi</label>
+              <input
+                type="number"
+                min="0"
+                value={selectedForEdit.jumlahOrmas}
+                onChange={(e) =>
+                  setSelectedForEdit({
+                    ...selectedForEdit,
+                    jumlahOrmas: Number(e.target.value),
+                  })
+                }
+                className={`${APPLE_MODAL_INPUT} font-medium`}
+              />
             </div>
 
-            <div className="pt-1 flex items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedForDelete(null)}
-                className="w-full py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] rounded-full text-center cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteCategory}
-                className="w-full py-2 text-[12px] font-medium text-white bg-[#FF3B30] hover:bg-[#E02E24] rounded-full text-center cursor-pointer"
-              >
-                Hapus
-              </button>
+            <div>
+              <label className={APPLE_MODAL_LABEL}>Deskripsi</label>
+              <textarea
+                rows={3}
+                value={selectedForEdit.deskripsi}
+                onChange={(e) =>
+                  setSelectedForEdit({ ...selectedForEdit, deskripsi: e.target.value })
+                }
+                className={APPLE_MODAL_INPUT}
+              />
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+        )}
+      </AppleModal>
+
+      {/* Modal: Hapus Jenis Organisasi */}
+      <AppleConfirmModal
+        isOpen={Boolean(selectedForDelete)}
+        onClose={() => setSelectedForDelete(null)}
+        onConfirm={handleDeleteCategory}
+        title="Hapus Jenis Organisasi?"
+        description={
+          selectedForDelete ? (
+            <>
+              Apakah Anda yakin ingin menghapus kategori{' '}
+              <strong className="text-[#1D1D1F] dark:text-white font-semibold">
+                {selectedForDelete.namaJenis}
+              </strong>
+              ?
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        tone="danger"
+      />
+
+      {/* Modal: Konfirmasi Reset Default */}
+      <AppleConfirmModal
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={confirmResetDefault}
+        title="Pulihkan Daftar Default?"
+        description="Seluruh perubahan kategori jenis organisasi akan dikembalikan ke daftar bawaan sistem."
+        confirmLabel="Pulihkan"
+        cancelLabel="Batal"
+        tone="warning"
+      />
     </div>
   );
 }

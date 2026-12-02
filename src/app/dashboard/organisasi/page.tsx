@@ -1,8 +1,17 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import TableBadge from '@/components/dashboard/TableBadge';
+import {
+  AppleModal,
+  APPLE_MODAL_INPUT,
+  APPLE_MODAL_SELECT,
+  APPLE_MODAL_LABEL,
+  APPLE_MODAL_ERROR,
+  APPLE_MODAL_BTN_PRIMARY,
+  APPLE_MODAL_BTN_SECONDARY,
+  APPLE_MODAL_GROUP,
+} from '@/components/dashboard/AppleModal';
 import OrganisasiLoading from '@/app/dashboard/organisasi/loading';
 import { INITIAL_REGISTERED_ORMAS } from '@/data/dashboard-data';
 import { RegisteredOrmas } from '@/types/dashboard';
@@ -107,23 +116,6 @@ export default function OrganisasiPage() {
       setIsSavingNew(false);
     }
   };
-
-  // Keyboard shortcut (Escape) to close detail modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedOrmasForDetail(null);
-      }
-    };
-    if (selectedOrmasForDetail) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'unset';
-    };
-  }, [selectedOrmasForDetail]);
 
   if (isLoading) {
     return <OrganisasiLoading />;
@@ -550,118 +542,39 @@ export default function OrganisasiPage() {
       </div>
 
       {/* Admin Ormas Detail Modal */}
-      {selectedOrmasForDetail && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4 overflow-y-auto modal-backdrop"
-          onClick={() => setSelectedOrmasForDetail(null)}
-        >
-          <div
-            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-2xl w-full shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] relative my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card text-[#1D1D1F] dark:text-[#F5F5F7]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="px-5 py-4 border-b border-black/[0.05] dark:border-white/[0.06] flex items-start justify-between gap-3 shrink-0">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <TableBadge status={selectedOrmasForDetail.statusSk} />
-                  <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] px-2.5 py-0.5 rounded-full">
-                    {selectedOrmasForDetail.jenisOrmas}
-                  </span>
-                  <span className="text-[11px] font-mono text-[#86868B]">
-                    {selectedOrmasForDetail.id}
-                  </span>
-                </div>
-                <h2 className="text-[17px] font-semibold text-[#1D1D1F] dark:text-white leading-snug">
-                  {selectedOrmasForDetail.namaOrmas}
-                  {selectedOrmasForDetail.singkatan && (
-                    <span className="ml-1.5 text-[14px] font-normal text-[#86868B]">
-                      ({selectedOrmasForDetail.singkatan})
-                    </span>
-                  )}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOrmasForDetail(null)}
-                className="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                aria-label="Tutup modal"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Scrollable Body */}
-            <div className="p-5 overflow-y-auto flex-1 space-y-4">
-              {/* SKT Highlight Row */}
-              <div className="bg-[#F5F5F7] dark:bg-white/[0.06] p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div>
-                  <span className="text-[11px] font-medium text-[#86868B] block">
-                    Nomor SKT / SK Kesbangpol
-                  </span>
-                  <span className="font-mono font-medium text-[13px] text-[#1D1D1F] dark:text-white mt-0.5 block select-all break-all">
-                    {selectedOrmasForDetail.nomorSk}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopy(selectedOrmasForDetail.nomorSk, 'skt')}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors shrink-0 cursor-pointer ${
-                    copiedText === 'skt'
-                      ? 'bg-[#34C759] text-white'
-                      : 'bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1]'
-                  }`}
-                >
-                  {copiedText === 'skt' ? 'Tersalin!' : 'Salin SK'}
-                </button>
-              </div>
-
-              {/* Clean Key-Value Specification Rows */}
-              <dl className="divide-y divide-black/[0.05] dark:divide-white/[0.06] border-t border-b border-black/[0.05] dark:border-white/[0.06] text-[12px]">
-                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-[#86868B]">Ketua Umum</dt>
-                  <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
-                    {selectedOrmasForDetail.ketuaUmum}
-                  </dd>
-                </div>
-                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-[#86868B]">Masa Berlaku SKT</dt>
-                  <dd className="font-mono font-medium text-[#1D1D1F] dark:text-white sm:text-right">
-                    {selectedOrmasForDetail.tanggalBerlaku}
-                  </dd>
-                </div>
-                <div className="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
-                  <dt className="text-[#86868B] shrink-0">Alamat Sekretariat</dt>
-                  <dd className="text-[#1D1D1F] dark:text-white leading-relaxed sm:text-right">
-                    {selectedOrmasForDetail.alamat}
-                  </dd>
-                </div>
-                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-[#86868B]">Telepon / WhatsApp</dt>
-                  <dd className="font-mono sm:text-right">
-                    <a href={`tel:${selectedOrmasForDetail.telepon}`} className="text-[#0071E3] dark:text-[#0A84FF] hover:underline">
-                      {selectedOrmasForDetail.telepon}
-                    </a>
-                  </dd>
-                </div>
-                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <dt className="text-[#86868B]">Email Resmi</dt>
-                  <dd className="font-mono break-all sm:text-right">
-                    <a href={`mailto:${selectedOrmasForDetail.email}`} className="text-[#0071E3] dark:text-[#0A84FF] hover:underline">
-                      {selectedOrmasForDetail.email}
-                    </a>
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="text-[11px] text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/10 rounded-xl px-3.5 py-2.5">
-                Terverifikasi aktif oleh Badan Kesbangpol Kabupaten Mimika.
-              </p>
-            </div>
-
-            {/* Modal Actions */}
-            <div className="px-5 py-3.5 bg-[#FBFBFD] dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
+      <AppleModal
+        isOpen={Boolean(selectedOrmasForDetail)}
+        onClose={() => setSelectedOrmasForDetail(null)}
+        maxWidth="2xl"
+        ariaLabel="Detail Organisasi"
+        headerMeta={
+          selectedOrmasForDetail ? (
+            <>
+              <TableBadge status={selectedOrmasForDetail.statusSk} />
+              <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] px-2.5 py-0.5 rounded-full">
+                {selectedOrmasForDetail.jenisOrmas}
+              </span>
+              <span className="text-[11px] font-mono text-[#86868B]">
+                {selectedOrmasForDetail.id}
+              </span>
+            </>
+          ) : undefined
+        }
+        title={
+          selectedOrmasForDetail ? (
+            <>
+              {selectedOrmasForDetail.namaOrmas}
+              {selectedOrmasForDetail.singkatan && (
+                <span className="ml-1.5 text-[14px] font-normal text-[#86868B]">
+                  ({selectedOrmasForDetail.singkatan})
+                </span>
+              )}
+            </>
+          ) : undefined
+        }
+        footer={
+          selectedOrmasForDetail ? (
+            <>
               <button
                 type="button"
                 onClick={() =>
@@ -679,236 +592,268 @@ export default function OrganisasiPage() {
                     statusSkt: selectedOrmasForDetail.statusSk,
                   })
                 }
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] transition-colors cursor-pointer"
+                className={`${APPLE_MODAL_BTN_SECONDARY} w-full sm:w-auto inline-flex items-center justify-center gap-1.5`}
               >
                 <svg className="w-3.5 h-3.5 text-[#86868B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.8}
+                    d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+                  />
                 </svg>
                 <span>Cetak Profil (PDF)</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedOrmasForDetail(null)}
-                className="w-full sm:w-auto px-5 py-2 rounded-full text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] transition-colors text-center cursor-pointer"
+                className={`${APPLE_MODAL_BTN_PRIMARY} w-full sm:w-auto`}
               >
                 Tutup
               </button>
+            </>
+          ) : undefined
+        }
+      >
+        {selectedOrmasForDetail && (
+          <>
+            {/* SKT Highlight Row */}
+            <div className="bg-[#F5F5F7] dark:bg-white/[0.06] p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <span className="text-[11px] font-medium text-[#86868B] block">
+                  Nomor SKT / SK Kesbangpol
+                </span>
+                <span className="font-mono font-medium text-[13px] text-[#1D1D1F] dark:text-white mt-0.5 block select-all break-all">
+                  {selectedOrmasForDetail.nomorSk}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(selectedOrmasForDetail.nomorSk, 'skt')}
+                className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors shrink-0 cursor-pointer ${
+                  copiedText === 'skt'
+                    ? 'bg-[#34C759] text-white'
+                    : 'bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1]'
+                }`}
+              >
+                {copiedText === 'skt' ? 'Tersalin!' : 'Salin SK'}
+              </button>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+
+            {/* Apple Grouped Specification Rows */}
+            <dl className={APPLE_MODAL_GROUP}>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Ketua Umum</dt>
+                <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                  {selectedOrmasForDetail.ketuaUmum}
+                </dd>
+              </div>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Masa Berlaku SKT</dt>
+                <dd className="font-mono font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                  {selectedOrmasForDetail.tanggalBerlaku}
+                </dd>
+              </div>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <dt className="text-[#86868B] shrink-0">Alamat Sekretariat</dt>
+                <dd className="text-[#1D1D1F] dark:text-white leading-relaxed sm:text-right">
+                  {selectedOrmasForDetail.alamat}
+                </dd>
+              </div>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Telepon / WhatsApp</dt>
+                <dd className="font-mono sm:text-right">
+                  <a
+                    href={`tel:${selectedOrmasForDetail.telepon}`}
+                    className="text-[#0071E3] dark:text-[#0A84FF] hover:underline"
+                  >
+                    {selectedOrmasForDetail.telepon}
+                  </a>
+                </dd>
+              </div>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Email Resmi</dt>
+                <dd className="font-mono break-all sm:text-right">
+                  <a
+                    href={`mailto:${selectedOrmasForDetail.email}`}
+                    className="text-[#0071E3] dark:text-[#0A84FF] hover:underline"
+                  >
+                    {selectedOrmasForDetail.email}
+                  </a>
+                </dd>
+              </div>
+            </dl>
+
+            <p className="text-[11.5px] text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/10 rounded-xl px-3.5 py-2.5 font-medium">
+              Terverifikasi aktif oleh Badan Kesbangpol Kabupaten Mimika.
+            </p>
+          </>
+        )}
+      </AppleModal>
 
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-[100] px-4 py-2.5 rounded-full bg-[#1D1D1F] text-white text-xs font-medium shadow-lg flex items-center gap-2">
+        <div className="fixed bottom-5 right-5 z-[120] px-4 py-2.5 rounded-full bg-[#1D1D1F] dark:bg-[#2C2C2E] text-white text-xs font-medium shadow-[0_12px_32px_rgba(0,0,0,0.22)] border border-black/[0.08] dark:border-white/[0.1] flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[#34C759]" />
           <span>{toastMsg}</span>
         </div>
       )}
 
       {/* Modal Tambah Data Ormas Baru */}
-      {showAddModal && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 overflow-y-auto modal-backdrop"
-          onClick={() => setShowAddModal(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1C1C1E] w-full max-w-xl rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.2)] overflow-hidden my-auto max-h-[90vh] flex flex-col modal-card"
-          >
-            <div className="px-5 py-4 border-b border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                  Input Data Organisasi
-                </h2>
-                <p className="text-[12px] text-[#86868B]">
-                  Tambahkan data Ormas langsung ke direktori Kesbangpol Mimika.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                aria-label="Tutup"
-                className="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+      <AppleModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Input Data Organisasi"
+        subtitle="Tambahkan data Ormas langsung ke direktori Kesbangpol Mimika."
+        maxWidth="xl"
+        asForm
+        onSubmit={handleCreateOrmas}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              className={APPLE_MODAL_BTN_SECONDARY}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSavingNew}
+              className={APPLE_MODAL_BTN_PRIMARY}
+            >
+              {isSavingNew ? 'Menyimpan...' : 'Simpan Data Ormas'}
+            </button>
+          </>
+        }
+      >
+        {addError && <div className={APPLE_MODAL_ERROR}>{addError}</div>}
 
-            <form onSubmit={handleCreateOrmas} className="p-5 space-y-3.5 overflow-y-auto text-xs">
-              {addError && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 font-semibold">
-                  {addError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    Nama Organisasi <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newOrmasForm.namaOrmas}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, namaOrmas: e.target.value })}
-                    placeholder="Contoh: Pemuda Peduli Lingkungan Mimika"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    Singkatan
-                  </label>
-                  <input
-                    type="text"
-                    value={newOrmasForm.singkatan}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, singkatan: e.target.value })}
-                    placeholder="PPLM"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    Jenis / Bidang Ormas
-                  </label>
-                  <select
-                    value={newOrmasForm.jenisOrmas}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, jenisOrmas: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="ORMAS">ORMAS</option>
-                    <option value="Kepemudaan">Kepemudaan</option>
-                    <option value="Keagamaan">Keagamaan</option>
-                    <option value="Kebudayaan">Kebudayaan &amp; Adat</option>
-                    <option value="Profesi">Profesi</option>
-                    <option value="Sosial Kemasyarakatan">Sosial Kemasyarakatan</option>
-                    <option value="Lingkungan Hidup">Lingkungan Hidup</option>
-                    <option value="FKUB">FKUB</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    Nama Ketua Umum
-                  </label>
-                  <input
-                    type="text"
-                    value={newOrmasForm.ketuaUmum}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, ketuaUmum: e.target.value })}
-                    placeholder="Nama pimpinan organisasi"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    Distrik
-                  </label>
-                  <input
-                    type="text"
-                    value={newOrmasForm.distrik}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, distrik: e.target.value })}
-                    placeholder="Mimika Baru"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    Status SKT
-                  </label>
-                  <select
-                    value={newOrmasForm.statusSkt}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, statusSkt: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="Aktif">Aktif (Resmi)</option>
-                    <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
-                    <option value="Proses Perpanjangan">Proses Perpanjangan</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block font-bold text-slate-700 dark:text-slate-300">
-                  Alamat Sekretariat
-                </label>
-                <input
-                  type="text"
-                  value={newOrmasForm.alamat}
-                  onChange={(e) => setNewOrmasForm({ ...newOrmasForm, alamat: e.target.value })}
-                  placeholder="Jl. Cenderawasih No. 10, Timika"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    No. Telepon
-                  </label>
-                  <input
-                    type="text"
-                    value={newOrmasForm.telepon}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, telepon: e.target.value })}
-                    placeholder="0812-xxxx-xxxx"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    Email Resmi
-                  </label>
-                  <input
-                    type="email"
-                    value={newOrmasForm.email}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, email: e.target.value })}
-                    placeholder="email@ormas.or.id"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">
-                    Nomor SKT (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={newOrmasForm.nomorSkt}
-                    onChange={(e) => setNewOrmasForm({ ...newOrmasForm, nomorSkt: e.target.value })}
-                    placeholder="Otomatis jika aktif"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-full text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingNew}
-                  className="px-5 py-2 rounded-full text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] disabled:opacity-50 cursor-pointer"
-                >
-                  {isSavingNew ? 'Menyimpan...' : 'Simpan Data Ormas'}
-                </button>
-              </div>
-            </form>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="sm:col-span-2">
+            <label className={APPLE_MODAL_LABEL}>
+              Nama Organisasi <span className="text-[#FF3B30]">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={newOrmasForm.namaOrmas}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, namaOrmas: e.target.value })}
+              placeholder="Contoh: Pemuda Peduli Lingkungan Mimika"
+              className={APPLE_MODAL_INPUT}
+            />
           </div>
-        </div>,
-        document.body
-      )}
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Singkatan</label>
+            <input
+              type="text"
+              value={newOrmasForm.singkatan}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, singkatan: e.target.value })}
+              placeholder="PPLM"
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Jenis / Bidang Ormas</label>
+            <select
+              value={newOrmasForm.jenisOrmas}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, jenisOrmas: e.target.value })}
+              className={APPLE_MODAL_SELECT}
+            >
+              <option value="ORMAS">ORMAS</option>
+              <option value="Kepemudaan">Kepemudaan</option>
+              <option value="Keagamaan">Keagamaan</option>
+              <option value="Kebudayaan">Kebudayaan &amp; Adat</option>
+              <option value="Profesi">Profesi</option>
+              <option value="Sosial Kemasyarakatan">Sosial Kemasyarakatan</option>
+              <option value="Lingkungan Hidup">Lingkungan Hidup</option>
+              <option value="FKUB">FKUB</option>
+            </select>
+          </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Nama Ketua Umum</label>
+            <input
+              type="text"
+              value={newOrmasForm.ketuaUmum}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, ketuaUmum: e.target.value })}
+              placeholder="Nama pimpinan organisasi"
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Distrik</label>
+            <input
+              type="text"
+              value={newOrmasForm.distrik}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, distrik: e.target.value })}
+              placeholder="Mimika Baru"
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Status SKT</label>
+            <select
+              value={newOrmasForm.statusSkt}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, statusSkt: e.target.value })}
+              className={APPLE_MODAL_SELECT}
+            >
+              <option value="Aktif">Aktif (Resmi)</option>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+              <option value="Proses Perpanjangan">Proses Perpanjangan</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label className={APPLE_MODAL_LABEL}>Alamat Sekretariat</label>
+          <input
+            type="text"
+            value={newOrmasForm.alamat}
+            onChange={(e) => setNewOrmasForm({ ...newOrmasForm, alamat: e.target.value })}
+            placeholder="Jl. Cenderawasih No. 10, Timika"
+            className={APPLE_MODAL_INPUT}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label className={APPLE_MODAL_LABEL}>No. Telepon</label>
+            <input
+              type="text"
+              value={newOrmasForm.telepon}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, telepon: e.target.value })}
+              placeholder="0812-xxxx-xxxx"
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Email Resmi</label>
+            <input
+              type="email"
+              value={newOrmasForm.email}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, email: e.target.value })}
+              placeholder="email@ormas.or.id"
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Nomor SKT (Opsional)</label>
+            <input
+              type="text"
+              value={newOrmasForm.nomorSkt}
+              onChange={(e) => setNewOrmasForm({ ...newOrmasForm, nomorSkt: e.target.value })}
+              placeholder="Otomatis jika aktif"
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+        </div>
+      </AppleModal>
     </div>
   );
 }

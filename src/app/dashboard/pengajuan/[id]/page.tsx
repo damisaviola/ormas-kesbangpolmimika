@@ -3,12 +3,48 @@
 import React, { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import TableBadge from '@/components/dashboard/TableBadge';
+import DocumentChecklistCard from '@/components/dashboard/DocumentChecklistCard';
 import DetailPengajuanLoading from '@/app/dashboard/pengajuan/[id]/loading';
 import { StatusPengajuan } from '@/types/dashboard';
 import { getSubmissionById, syncSubmissionsFromApi, updateSubmissionStatus } from '@/services/submissionStorage';
 import { compressDocument } from '@/utils/fileCompression';
 import { exportToCsv, printReportPdf } from '@/utils/exportUtils';
 import { createNotification } from '@/services/notificationService';
+
+const DOKUMEN_ITEMS = [
+  { id: 'logo', title: 'Logo Organisasi', desc: 'Logo ormas dalam format dokumen/gambar, PDF atau JPG Max 5 Mb' },
+  { id: 'foto', title: 'Foto Kantor', desc: 'Scan foto kantor atau sekretariat tampak depan yang memuat papan nama resmi' },
+  { id: 'akta', title: 'Akta Notaris', desc: 'Scan akta notaris pendirian ormas, dengan ekstensi PDF Max 5 Mb' },
+  { id: 'npwp', title: 'NPWP', desc: 'Scan NPWP atas nama ormas, dengan ekstensi PDF Max 5 Mb' },
+  { id: 'adart', title: 'AD / ART', desc: 'Anggaran Dasar - Anggaran Rumah Tangga, dengan ekstensi PDF Max 5 Mb' },
+  { id: 'program', title: 'Dokumen Program Kerja', desc: 'Scan dokumen program kerja organisasi, dengan ekstensi PDF Max 5 Mb' },
+  { id: 'kepemilikan', title: 'Dokumen Bukti Kepemilikan', desc: 'Scan dokumen Bukti Kepemilikan atau Surat Perjanjian Kontrak / Ijin Pakai, PDF Max 5 Mb' },
+  { id: 'susunan', title: 'Dokumen Susunan Pengurus', desc: 'Scan dokumen Surat Keputusan Susunan Pengurus sesuai AD dan ART, PDF Max 5 Mb' },
+] as const;
+
+const SURAT_ITEMS = [
+  { id: 'domisili', title: 'Surat Keterangan Domisili', desc: 'Surat Keterangan Domisili Sekretariat organisasi dari Lurah/Kepala Desa' },
+  { id: 'formulir', title: 'Scan Formulir', desc: 'Scan Formulir Isian Data Organisasi ditandatangani Ketua & Sekretaris' },
+  { id: 'pernyataan', title: 'Surat Pernyataan', desc: 'Scan Surat Pernyataan sesuai Permendagri 57 Tahun 2017' },
+  { id: 'keabsahan', title: 'Surat Keabsahan', desc: 'File keabsahan organisasi, dalam format PDF Max 5 Mb' },
+  { id: 'pengantar', title: 'Surat Pengantar Keabsahan', desc: 'Surat Pengantar Keabsahan dari Kesbangpol Prov / Kab / Kota' },
+  { id: 'kemenkumham', title: 'Surat Pengesahan Kemenkumham / Kemendagri', desc: 'Surat Pengesahan / Terdaftar Ormas di Kemendkumham / Kemendagri' },
+] as const;
+
+const APPLE_CARD_CLASS =
+  'bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-6';
+
+const APPLE_INPUT_CLASS =
+  'w-full px-3.5 py-2.5 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[13px] text-[#1D1D1F] dark:text-white placeholder:text-[#86868B] outline-none border border-transparent focus:border-[#0071E3] focus:bg-white dark:focus:bg-[#2C2C2E] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all';
+
+const APPLE_LABEL_CLASS =
+  'block text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5';
+
+const APPLE_PRIMARY_BTN_CLASS =
+  'px-5 py-2 text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#2094FF] rounded-full transition-colors cursor-pointer';
+
+const APPLE_SECONDARY_BTN_CLASS =
+  'px-4 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] dark:hover:bg-white/[0.1] border border-black/[0.08] dark:border-white/[0.1] rounded-full transition-colors cursor-pointer';
 
 interface LogItem {
   timestamp: string;
@@ -84,6 +120,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
   const [ketuaNama, setKetuaNama] = useState('');
   const [sekretarisNama, setSekretarisNama] = useState('');
   const [bendaharaNama, setBendaharaNama] = useState('');
+  const [officerFiles, setOfficerFiles] = useState<Record<string, string>>({});
 
   // Tab 6 Member State & Form
   const [members, setMembers] = useState<MemberItem[]>([]);
@@ -1127,97 +1164,96 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
       {/* TAB 2: METADATA */}
       {activeTab === 'metadata' && (
-        <form onSubmit={handleSaveMetadata} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+        <form onSubmit={handleSaveMetadata} className={APPLE_CARD_CLASS}>
+          <div className="border-b border-black/[0.05] dark:border-white/[0.06] pb-3.5">
+            <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.015em]">
               Tentang Organisasi
             </h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">Identitas dasar dan domisili kantor sekretariat</p>
+            <p className="text-[12px] text-[#86868B] mt-0.5">
+              Identitas dasar dan domisili kantor sekretariat
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Organisasi</label>
+              <label className={APPLE_LABEL_CLASS}>Nama Organisasi</label>
               <input
                 type="text"
                 value={metadata.namaOrmas}
                 onChange={(e) => setMetadata({ ...metadata, namaOrmas: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                className={`${APPLE_INPUT_CLASS} font-medium`}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Singkat</label>
+              <label className={APPLE_LABEL_CLASS}>Nama Singkat</label>
               <input
                 type="text"
                 value={metadata.namaSingkat}
                 onChange={(e) => setMetadata({ ...metadata, namaSingkat: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                className={APPLE_INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jenis Organisasi</label>
+              <label className={APPLE_LABEL_CLASS}>Jenis Organisasi</label>
               <input
                 type="text"
                 value={metadata.jenisOrganisasi}
                 onChange={(e) => setMetadata({ ...metadata, jenisOrganisasi: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none font-bold focus:ring-2 focus:ring-blue-500"
+                className={APPLE_INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Alamat Kantor</label>
+              <label className={APPLE_LABEL_CLASS}>Alamat Kantor</label>
               <input
                 type="text"
                 value={metadata.alamat}
                 onChange={(e) => setMetadata({ ...metadata, alamat: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                className={APPLE_INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Kode Pos</label>
+              <label className={APPLE_LABEL_CLASS}>Kode Pos</label>
               <input
                 type="text"
                 value={metadata.kodePos}
                 onChange={(e) => setMetadata({ ...metadata, kodePos: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-mono outline-none focus:ring-2 focus:ring-blue-500"
+                className={`${APPLE_INPUT_CLASS} font-mono`}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">No. Telepon</label>
+              <label className={APPLE_LABEL_CLASS}>No. Telepon</label>
               <input
                 type="text"
                 value={metadata.telepon}
                 onChange={(e) => setMetadata({ ...metadata, telepon: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-semibold outline-none focus:ring-2 focus:ring-blue-500"
+                className={APPLE_INPUT_CLASS}
               />
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Email Pemohon (Akun Terdaftar)</label>
+            <div className="md:col-span-2">
+              <label className={APPLE_LABEL_CLASS}>Email Pemohon (Akun Terdaftar)</label>
               <input
                 type="text"
                 value={pendaftarEmail || 'Belum terdaftar'}
                 readOnly
-                className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-600 dark:text-slate-400 font-medium outline-none cursor-not-allowed"
+                className="w-full px-3.5 py-2.5 bg-[#F5F5F7]/60 dark:bg-white/[0.04] rounded-xl text-[13px] text-[#86868B] outline-none cursor-not-allowed"
               />
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-            <button
-              type="submit"
-              className="px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-xl transition-colors"
-            >
-              Simpan
+          <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row justify-end gap-2.5">
+            <button type="submit" className={APPLE_SECONDARY_BTN_CLASS}>
+              Simpan Perubahan
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('dokumen')}
-              className="px-6 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-sm transition-all"
+              className={APPLE_PRIMARY_BTN_CLASS}
             >
               Selanjutnya &rarr;
             </button>
@@ -1227,195 +1263,69 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
       {/* TAB 3: DOKUMEN KELENGKAPAN */}
       {activeTab === 'dokumen' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className={APPLE_CARD_CLASS}>
+          <div className="border-b border-black/[0.05] dark:border-white/[0.06] pb-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.015em]">
                   Dokumen Kelengkapan
                 </h2>
-                <span className="px-2 py-0.5 text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 rounded-full border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
-                  <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/15 rounded-full">
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />
                   </svg>
                   Tersimpan di Database
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">Dokumen persyaratan administrasi terkompresi dan tersimpan di database MySQL</p>
+              <p className="text-[12px] text-[#86868B] mt-0.5">
+                Dokumen persyaratan administrasi terkompresi dan tersimpan di database MySQL
+              </p>
             </div>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              Format: <strong className="text-slate-700 dark:text-slate-200">PDF / JPG</strong>
+            <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] px-3 py-1 rounded-full self-start sm:self-auto">
+              Format: PDF / JPG
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-            {[
-              { id: 'logo', title: 'Logo Organisasi', desc: 'Logo ormas dalam format dokumen/gambar, PDF atau JPG Max 5 Mb' },
-              { id: 'foto', title: 'Foto Kantor', desc: 'Scan foto kantor atau sekretariat tampak depan yang memuat papan nama resmi' },
-              { id: 'akta', title: 'Akta Notaris', desc: 'Scan akta notaris pendirian ormas, dengan ekstensi PDF Max 5 Mb' },
-              { id: 'npwp', title: 'NPWP', desc: 'Scan NPWP atas nama ormas, dengan ekstensi PDF Max 5 Mb' },
-              { id: 'adart', title: 'AD / ART', desc: 'Anggaran Dasar - Anggaran Rumah Tangga, dengan ekstensi PDF Max 5 Mb' },
-              { id: 'program', title: 'Dokumen Program Kerja', desc: 'Scan dokumen program kerja organisasi, dengan ekstensi PDF Max 5 Mb' },
-              { id: 'kepemilikan', title: 'Dokumen Bukti Kepemilikan', desc: 'Scan dokumen Bukti Kepemilikan atau Surat Perjanjian Kontrak / Ijin Pakai, PDF Max 5 Mb' },
-              { id: 'susunan', title: 'Dokumen Susunan Pengurus', desc: 'Scan dokumen Surat Keputusan Susunan Pengurus sesuai AD dan ART, PDF Max 5 Mb' },
-            ].map((doc) => {
-              const isUploaded = uploadedDocs[doc.id];
-              const isUploading = uploadingDocId === doc.id;
-              const detail = docDetails[doc.id];
-
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {DOKUMEN_ITEMS.map((doc) => {
+              const isUploaded = Boolean(uploadedDocs[doc.id]);
               return (
-                <div key={doc.id} className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-3 overflow-hidden flex flex-col justify-between shadow-2xs">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2">
-                        <p className="font-extrabold text-slate-900 dark:text-white text-xs">
-                          {doc.title}
-                        </p>
-                        {isUploaded && (
-                          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 shrink-0 flex items-center gap-1">
-                            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                            </svg>
-                            DB Terverifikasi
-                          </span>
-                        )}
-                      </div>
-                      <span className="px-2 py-0.5 text-[9px] font-mono font-bold bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded shrink-0">
-                        PDF / JPG
-                      </span>
-                    </div>
-
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{doc.desc}</p>
-
-                    {/* Compression & Storage Metric Box */}
-                    {isUploaded && detail && (
-                      <div className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100/90 dark:border-blue-900/50 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-slate-800 dark:text-slate-200">
-                          <span className="truncate flex items-center gap-1.5">
-                            <span className="text-blue-600 dark:text-blue-400">📄</span>
-                            <span className="truncate max-w-[160px] sm:max-w-[200px]">{detail.namaFile}</span>
-                          </span>
-                          <span className="px-1.5 py-0.5 bg-blue-600 text-white text-[9px] font-bold rounded">
-                            Hemat {detail.ratio || '75%'}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-                          <span>
-                            Ukuran: <del className="text-slate-400">{detail.originalSizeFormatted || '1.8 MB'}</del> &rarr; <b className="text-emerald-600 dark:text-emerald-400">{detail.compressedSizeFormatted || '412 KB'}</b>
-                          </span>
-                          <a
-                            href={detail.fileUrl || '/uploads/dokumen/sample_dokumen.pdf'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 dark:text-blue-400 font-bold hover:underline inline-flex items-center gap-0.5"
-                          >
-                            Lihat Berkas &rarr;
-                          </a>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                      {isUploaded && (
-                        <a
-                          href={detail?.fileUrl || '/uploads/dokumen/sample_dokumen.pdf'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-                        >
-                          <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                          </svg>
-                          <span>Buka Berkas</span>
-                        </a>
-                      )}
-
-                      {isUploaded && (
-                        <button
-                          type="button"
-                          onClick={() => handleAdminDeleteDocument(doc.id, doc.title, false)}
-                          className="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition-colors inline-flex items-center gap-1 shrink-0"
-                          title="Hapus Berkas oleh Verifikator"
-                        >
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                          <span>Hapus</span>
-                        </button>
-                      )}
-
-                      <label className="flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl cursor-pointer hover:border-blue-400 dark:hover:border-blue-500 transition-colors group">
-                        <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                        </svg>
-                        <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                          {isUploading ? 'Mengompresi...' : isUploaded ? 'Ganti Berkas...' : 'Unggah PDF/JPG...'}
-                        </span>
-                        <input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          disabled={isUploading}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              handleAdminFileUpload(doc.id, doc.title, file, false);
-                            }
-                          }}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextState = !isUploaded;
-                        setUploadedDocs((prev) => ({ ...prev, [doc.id]: nextState }));
-                        showToast(nextState ? `Dokumen ${doc.title} diverifikasi ✓` : `Dokumen ${doc.title} dibatalkan`);
-                      }}
-                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${
-                        isUploaded
-                          ? 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white'
-                          : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white'
-                      }`}
-                    >
-                      {isUploaded ? (
-                        <>
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                          </svg>
-                          <span>Valid ✓</span>
-                        </>
-                      ) : (
-                        <>
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
-                          </svg>
-                          <span>Verifikasi</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+                <DocumentChecklistCard
+                  key={doc.id}
+                  docId={doc.id}
+                  title={doc.title}
+                  description={doc.desc}
+                  formatLabel="PDF / JPG"
+                  isUploaded={isUploaded}
+                  isUploading={uploadingDocId === doc.id}
+                  detail={docDetails[doc.id]}
+                  verifyLabel="Verifikasi"
+                  openLabel="Pratinjau"
+                  uploadPlaceholder="Unggah PDF/JPG..."
+                  onUpload={(file) => handleAdminFileUpload(doc.id, doc.title, file, false)}
+                  onDelete={() => handleAdminDeleteDocument(doc.id, doc.title, false)}
+                  onToggleVerify={() => {
+                    const nextState = !isUploaded;
+                    setUploadedDocs((prev) => ({ ...prev, [doc.id]: nextState }));
+                    showToast(nextState ? `Dokumen ${doc.title} diverifikasi ✓` : `Dokumen ${doc.title} dibatalkan`);
+                  }}
+                />
               );
             })}
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between gap-3">
+          <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row justify-between gap-2.5">
             <button
               type="button"
               onClick={() => setActiveTab('metadata')}
-              className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-xl text-center"
+              className={APPLE_SECONDARY_BTN_CLASS}
             >
               &larr; Sebelumnya
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('surat')}
-              className="w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-sm text-center"
+              className={APPLE_PRIMARY_BTN_CLASS}
             >
               Selanjutnya &rarr;
             </button>
@@ -1425,329 +1335,114 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
       {/* TAB 4: SURAT KELENGKAPAN */}
       {activeTab === 'surat' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className={APPLE_CARD_CLASS}>
+          <div className="border-b border-black/[0.05] dark:border-white/[0.06] pb-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.015em]">
                   Surat Kelengkapan
                 </h2>
-                <span className="px-2 py-0.5 text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 rounded-full border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
-                  <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/15 rounded-full">
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />
                   </svg>
                   Tersimpan di Database
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">Surat permohonan, rekomendasi, dan pengesahan resmi terkompresi</p>
+              <p className="text-[12px] text-[#86868B] mt-0.5">
+                Surat permohonan, rekomendasi, dan pengesahan resmi terkompresi
+              </p>
             </div>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              Format: <strong className="text-slate-700 dark:text-slate-200">PDF / JPG</strong>
+            <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] px-3 py-1 rounded-full self-start sm:self-auto">
+              Format: PDF / JPG
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-            {/* Surat Permohonan Card */}
-            {(() => {
-              const isPermohonanUploaded = uploadedSurat.permohonan;
-              const isPermohonanUploading = uploadingDocId === 'permohonan';
-              const permohonanDetail = docDetails.permohonan;
-
-              return (
-                <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-3 col-span-1 md:col-span-2 overflow-hidden">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <p className="font-extrabold text-slate-900 dark:text-white text-xs">
-                        Surat Permohonan Pendaftaran
-                      </p>
-                      {isPermohonanUploaded && (
-                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 shrink-0 flex items-center gap-1">
-                          <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                          </svg>
-                          DB Terverifikasi
-                        </span>
-                      )}
-                    </div>
-                    <span className="px-2 py-0.5 text-[9px] font-mono font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 rounded shrink-0">
-                      Dokumen Utama
-                    </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <DocumentChecklistCard
+              docId="permohonan"
+              title="Surat Permohonan Pendaftaran"
+              description="Scan Surat Permohonan resmi ditandatangani pengurus dengan ekstensi PDF Max 5 Mb"
+              formatLabel="Dokumen Utama"
+              isMainSpan
+              isUploaded={Boolean(uploadedSurat.permohonan)}
+              isUploading={uploadingDocId === 'permohonan'}
+              detail={docDetails.permohonan}
+              verifyLabel="Verifikasi Surat"
+              openLabel="Pratinjau"
+              uploadPlaceholder="Pilih file PDF..."
+              extraFields={
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className={APPLE_LABEL_CLASS}>Nomor Surat</label>
+                    <input
+                      type="text"
+                      defaultValue="01/IWAPI/MMK/X/2022"
+                      className="w-full px-3.5 py-2 bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white outline-none focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all"
+                    />
                   </div>
-
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Scan Surat Permohonan resmi ditandatangani pengurus dengan ekstensi PDF Max 5 Mb
-                  </p>
-
-                  {/* Compression & Storage Metric Box */}
-                  {isPermohonanUploaded && permohonanDetail && (
-                    <div className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100/90 dark:border-blue-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px]">
-                      <div className="flex items-center gap-2">
-                        <span className="text-blue-600 dark:text-blue-400">📄</span>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">{permohonanDetail.namaFile}</span>
-                        <span className="px-1.5 py-0.5 bg-blue-600 text-white text-[9px] font-bold rounded">
-                          Hemat {permohonanDetail.ratio || '74%'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-slate-500 dark:text-slate-400">
-                          Ukuran: <del className="text-slate-400">{permohonanDetail.originalSizeFormatted || '1.2 MB'}</del> &rarr; <b className="text-emerald-600 dark:text-emerald-400">{permohonanDetail.compressedSizeFormatted || '310 KB'}</b>
-                        </span>
-                        <a
-                          href={permohonanDetail.fileUrl || '/uploads/dokumen/sample_dokumen.pdf'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 dark:text-blue-400 font-bold hover:underline"
-                        >
-                          Buka Berkas &rarr;
-                        </a>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Nomor Surat</label>
-                      <input type="text" defaultValue="01/IWAPI/MMK/X/2022" className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none text-xs" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Tanggal Surat</label>
-                      <input type="date" defaultValue="2022-10-15" className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none text-xs" />
-                    </div>
-                    <div className="sm:col-span-2 lg:col-span-1 flex flex-col justify-end">
-                      <label className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl cursor-pointer hover:border-blue-400 transition-colors group">
-                        <svg className="w-4 h-4 text-slate-400 group-hover:text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                        </svg>
-                        <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                          {isPermohonanUploading
-                            ? 'Mengompresi...'
-                            : isPermohonanUploaded
-                            ? permohonanDetail?.namaFile || 'Surat_Permohonan.pdf'
-                            : 'Pilih file PDF...'}
-                        </span>
-                        <input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          disabled={isPermohonanUploading}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              handleAdminFileUpload('permohonan', 'Surat Permohonan Pendaftaran', file, true);
-                            }
-                          }}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 flex justify-end gap-2">
-                    {isPermohonanUploaded && (
-                      <a
-                        href={permohonanDetail?.fileUrl || '/uploads/dokumen/sample_dokumen.pdf'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-                      >
-                        <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                        <span>Buka Berkas</span>
-                      </a>
-                    )}
-                    {isPermohonanUploaded && (
-                      <button
-                        type="button"
-                        onClick={() => handleAdminDeleteDocument('permohonan', 'Surat Permohonan Pendaftaran', true)}
-                        className="px-3 py-2 text-xs font-bold rounded-xl border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition-colors inline-flex items-center gap-1 shrink-0"
-                        title="Hapus Berkas oleh Verifikator"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                        <span>Hapus</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextState = !isPermohonanUploaded;
-                        setUploadedSurat((prev) => ({ ...prev, permohonan: nextState }));
-                        showToast(nextState ? 'Surat Permohonan diverifikasi ✓' : 'Surat Permohonan dibatalkan');
-                      }}
-                      className="w-full sm:w-auto px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 active:bg-blue-700 rounded-xl shadow-xs transition-colors"
-                    >
-                      {isPermohonanUploaded ? 'Valid ✓' : 'Verifikasi Surat'}
-                    </button>
+                  <div>
+                    <label className={APPLE_LABEL_CLASS}>Tanggal Surat</label>
+                    <input
+                      type="date"
+                      defaultValue="2022-10-15"
+                      className="w-full px-3.5 py-2 bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white outline-none focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all"
+                    />
                   </div>
                 </div>
-              );
-            })()}
+              }
+              onUpload={(file) =>
+                handleAdminFileUpload('permohonan', 'Surat Permohonan Pendaftaran', file, true)
+              }
+              onDelete={() =>
+                handleAdminDeleteDocument('permohonan', 'Surat Permohonan Pendaftaran', true)
+              }
+              onToggleVerify={() => {
+                const nextState = !uploadedSurat.permohonan;
+                setUploadedSurat((prev) => ({ ...prev, permohonan: nextState }));
+                showToast(nextState ? 'Surat Permohonan diverifikasi ✓' : 'Surat Permohonan dibatalkan');
+              }}
+            />
 
-            {[
-              { id: 'domisili', title: 'Surat Keterangan Domisili', desc: 'Surat Keterangan Domisili Sekretariat organisasi dari Lurah/Kepala Desa' },
-              { id: 'formulir', title: 'Scan Formulir', desc: 'Scan Formulir Isian Data Organisasi ditandatangani Ketua & Sekretaris' },
-              { id: 'pernyataan', title: 'Surat Pernyataan', desc: 'Scan Surat Pernyataan sesuai Permendagri 57 Tahun 2017' },
-              { id: 'keabsahan', title: 'Surat Keabsahan', desc: 'File keabsahan organisasi, dalam format PDF Max 5 Mb' },
-              { id: 'pengantar', title: 'Surat Pengantar Keabsahan', desc: 'Surat Pengantar Keabsahan dari Kesbangpol Prov / Kab / Kota' },
-              { id: 'kemenkumham', title: 'Surat Pengesahan Kemenkumham / Kemendagri', desc: 'Surat Pengesahan / Terdaftar Ormas di Kemendkumham / Kemendagri' },
-            ].map((surat) => {
-              const isUploaded = uploadedSurat[surat.id];
-              const isUploading = uploadingDocId === surat.id;
-              const detail = docDetails[surat.id];
-
+            {SURAT_ITEMS.map((surat) => {
+              const isUploaded = Boolean(uploadedSurat[surat.id]);
               return (
-                <div key={surat.id} className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-3 overflow-hidden flex flex-col justify-between shadow-2xs">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <p className="font-extrabold text-slate-900 dark:text-white text-xs flex items-center gap-2">
-                        <span>{surat.title}</span>
-                        {isUploaded && (
-                          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 shrink-0 flex items-center gap-1">
-                            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                            </svg>
-                            DB Terverifikasi
-                          </span>
-                        )}
-                      </p>
-                      <span className="px-2 py-0.5 text-[9px] font-mono font-bold bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded shrink-0">
-                        PDF (5MB)
-                      </span>
-                    </div>
-
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{surat.desc}</p>
-
-                    {/* Compression & Storage Metric Box */}
-                    {isUploaded && detail && (
-                      <div className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100/90 dark:border-blue-900/50 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-slate-800 dark:text-slate-200">
-                          <span className="truncate flex items-center gap-1.5">
-                            <span className="text-blue-600 dark:text-blue-400">📄</span>
-                            <span className="truncate max-w-[160px] sm:max-w-[200px]">{detail.namaFile}</span>
-                          </span>
-                          <span className="px-1.5 py-0.5 bg-blue-600 text-white text-[9px] font-bold rounded">
-                            Hemat {detail.ratio || '75%'}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-                          <span>
-                            Ukuran: <del className="text-slate-400">{detail.originalSizeFormatted || '1.6 MB'}</del> &rarr; <b className="text-emerald-600 dark:text-emerald-400">{detail.compressedSizeFormatted || '390 KB'}</b>
-                          </span>
-                          <a
-                            href={detail.fileUrl || '/uploads/dokumen/sample_dokumen.pdf'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 dark:text-blue-400 font-bold hover:underline inline-flex items-center gap-0.5"
-                          >
-                            Buka Surat &rarr;
-                          </a>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                      {isUploaded && (
-                        <a
-                          href={detail?.fileUrl || '/uploads/dokumen/sample_dokumen.pdf'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-                        >
-                          <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                          </svg>
-                          <span>Lihat</span>
-                        </a>
-                      )}
-
-                      {isUploaded && (
-                        <button
-                          type="button"
-                          onClick={() => handleAdminDeleteDocument(surat.id, surat.title, true)}
-                          className="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition-colors inline-flex items-center gap-1 shrink-0"
-                          title="Hapus Berkas oleh Verifikator"
-                        >
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                          <span>Hapus</span>
-                        </button>
-                      )}
-
-                      <label className="flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl cursor-pointer hover:border-blue-400 transition-colors group">
-                        <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                        </svg>
-                        <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                          {isUploading ? 'Mengompresi...' : isUploaded ? 'Ganti Berkas...' : 'Pilih file PDF...'}
-                        </span>
-                        <input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          disabled={isUploading}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              handleAdminFileUpload(surat.id, surat.title, file, true);
-                            }
-                          }}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextState = !isUploaded;
-                        setUploadedSurat((prev) => ({ ...prev, [surat.id]: nextState }));
-                        showToast(nextState ? `Surat ${surat.title} diverifikasi ✓` : `Surat ${surat.title} dibatalkan`);
-                      }}
-                      className={`w-full sm:w-auto px-4 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 ${
-                        isUploaded
-                          ? 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white'
-                          : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white'
-                      }`}
-                    >
-                      {isUploaded ? (
-                        <>
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                          </svg>
-                          <span>Valid ✓</span>
-                        </>
-                      ) : (
-                        <>
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
-                          </svg>
-                          <span>Verifikasi</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+                <DocumentChecklistCard
+                  key={surat.id}
+                  docId={surat.id}
+                  title={surat.title}
+                  description={surat.desc}
+                  formatLabel="PDF (5MB)"
+                  isUploaded={isUploaded}
+                  isUploading={uploadingDocId === surat.id}
+                  detail={docDetails[surat.id]}
+                  verifyLabel="Verifikasi"
+                  openLabel="Pratinjau"
+                  uploadPlaceholder="Pilih file PDF..."
+                  onUpload={(file) => handleAdminFileUpload(surat.id, surat.title, file, true)}
+                  onDelete={() => handleAdminDeleteDocument(surat.id, surat.title, true)}
+                  onToggleVerify={() => {
+                    const nextState = !isUploaded;
+                    setUploadedSurat((prev) => ({ ...prev, [surat.id]: nextState }));
+                    showToast(nextState ? `Surat ${surat.title} diverifikasi ✓` : `Surat ${surat.title} dibatalkan`);
+                  }}
+                />
               );
             })}
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between">
+          <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row justify-between gap-2.5">
             <button
               type="button"
               onClick={() => setActiveTab('dokumen')}
-              className="px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-xl"
+              className={APPLE_SECONDARY_BTN_CLASS}
             >
               &larr; Sebelumnya
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('pengurus')}
-              className="px-6 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-sm"
+              className={APPLE_PRIMARY_BTN_CLASS}
             >
               Selanjutnya &rarr;
             </button>
@@ -1757,133 +1452,152 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
       {/* TAB 5: DATA PENGURUS */}
       {activeTab === 'pengurus' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+        <div className={APPLE_CARD_CLASS}>
+          <div className="border-b border-black/[0.05] dark:border-white/[0.06] pb-3.5">
+            <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.015em]">
               Data Pengurus Inti
             </h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">Penanggung jawab utama (Ketua, Sekretaris, Bendahara)</p>
+            <p className="text-[12px] text-[#86868B] mt-0.5">
+              Penanggung jawab utama (Ketua Umum, Sekretaris, Bendahara)
+            </p>
           </div>
 
-          <div className="space-y-6 text-xs">
-            {/* Ketua Section Card */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-4">
-              <span className="inline-block px-3 py-1 text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 rounded-lg">
-                Jabatan: Ketua Umum
-              </span>
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap Ketua</label>
-                <input
-                  type="text"
-                  value={ketuaNama}
-                  onChange={(e) => setKetuaNama(e.target.value)}
-                  className="w-full max-w-md px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Foto Ketua (4x6 PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
+          <div className="space-y-4">
+            {[
+              {
+                key: 'ketua',
+                roleTitle: 'Ketua Umum',
+                nameLabel: 'Nama Lengkap Ketua',
+                value: ketuaNama,
+                onChange: setKetuaNama,
+                badgeClass: 'bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]',
+                saveLabel: 'Simpan Data Ketua',
+                toastText: 'Data Ketua disimpan',
+                slots: [
+                  { id: 'foto', label: 'Foto Ketua', hint: '4x6 PDF Max 1 MB' },
+                  { id: 'ktp', label: 'Scan KTP Ketua', hint: 'PDF Max 1 MB' },
+                  { id: 'biodata', label: 'File Biodata Ketua', hint: 'PDF Max 1 MB' },
+                ],
+              },
+              {
+                key: 'sekretaris',
+                roleTitle: 'Sekretaris',
+                nameLabel: 'Nama Lengkap Sekretaris',
+                value: sekretarisNama,
+                onChange: setSekretarisNama,
+                badgeClass: 'bg-[#5E5CE6]/12 text-[#5E5CE6] dark:bg-[#5E5CE6]/20 dark:text-[#818CF8]',
+                saveLabel: 'Simpan Data Sekretaris',
+                toastText: 'Data Sekretaris disimpan',
+                slots: [
+                  { id: 'foto', label: 'Foto Sekretaris', hint: '4x6 PDF Max 1 MB' },
+                  { id: 'ktp', label: 'Scan KTP Sekretaris', hint: 'PDF Max 1 MB' },
+                  { id: 'biodata', label: 'Biodata Sekretaris', hint: 'PDF Max 1 MB' },
+                ],
+              },
+              {
+                key: 'bendahara',
+                roleTitle: 'Bendahara',
+                nameLabel: 'Nama Lengkap Bendahara',
+                value: bendaharaNama,
+                onChange: setBendaharaNama,
+                badgeClass: 'bg-[#34C759]/12 text-[#1D8A38] dark:bg-[#30D158]/15 dark:text-[#30D158]',
+                saveLabel: 'Simpan Data Bendahara',
+                toastText: 'Data Bendahara disimpan',
+                slots: [
+                  { id: 'foto', label: 'Foto Bendahara', hint: '4x6 PDF Max 1 MB' },
+                  { id: 'ktp', label: 'Scan KTP Bendahara', hint: 'PDF Max 1 MB' },
+                  { id: 'biodata', label: 'Biodata Bendahara', hint: 'PDF Max 1 MB' },
+                ],
+              },
+            ].map((officer) => (
+              <div
+                key={officer.key}
+                className="p-4 sm:p-5 rounded-2xl bg-[#F5F5F7]/75 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/[0.08] space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`inline-flex items-center px-3 py-1 text-[11px] font-medium rounded-full ${officer.badgeClass}`}>
+                    Jabatan: {officer.roleTitle}
+                  </span>
+                  <span className="text-[11px] text-[#86868B]">Pengurus Inti</span>
                 </div>
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Scan KTP Ketua (PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
-                </div>
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">File Biodata Ketua (PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
-                </div>
-              </div>
-              <div className="pt-2 flex justify-end">
-                <button type="button" onClick={() => showToast('Data Ketua disimpan')} className="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-xs">
-                  Simpan Data Ketua
-                </button>
-              </div>
-            </div>
 
-            {/* Sekretaris Section Card */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-4">
-              <span className="inline-block px-3 py-1 text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 rounded-lg">
-                Jabatan: Sekretaris
-              </span>
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap Sekretaris</label>
-                <input
-                  type="text"
-                  value={sekretarisNama}
-                  onChange={(e) => setSekretarisNama(e.target.value)}
-                  className="w-full max-w-md px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Foto Sekretaris (4x6 PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
+                <div>
+                  <label className={APPLE_LABEL_CLASS}>{officer.nameLabel}</label>
+                  <input
+                    type="text"
+                    value={officer.value}
+                    onChange={(e) => officer.onChange(e.target.value)}
+                    placeholder={`Masukkan ${officer.nameLabel.toLowerCase()}...`}
+                    className="w-full max-w-md px-3.5 py-2.5 bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-[13px] font-medium text-[#1D1D1F] dark:text-white placeholder:text-[#86868B] outline-none focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all"
+                  />
                 </div>
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Scan KTP Sekretaris (PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
-                </div>
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Biodata Sekretaris (PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
-                </div>
-              </div>
-              <div className="pt-2 flex justify-end">
-                <button type="button" onClick={() => showToast('Data Sekretaris disimpan')} className="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-xs">
-                  Simpan Data Sekretaris
-                </button>
-              </div>
-            </div>
 
-            {/* Bendahara Section Card */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-4">
-              <span className="inline-block px-3 py-1 text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 rounded-lg">
-                Jabatan: Bendahara
-              </span>
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap Bendahara</label>
-                <input
-                  type="text"
-                  value={bendaharaNama}
-                  onChange={(e) => setBendaharaNama(e.target.value)}
-                  className="w-full max-w-md px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Foto Bendahara (4x6 PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {officer.slots.map((slot) => {
+                    const fileKey = `${officer.key}-${slot.id}`;
+                    const selectedName = officerFiles[fileKey];
+                    return (
+                      <label
+                        key={fileKey}
+                        className="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] hover:border-[#0071E3] dark:hover:border-[#0A84FF] transition-colors cursor-pointer flex flex-col justify-between gap-2 group"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                              {slot.label}
+                            </p>
+                            <p className="text-[11px] text-[#86868B] mt-0.5">{slot.hint}</p>
+                          </div>
+                          <span className="w-7 h-7 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] text-[#86868B] group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] flex items-center justify-center shrink-0 transition-colors">
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-medium text-[#0071E3] dark:text-[#0A84FF] truncate">
+                          {selectedName || 'Pilih berkas...'}
+                        </span>
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              setOfficerFiles((prev) => ({ ...prev, [fileKey]: f.name }));
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    );
+                  })}
                 </div>
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Scan KTP Bendahara (PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
-                </div>
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Biodata Bendahara (PDF Max 1Mb)</label>
-                  <input type="file" className="text-[11px] text-slate-500" />
+
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => showToast(officer.toastText)}
+                    className={APPLE_PRIMARY_BTN_CLASS}
+                  >
+                    {officer.saveLabel}
+                  </button>
                 </div>
               </div>
-              <div className="pt-2 flex justify-end">
-                <button type="button" onClick={() => showToast('Data Bendahara disimpan')} className="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-xs">
-                  Simpan Data Bendahara
-                </button>
-              </div>
-            </div>
+            ))}
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between">
+          <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row justify-between gap-2.5">
             <button
               type="button"
               onClick={() => setActiveTab('surat')}
-              className="px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-xl"
+              className={APPLE_SECONDARY_BTN_CLASS}
             >
               &larr; Sebelumnya
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('anggota')}
-              className="px-6 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-sm"
+              className={APPLE_PRIMARY_BTN_CLASS}
             >
               Selanjutnya &rarr;
             </button>
@@ -1894,87 +1608,87 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
       {/* TAB 6: ANGGOTA */}
       {activeTab === 'anggota' && (
         <div className="space-y-6">
-          {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
-              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Anggota</div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{members.length} <span className="text-xs font-semibold text-slate-400">Orang</span></div>
-            </div>
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
-              <div className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">Pengurus Inti</div>
-              <div className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">
-                {members.filter((m) => m.jabatan.toLowerCase() !== 'anggota').length} <span className="text-xs font-semibold text-slate-400">Orang</span>
+          {/* Bento Metrics */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+              <div className="text-[11px] font-medium text-[#86868B]">Total Anggota</div>
+              <div className="text-[24px] sm:text-[26px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums mt-1">
+                {members.length}{' '}
+                <span className="text-[12px] font-normal text-[#86868B]">Orang</span>
               </div>
             </div>
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
-              <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Anggota Biasa</div>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-                {members.filter((m) => m.jabatan.toLowerCase() === 'anggota').length} <span className="text-xs font-semibold text-slate-400">Orang</span>
+            <div className="bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+              <div className="text-[11px] font-medium text-[#86868B]">Pengurus Inti</div>
+              <div className="text-[24px] sm:text-[26px] font-semibold text-[#0071E3] dark:text-[#0A84FF] tracking-[-0.03em] tabular-nums mt-1">
+                {members.filter((m) => m.jabatan.toLowerCase() !== 'anggota').length}{' '}
+                <span className="text-[12px] font-normal text-[#86868B]">Orang</span>
               </div>
             </div>
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
-              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status Verifikasi</div>
-              <div className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold border border-emerald-200/60 dark:border-emerald-800">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                Tersinkron Database
+            <div className="bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+              <div className="text-[11px] font-medium text-[#86868B]">Anggota Biasa</div>
+              <div className="text-[24px] sm:text-[26px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.03em] tabular-nums mt-1">
+                {members.filter((m) => m.jabatan.toLowerCase() === 'anggota').length}{' '}
+                <span className="text-[12px] font-normal text-[#86868B]">Orang</span>
+              </div>
+            </div>
+            <div className="bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+              <div className="text-[11px] font-medium text-[#86868B]">Status Data</div>
+              <div className="mt-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#34C759]/12 dark:bg-[#30D158]/15 text-[#1D8A38] dark:text-[#30D158] rounded-full text-[11px] font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#34C759] dark:bg-[#30D158]" />
+                  Tersinkron Database
+                </span>
               </div>
             </div>
           </div>
 
           {/* Form Tambah Anggota */}
-          <form onSubmit={handleAddMember} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <form onSubmit={handleAddMember} className={APPLE_CARD_CLASS}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-black/[0.05] dark:border-white/[0.06] pb-3.5">
               <div>
-                <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                  Entri Anggota Baru Oleh Verifikator
+                <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.015em]">
+                  Tambah Anggota Baru
                 </h2>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Tambahkan atau daftarkan anggota tambahan ke dalam basis data Ormas ini
+                <p className="text-[12px] text-[#86868B] mt-0.5">
+                  Tambahkan atau daftarkan anggota ke dalam basis data Ormas ini
                 </p>
               </div>
-              <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 px-3 py-1 rounded-lg border border-blue-200 dark:border-blue-900 self-start sm:self-auto">
+              <span className="px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:text-[#0A84FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 rounded-full self-start sm:self-auto">
                 Admin Kesbangpol
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nama Lengkap <span className="text-rose-500">*</span>
-                </label>
+                <label className={APPLE_LABEL_CLASS}>Nama Lengkap</label>
                 <input
                   type="text"
                   required
                   placeholder="Nama lengkap anggota..."
                   value={newMember.nama}
                   onChange={(e) => setNewMember({ ...newMember, nama: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+                  className={APPLE_INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  NIK (16 Digit)
-                </label>
+                <label className={APPLE_LABEL_CLASS}>NIK (16 Digit)</label>
                 <input
                   type="text"
                   maxLength={16}
-                  placeholder="16 digit NIK KTP (9101...)"
+                  placeholder="16 digit NIK KTP"
                   value={newMember.nik}
                   onChange={(e) => setNewMember({ ...newMember, nik: e.target.value.replace(/\D/g, '') })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                  className={`${APPLE_INPUT_CLASS} font-mono`}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Jabatan Dalam Organisasi <span className="text-rose-500">*</span>
-                </label>
+                <label className={APPLE_LABEL_CLASS}>Jabatan Dalam Organisasi</label>
                 <select
                   value={newMember.jabatan}
                   onChange={(e) => setNewMember({ ...newMember, jabatan: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none font-bold focus:ring-2 focus:ring-blue-500"
+                  className={`${APPLE_INPUT_CLASS} font-medium cursor-pointer`}
                 >
                   <option value="Ketua">Ketua</option>
                   <option value="Wakil Ketua">Wakil Ketua</option>
@@ -1991,11 +1705,11 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jenis Kelamin</label>
+                <label className={APPLE_LABEL_CLASS}>Jenis Kelamin</label>
                 <select
                   value={newMember.jk}
-                  onChange={(e) => setNewMember({ ...newMember, jk: e.target.value as any })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none font-semibold focus:ring-2 focus:ring-blue-500"
+                  onChange={(e) => setNewMember({ ...newMember, jk: e.target.value as 'Laki-laki' | 'Perempuan' })}
+                  className={`${APPLE_INPUT_CLASS} cursor-pointer`}
                 >
                   <option value="Laki-laki">Laki-laki</option>
                   <option value="Perempuan">Perempuan</option>
@@ -2003,54 +1717,54 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Tempat Lahir</label>
+                <label className={APPLE_LABEL_CLASS}>Tempat Lahir</label>
                 <input
                   type="text"
                   placeholder="Timika, Jayapura..."
                   value={newMember.tempatLahir}
                   onChange={(e) => setNewMember({ ...newMember, tempatLahir: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                  className={APPLE_INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Tanggal Lahir</label>
+                <label className={APPLE_LABEL_CLASS}>Tanggal Lahir</label>
                 <input
                   type="date"
                   value={newMember.tanggalLahir}
                   onChange={(e) => setNewMember({ ...newMember, tanggalLahir: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                  className={APPLE_INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nomor HP / WhatsApp</label>
+                <label className={APPLE_LABEL_CLASS}>Nomor HP / WhatsApp</label>
                 <input
                   type="tel"
                   placeholder="0822..."
                   value={newMember.nomorHp}
                   onChange={(e) => setNewMember({ ...newMember, nomorHp: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                  className={APPLE_INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Pekerjaan / Profesi</label>
+                <label className={APPLE_LABEL_CLASS}>Pekerjaan / Profesi</label>
                 <input
                   type="text"
-                  placeholder="Wiraswasta, PNS, Wiraswasta..."
+                  placeholder="Wiraswasta, ASN..."
                   value={newMember.pekerjaan}
                   onChange={(e) => setNewMember({ ...newMember, pekerjaan: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                  className={APPLE_INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Golongan Darah</label>
+                <label className={APPLE_LABEL_CLASS}>Golongan Darah</label>
                 <select
                   value={newMember.golDarah}
                   onChange={(e) => setNewMember({ ...newMember, golDarah: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none font-semibold focus:ring-2 focus:ring-blue-500"
+                  className={`${APPLE_INPUT_CLASS} cursor-pointer`}
                 >
                   <option value="A">A</option>
                   <option value="B">B</option>
@@ -2061,45 +1775,43 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </div>
 
               <div className="sm:col-span-2 lg:col-span-3">
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Alamat Domisili Lengkap</label>
+                <label className={APPLE_LABEL_CLASS}>Alamat Domisili Lengkap</label>
                 <input
                   type="text"
-                  placeholder="Alamat domisili lengkap di Kab. Mimika"
+                  placeholder="Alamat domisili lengkap di Kabupaten Mimika"
                   value={newMember.alamatDomisili}
                   onChange={(e) => setNewMember({ ...newMember, alamatDomisili: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                  className={APPLE_INPUT_CLASS}
                 />
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+            <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] flex justify-end">
               <button
                 type="submit"
-                className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2"
+                className={`${APPLE_PRIMARY_BTN_CLASS} inline-flex items-center justify-center gap-1.5`}
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
-                Tambah Anggota
+                <span>Tambah Anggota</span>
               </button>
             </div>
           </form>
 
-          {/* Table Daftar Anggota */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+          {/* Daftar Anggota & Pengurus */}
+          <div className={APPLE_CARD_CLASS}>
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-black/[0.05] dark:border-white/[0.06] pb-3.5">
               <div>
-                <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                  Daftar Anggota & Pengurus ({members.length})
+                <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.015em]">
+                  Daftar Anggota &amp; Pengurus ({members.length})
                 </h2>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[12px] text-[#86868B] mt-0.5">
                   Verifikasi data keanggotaan Ormas yang diajukan oleh pemohon
                 </p>
               </div>
 
-              {/* Action Toolbar: Search, Filter, Export & Print */}
               <div className="flex flex-wrap items-center gap-2">
-                {/* Search Box */}
                 <div className="relative min-w-[200px]">
                   <input
                     type="text"
@@ -2109,21 +1821,20 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                       setMemberSearch(e.target.value);
                       setMemberPage(1);
                     }}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full pl-9 pr-3.5 py-2 text-[12px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full text-[#1D1D1F] dark:text-white placeholder:text-[#86868B] outline-none border border-transparent focus:border-[#0071E3] focus:bg-white dark:focus:bg-[#2C2C2E] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all"
                   />
-                  <svg className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  <svg className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                 </div>
 
-                {/* Filter Jabatan */}
                 <select
                   value={memberJabatanFilter}
                   onChange={(e) => {
                     setMemberJabatanFilter(e.target.value);
                     setMemberPage(1);
                   }}
-                  className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 outline-none"
+                  className="bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full px-3.5 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white outline-none cursor-pointer"
                 >
                   <option value="all">Semua Jabatan</option>
                   <option value="Ketua">Ketua</option>
@@ -2132,99 +1843,101 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   <option value="Anggota">Anggota</option>
                 </select>
 
-                {/* Export CSV Button */}
                 <button
                   type="button"
                   onClick={handleExportMembersCsv}
-                  className="px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5 transition-colors"
+                  className="px-3.5 py-2 text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/15 hover:bg-[#34C759]/20 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Ekspor daftar anggota ke spreadsheet CSV"
                 >
-                  <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  Ekspor CSV
+                  <span>Ekspor CSV</span>
                 </button>
 
-                {/* Print PDF Button */}
                 <button
                   type="button"
                   onClick={handlePrintMembersPdf}
-                  className="px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-xl border border-blue-200 dark:border-blue-800 flex items-center gap-1.5 transition-colors"
+                  className="px-3.5 py-2 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 hover:bg-[#0071E3]/18 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Cetak register resmi anggota format PDF"
                 >
-                  <svg className="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                   </svg>
-                  Cetak PDF
+                  <span>Cetak PDF</span>
                 </button>
               </div>
             </div>
 
-            <div className="overflow-x-auto scrollbar-thin border border-slate-200/80 dark:border-slate-800 rounded-xl">
-              <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300 min-w-[850px]">
-                <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider text-[11px] border-b border-slate-200/80 dark:border-slate-800 select-none">
+            <div className="overflow-x-auto border border-black/[0.05] dark:border-white/[0.08] rounded-xl">
+              <table className="w-full text-left text-[12px] text-[#1D1D1F] dark:text-[#F5F5F7] min-w-[850px]">
+                <thead className="text-[#86868B] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
                   <tr>
-                    <th className="py-3 px-3 w-12 text-center">No</th>
+                    <th className="py-3 px-3 w-12 text-center font-medium">No</th>
                     <th
                       onClick={() => handleMemberSort('nama')}
-                      className="py-3 px-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors group"
+                      className="py-3 px-4 cursor-pointer hover:text-[#1D1D1F] dark:hover:text-white transition-colors font-medium"
                     >
                       <div className="flex items-center gap-1">
                         <span>Nama Lengkap</span>
-                        <span className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200">
+                        <span>
                           {memberSortField === 'nama' ? (memberSortOrder === 'asc' ? '↑' : '↓') : '↕'}
                         </span>
                       </div>
                     </th>
                     <th
                       onClick={() => handleMemberSort('nik')}
-                      className="py-3 px-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors group"
+                      className="py-3 px-4 cursor-pointer hover:text-[#1D1D1F] dark:hover:text-white transition-colors font-medium"
                     >
                       <div className="flex items-center gap-1">
                         <span>NIK</span>
-                        <span className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200">
+                        <span>
                           {memberSortField === 'nik' ? (memberSortOrder === 'asc' ? '↑' : '↓') : '↕'}
                         </span>
                       </div>
                     </th>
                     <th
                       onClick={() => handleMemberSort('jabatan')}
-                      className="py-3 px-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors group"
+                      className="py-3 px-4 cursor-pointer hover:text-[#1D1D1F] dark:hover:text-white transition-colors font-medium"
                     >
                       <div className="flex items-center gap-1">
                         <span>Jabatan</span>
-                        <span className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200">
+                        <span>
                           {memberSortField === 'jabatan' ? (memberSortOrder === 'asc' ? '↑' : '↓') : '↕'}
                         </span>
                       </div>
                     </th>
                     <th
                       onClick={() => handleMemberSort('jk')}
-                      className="py-3 px-3 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors group text-center"
+                      className="py-3 px-3 cursor-pointer hover:text-[#1D1D1F] dark:hover:text-white transition-colors text-center font-medium"
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>JK</span>
-                        <span className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200">
+                        <span>
                           {memberSortField === 'jk' ? (memberSortOrder === 'asc' ? '↑' : '↓') : '↕'}
                         </span>
                       </div>
                     </th>
-                    <th className="py-3 px-4">Tempat, Tanggal Lahir</th>
-                    <th className="py-3 px-4">Alamat Domisili</th>
-                    <th className="py-3 px-4">Kontak & Profesi</th>
-                    <th className="py-3 px-4 text-center">Aksi</th>
+                    <th className="py-3 px-4 font-medium">Tempat, Tanggal Lahir</th>
+                    <th className="py-3 px-4 font-medium">Alamat Domisili</th>
+                    <th className="py-3 px-4 font-medium">Kontak &amp; Profesi</th>
+                    <th className="py-3 px-4 text-center font-medium">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
                   {paginatedMembers.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-10 text-center text-slate-400">
+                      <td colSpan={9} className="py-12 text-center text-[#86868B]">
                         <div className="max-w-xs mx-auto space-y-2">
-                          <svg className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-10 h-10 mx-auto text-[#86868B]/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                           </svg>
-                          <p className="font-medium text-slate-600 dark:text-slate-300">Belum ada anggota yang terdaftar</p>
-                          <p className="text-[11px] text-slate-400">Pemohon Ormas belum mengunggah daftar anggota, atau gunakan form di atas untuk menambahkan.</p>
+                          <p className="font-medium text-[#1D1D1F] dark:text-white text-[13px]">
+                            Belum ada anggota terdaftar
+                          </p>
+                          <p className="text-[11px] text-[#86868B]">
+                            Pemohon belum mengunggah daftar anggota, atau gunakan formulir di atas untuk menambahkan.
+                          </p>
                         </div>
                       </td>
                     </tr>
@@ -2235,20 +1948,20 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                         m.jabatan.toLowerCase().includes(k)
                       );
                       return (
-                        <tr key={m.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3.5 px-3 text-center font-medium text-slate-400">{globalIdx}</td>
-                          <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-white">
+                        <tr key={m.id} className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] transition-colors">
+                          <td className="py-3.5 px-3 text-center text-[#86868B] tabular-nums">{globalIdx}</td>
+                          <td className="py-3.5 px-4 font-medium text-[#1D1D1F] dark:text-white">
                             {m.nama}
                           </td>
-                          <td className="py-3.5 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          <td className="py-3.5 px-4 font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D] whitespace-nowrap">
                             {m.nik || '-'}
                           </td>
                           <td className="py-3.5 px-4">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                                 isLeader
-                                  ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                  ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF]'
+                                  : 'bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]'
                               }`}
                             >
                               {m.jabatan}
@@ -2256,34 +1969,34 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                           </td>
                           <td className="py-3.5 px-3 text-center font-medium">
                             <span
-                              className={`inline-block px-1.5 py-0.2 rounded text-[11px] font-medium ${
+                              className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${
                                 m.jk === 'Perempuan'
-                                  ? 'bg-pink-50 text-pink-700 dark:bg-pink-950/50 dark:text-pink-300'
-                                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                  ? 'bg-pink-500/10 text-pink-600 dark:text-pink-400'
+                                  : 'bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]'
                               }`}
                             >
                               {m.jk === 'Perempuan' ? 'P' : 'L'}
                             </span>
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="font-medium text-slate-800 dark:text-slate-200">
+                            <div className="font-medium text-[#1D1D1F] dark:text-white">
                               {m.tempatLahir || '-'}
                             </div>
-                            <div className="text-[11px] font-mono text-slate-400">
+                            <div className="text-[11px] font-mono text-[#86868B]">
                               {m.tanggalLahir || '-'}
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 max-w-[200px] truncate text-slate-600 dark:text-slate-300" title={m.alamatDomisili}>
+                          <td className="py-3.5 px-4 max-w-[200px] truncate text-[#6E6E73] dark:text-[#98989D]" title={m.alamatDomisili}>
                             {m.alamatDomisili || '-'}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="text-slate-800 dark:text-slate-200 font-medium">
+                            <div className="text-[#1D1D1F] dark:text-white font-medium">
                               {m.nomorHp || '-'}
                             </div>
-                            <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                            <div className="text-[11px] text-[#86868B] flex items-center gap-1.5 mt-0.5">
                               <span>{m.pekerjaan || '-'}</span>
                               {m.golDarah && m.golDarah !== '-' && (
-                                <span className="px-1.5 py-0.2 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 rounded font-medium text-[10px]">
+                                <span className="px-1.5 py-0.2 bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961] rounded-full font-medium text-[10px]">
                                   {m.golDarah}
                                 </span>
                               )}
@@ -2293,7 +2006,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                             <button
                               type="button"
                               onClick={() => handleDeleteMember(m.id)}
-                              className="px-2 py-1 text-xs font-medium text-rose-600 hover:text-rose-800 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md transition-colors"
+                              className="px-2.5 py-1 text-[11px] font-medium text-[#D70015] dark:text-[#FF6961] hover:bg-[#FF3B30]/10 rounded-full transition-colors cursor-pointer"
                             >
                               Hapus
                             </button>
@@ -2306,15 +2019,15 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </table>
             </div>
 
-            {/* Pagination Controls */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-              <div className="flex items-center gap-2">
-                <span>
-                  Menampilkan {paginatedMembers.length > 0 ? (memberPage - 1) * membersPerPage + 1 : 0} -{' '}
+            {/* Apple Pagination Controls */}
+            <div className="pt-3.5 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#6E6E73] dark:text-[#98989D]">
+              <div className="flex items-center gap-2.5">
+                <span className="tabular-nums">
+                  Menampilkan {paginatedMembers.length > 0 ? (memberPage - 1) * membersPerPage + 1 : 0} &ndash;{' '}
                   {Math.min(memberPage * membersPerPage, sortedMembers.length)} dari {sortedMembers.length} anggota
                 </span>
-                <span className="text-slate-300 dark:text-slate-700">|</span>
-                <div className="flex items-center gap-1">
+                <span className="text-black/15 dark:text-white/15">|</span>
+                <div className="flex items-center gap-1.5">
                   <span>Per hal:</span>
                   <select
                     value={membersPerPage}
@@ -2322,7 +2035,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                       setMembersPerPage(Number(e.target.value));
                       setMemberPage(1);
                     }}
-                    className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-0.5 font-bold text-slate-800 dark:text-slate-200"
+                    className="bg-[#F5F5F7] dark:bg-white/[0.08] rounded-full px-2.5 py-1 text-[12px] font-medium text-[#1D1D1F] dark:text-white outline-none cursor-pointer"
                   >
                     <option value="5">5</option>
                     <option value="10">10</option>
@@ -2337,7 +2050,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   type="button"
                   disabled={memberPage === 1}
                   onClick={() => setMemberPage(1)}
-                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-bold text-slate-700 dark:text-slate-300 transition-colors"
+                  className="px-3 py-1.5 bg-[#F5F5F7] dark:bg-white/[0.08] hover:bg-black/[0.06] dark:hover:bg-white/[0.14] disabled:opacity-40 disabled:cursor-not-allowed rounded-full font-medium text-[#1D1D1F] dark:text-white transition-colors cursor-pointer"
                 >
                   Pertama
                 </button>
@@ -2345,18 +2058,18 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   type="button"
                   disabled={memberPage === 1}
                   onClick={() => setMemberPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-bold text-slate-700 dark:text-slate-300 transition-colors"
+                  className="px-3 py-1.5 bg-[#F5F5F7] dark:bg-white/[0.08] hover:bg-black/[0.06] dark:hover:bg-white/[0.14] disabled:opacity-40 disabled:cursor-not-allowed rounded-full font-medium text-[#1D1D1F] dark:text-white transition-colors cursor-pointer"
                 >
                   Sebelumnya
                 </button>
-                <span className="px-3 py-1.5 font-bold text-slate-900 dark:text-white bg-slate-200/70 dark:bg-slate-700 rounded-lg">
+                <span className="px-3.5 py-1.5 font-semibold text-white bg-[#0071E3] dark:bg-[#0A84FF] rounded-full tabular-nums">
                   {memberPage} / {totalMemberPages}
                 </span>
                 <button
                   type="button"
                   disabled={memberPage >= totalMemberPages}
                   onClick={() => setMemberPage((p) => Math.min(totalMemberPages, p + 1))}
-                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-bold text-slate-700 dark:text-slate-300 transition-colors"
+                  className="px-3 py-1.5 bg-[#F5F5F7] dark:bg-white/[0.08] hover:bg-black/[0.06] dark:hover:bg-white/[0.14] disabled:opacity-40 disabled:cursor-not-allowed rounded-full font-medium text-[#1D1D1F] dark:text-white transition-colors cursor-pointer"
                 >
                   Selanjutnya
                 </button>
@@ -2364,7 +2077,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   type="button"
                   disabled={memberPage >= totalMemberPages}
                   onClick={() => setMemberPage(totalMemberPages)}
-                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-bold text-slate-700 dark:text-slate-300 transition-colors"
+                  className="px-3 py-1.5 bg-[#F5F5F7] dark:bg-white/[0.08] hover:bg-black/[0.06] dark:hover:bg-white/[0.14] disabled:opacity-40 disabled:cursor-not-allowed rounded-full font-medium text-[#1D1D1F] dark:text-white transition-colors cursor-pointer"
                 >
                   Terakhir
                 </button>

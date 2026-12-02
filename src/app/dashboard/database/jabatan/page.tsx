@@ -1,8 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import TableBadge from '@/components/dashboard/TableBadge';
+import {
+  AppleModal,
+  APPLE_MODAL_INPUT,
+  APPLE_MODAL_SELECT,
+  APPLE_MODAL_LABEL,
+  APPLE_MODAL_BTN_PRIMARY,
+  APPLE_MODAL_BTN_SECONDARY,
+} from '@/components/dashboard/AppleModal';
 import { INITIAL_JABATAN } from '@/data/dashboard-data';
 import { JabatanItem } from '@/types/dashboard';
 
@@ -157,100 +164,84 @@ export default function DatabaseJabatanPage() {
       </div>
 
       {/* Modal Add Jabatan */}
-      {showModal && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 overflow-y-auto modal-backdrop"
-          onClick={() => setShowModal(false)}
-        >
-          <form
-            onSubmit={handleAddJabatan}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-black/[0.08] dark:border-white/[0.1] my-auto max-h-[90vh] flex flex-col overflow-hidden modal-card"
-          >
-            <div className="px-5 py-4 flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] shrink-0">
-              <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">Tambah Jabatan Baru</h3>
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                aria-label="Tutup"
-                className="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+      <AppleModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title="Tambah Jabatan Baru"
+        subtitle="Definisikan peran dan tingkatan struktur kepengurusan Ormas."
+        maxWidth="md"
+        asForm
+        onSubmit={handleAddJabatan}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className={APPLE_MODAL_BTN_SECONDARY}
+            >
+              Batal
+            </button>
+            <button type="submit" className={APPLE_MODAL_BTN_PRIMARY}>
+              Simpan Jabatan
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3.5">
+          <div>
+            <label className={APPLE_MODAL_LABEL}>
+              Kode Jabatan <span className="text-[#FF3B30]">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="KETUM, BENDA, KORBID..."
+              value={newKode}
+              onChange={(e) => setNewKode(e.target.value)}
+              className={`${APPLE_MODAL_INPUT} font-mono uppercase`}
+            />
+          </div>
 
-            <div className="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">Kode Jabatan</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="KETUM, BENDA, KORBID..."
-                  value={newKode}
-                  onChange={(e) => setNewKode(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none font-mono uppercase text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20"
-                />
-              </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>
+              Nama Jabatan <span className="text-[#FF3B30]">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Contoh: Koordinator Humas"
+              value={newNama}
+              onChange={(e) => setNewNama(e.target.value)}
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
 
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">Nama Jabatan</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Koordinator Humas"
-                  value={newNama}
-                  onChange={(e) => setNewNama(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20"
-                />
-              </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Tingkat Struktur</label>
+            <select
+              value={newTingkat}
+              onChange={(e) => setNewTingkat(e.target.value as JabatanItem['tingkat'])}
+              className={`${APPLE_MODAL_SELECT} font-medium`}
+            >
+              <option value="Utama">Utama</option>
+              <option value="Pengurus Harian">Pengurus Harian</option>
+              <option value="Pembina/Penasihat">Pembina/Penasihat</option>
+              <option value="Divisi">Divisi</option>
+            </select>
+          </div>
 
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">Tingkat Struktur</label>
-                <select
-                  value={newTingkat}
-                  onChange={(e) => setNewTingkat(e.target.value as any)}
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl font-medium outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20"
-                >
-                  <option value="Utama">Utama</option>
-                  <option value="Pengurus Harian">Pengurus Harian</option>
-                  <option value="Pembina/Penasihat">Pembina/Penasihat</option>
-                  <option value="Divisi">Divisi</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#1D1D1F] dark:text-white mb-1">Deskripsi Tugas</label>
-                <textarea
-                  rows={3}
-                  placeholder="Deskripsi tugas dan fungsi..."
-                  value={newDeskripsi}
-                  onChange={(e) => setNewDeskripsi(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl outline-none text-[#1D1D1F] dark:text-white focus:ring-2 focus:ring-[#0071E3]/20"
-                />
-              </div>
-            </div>
-
-            <div className="px-5 py-3.5 bg-[#FBFBFD] dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="w-full sm:w-auto px-4 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] border border-black/[0.08] dark:border-white/[0.1] rounded-full text-center cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="w-full sm:w-auto px-5 py-2 text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] rounded-full text-center cursor-pointer"
-              >
-                Simpan Jabatan
-              </button>
-            </div>
-          </form>
-        </div>,
-        document.body
-      )}
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Deskripsi Tugas</label>
+            <textarea
+              rows={3}
+              placeholder="Deskripsi tugas dan fungsi..."
+              value={newDeskripsi}
+              onChange={(e) => setNewDeskripsi(e.target.value)}
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+        </div>
+      </AppleModal>
     </div>
   );
 }
