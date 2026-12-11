@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import TableBadge from '@/components/dashboard/TableBadge';
 import {
   AppleModal,
@@ -10,19 +10,60 @@ import {
   APPLE_MODAL_BTN_PRIMARY,
   APPLE_MODAL_BTN_SECONDARY,
 } from '@/components/dashboard/AppleModal';
-import { INITIAL_JABATAN } from '@/data/dashboard-data';
 import { JabatanItem } from '@/types/dashboard';
 
 export default function DatabaseJabatanPage() {
-  const [jabatanList, setJabatanList] = useState<JabatanItem[]>(INITIAL_JABATAN);
+  const [jabatanList, setJabatanList] = useState<JabatanItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [newKode, setNewKode] = useState('');
   const [newNama, setNewNama] = useState('');
   const [newTingkat, setNewTingkat] = useState<'Utama' | 'Pengurus Harian' | 'Pembina/Penasihat' | 'Divisi'>('Pengurus Harian');
   const [newDeskripsi, setNewDeskripsi] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [sortField, setSortField] = useState<keyof JabatanItem>('namaJabatan');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
+
+  const loadJabatan = async () => {
+    try {
+      const res = await fetch('/api/master/jabatan', { cache: 'no-store' });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setJabatanList(json.data as JabatanItem[]);
+      }
+    } catch {
+      showToast('Gagal memuat master jabatan dari database.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/master/jabatan', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (active && json.success && Array.isArray(json.data)) {
+          setJabatanList(json.data as JabatanItem[]);
+        }
+      })
+      .catch(() => {
+        if (active) showToast('Gagal memuat master jabatan dari database.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSort = (field: keyof JabatanItem) => {
     if (sortField === field) {
@@ -43,24 +84,54 @@ export default function DatabaseJabatanPage() {
     return 0;
   });
 
-  const handleAddJabatan = (e: React.FormEvent) => {
+  const handleAddJabatan = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newNama || !newKode) return;
+    setErrorMsg('');
+    if (!newNama.trim() || !newKode.trim()) return;
 
-    const item: JabatanItem = {
-      id: `JBT-00${jabatanList.length + 1}`,
-      kode: newKode.toUpperCase(),
-      namaJabatan: newNama,
-      tingkat: newTingkat,
-      deskripsi: newDeskripsi || 'Jabatan struktur organisasi.',
-      status: 'aktif',
-    };
+    try {
+      const res = await fetch('/api/master/jabatan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kode: newKode.trim().toUpperCase(),
+          namaJabatan: newNama.trim(),
+          tingkat: newTingkat,
+          deskripsi: newDeskripsi.trim() || 'Jabatan struktur organisasi.',
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        setErrorMsg(json.message || 'Gagal menyimpan jabatan.');
+        return;
+      }
 
-    setJabatanList([...jabatanList, item]);
-    setNewKode('');
-    setNewNama('');
-    setNewDeskripsi('');
-    setShowModal(false);
+      await loadJabatan();
+      setNewKode('');
+      setNewNama('');
+      setNewDeskripsi('');
+      setShowModal(false);
+      showToast('Jabatan baru disimpan ke database MySQL.');
+    } catch {
+      setErrorMsg('Gagal menghubungi server database.');
+    }
+  };
+
+  const handleDeleteJabatan = async (item: JabatanItem) => {
+    try {
+      const res = await fetch(`/api/master/jabatan?id=${encodeURIComponent(item.id)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (json.success) {
+        await loadJabatan();
+        showToast(`Jabatan "${item.namaJabatan}" dihapus dari database.`);
+      } else {
+        showToast(json.message || 'Gagal menghapus jabatan.');
+      }
+    } catch {
+      showToast('Gagal menghapus jabatan.');
+    }
   };
 
   return (
@@ -72,12 +143,15 @@ export default function DatabaseJabatanPage() {
             Master Data Jabatan
           </h1>
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-            Struktur tingkatan jabatan resmi pengurus Ormas yang terdaftar di Kesbangpol.
+            Struktur tingkatan jabatan resmi pengurus Ormas yang tersimpan di database Kesbangpol.
           </p>
         </div>
 
         <button
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            setErrorMsg('');
+            setShowModal(true);
+          }}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] transition-colors shrink-0 cursor-pointer"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -99,9 +173,7 @@ export default function DatabaseJabatanPage() {
                 >
                   <div className="flex items-center gap-1">
                     <span>Kode</span>
-                    <span>
-                      {sortField === 'kode' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}
-                    </span>
+                    <span>{sortField === 'kode' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}</span>
                   </div>
                 </th>
                 <th
@@ -110,9 +182,7 @@ export default function DatabaseJabatanPage() {
                 >
                   <div className="flex items-center gap-1">
                     <span>Nama Jabatan</span>
-                    <span>
-                      {sortField === 'namaJabatan' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}
-                    </span>
+                    <span>{sortField === 'namaJabatan' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}</span>
                   </div>
                 </th>
                 <th
@@ -121,9 +191,7 @@ export default function DatabaseJabatanPage() {
                 >
                   <div className="flex items-center gap-1">
                     <span>Tingkat Struktur</span>
-                    <span>
-                      {sortField === 'tingkat' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}
-                    </span>
+                    <span>{sortField === 'tingkat' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}</span>
                   </div>
                 </th>
                 <th
@@ -132,32 +200,50 @@ export default function DatabaseJabatanPage() {
                 >
                   <div className="flex items-center gap-1">
                     <span>Deskripsi Tugas</span>
-                    <span>
-                      {sortField === 'deskripsi' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}
-                    </span>
+                    <span>{sortField === 'deskripsi' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}</span>
                   </div>
                 </th>
                 <th className="py-3 px-4 font-medium">Status</th>
+                <th className="py-3 px-4 text-right font-medium">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
-              {sorted.map((j) => (
-                <tr key={j.id} className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] transition-colors">
-                  <td className="py-3.5 px-4 sm:px-6 font-mono text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-                    {j.kode}
-                  </td>
-                  <td className="py-3.5 px-4 font-medium text-[#1D1D1F] dark:text-white">{j.namaJabatan}</td>
-                  <td className="py-3.5 px-4">
-                    <span className="px-2.5 py-0.5 text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] rounded-full">
-                      {j.tingkat}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-[12px] text-[#6E6E73] dark:text-[#98989D] max-w-xs">{j.deskripsi}</td>
-                  <td className="py-3.5 px-4">
-                    <TableBadge status={j.status} />
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-[#86868B]">
+                    Memuat data jabatan dari database...
                   </td>
                 </tr>
-              ))}
+              ) : (
+                sorted.map((j) => (
+                  <tr key={j.id} className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] transition-colors">
+                    <td className="py-3.5 px-4 sm:px-6 font-mono text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+                      {j.kode}
+                    </td>
+                    <td className="py-3.5 px-4 font-medium text-[#1D1D1F] dark:text-white">{j.namaJabatan}</td>
+                    <td className="py-3.5 px-4">
+                      <span className="px-2.5 py-0.5 text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] rounded-full">
+                        {j.tingkat}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-[12px] text-[#6E6E73] dark:text-[#98989D] max-w-xs">
+                      {j.deskripsi}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <TableBadge status={j.status} />
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteJabatan(j)}
+                        className="text-[12px] text-[#FF3B30] hover:underline cursor-pointer"
+                      >
+                        Hapus
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -188,6 +274,11 @@ export default function DatabaseJabatanPage() {
         }
       >
         <div className="space-y-3.5">
+          {errorMsg && (
+            <div className="p-2.5 rounded-xl bg-[#FF3B30]/10 text-[12px] font-medium text-[#D70015]">
+              {errorMsg}
+            </div>
+          )}
           <div>
             <label className={APPLE_MODAL_LABEL}>
               Kode Jabatan <span className="text-[#FF3B30]">*</span>
@@ -242,6 +333,13 @@ export default function DatabaseJabatanPage() {
           </div>
         </div>
       </AppleModal>
+
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[120] px-4 py-2.5 rounded-full bg-[#1D1D1F] text-white text-xs font-medium shadow-lg flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#34C759]" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
     </div>
   );
 }

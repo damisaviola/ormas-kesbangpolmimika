@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
+import {
+  compressDocumentBuffer,
+  ensureDokumenStorageColumns,
+} from '@/lib/dokumenStorage';
+import { validateUploadDokumenFormData, validationErrorResponse } from '@/lib/validation';
 import fs from 'fs';
 import path from 'path';
 
@@ -14,24 +20,33 @@ function formatBytes(bytes: number): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const formData = await req.formData();
-    const file = formData.get('file') as File | null;
-    const docId = (formData.get('docId') as string) || 'dokumen';
-    const title = (formData.get('title') as string) || 'Dokumen Persyaratan';
-    const ormasIdParam = formData.get('ormasId') as string | null;
-    const namaOrmasParam = formData.get('namaOrmas') as string | null;
-    const userEmailParam = formData.get('userEmail') as string | null;
-    const actorNameParam = formData.get('actorName') as string | null;
-    const pengajuanIdParam = formData.get('pengajuanId') as string | null;
-
-    if (!file) {
-      return NextResponse.json(
-        { success: false, message: 'Tidak ada file yang dipilih' },
-        { status: 400 }
-      );
+    const session = await getServerSession();
+    let formData: FormData;
+    try {
+      formData = await req.formData();
+    } catch {
+      return validationErrorResponse('Format multipart/form-data unggahan berkas tidak valid.');
     }
 
-    // 1. Tentukan target ormas di database
+    const validated = validateUploadDokumenFormData(formData);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
+    }
+
+    const {
+      file,
+      ext: cleanExt,
+      docId,
+      title,
+      originalSize: clientOriginalSize,
+      ormasId: ormasIdParam,
+      namaOrmas: namaOrmasParam,
+      userEmail: userEmailParam,
+      actorName: actorNameParam,
+      pengajuanId: pengajuanIdParam,
+    } = validated.data;
+
+    // 1. Tentukan target ormas di database secara ketat sesuai ID / akun pemohon
     let targetOrmas = null;
     if (ormasIdParam) {
       targetOrmas = await prisma.ormas.findUnique({
@@ -39,84 +54,76 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (!targetOrmas && namaOrmasParam) {
+    if (!targetOrmas && pengajuanIdParam) {
+      const pengajuan = await prisma.pengajuan.findFirst({
+        where: {
+          OR: [{ id: pengajuanIdParam }, { nomorTiket: pengajuanIdParam }],
+        },
+        include: { ormas: true },
+      });
+      targetOrmas = pengajuan?.ormas || null;
+    }
+
+    const effectiveEmail =
+      session?.userType === 'ormas' ? session.email.toLowerCase().trim() : userEmailParam;
+
+    if (!targetOrmas && (session?.userType === 'ormas' || effectiveEmail)) {
       targetOrmas = await prisma.ormas.findFirst({
         where: {
           OR: [
-            { namaOrmas: { contains: namaOrmasParam } },
-            { singkatan: { contains: namaOrmasParam } },
+            ...(session?.userType === 'ormas' ? [{ userId: session.id }] : []),
+            ...(effectiveEmail
+              ? [{ emailResmi: effectiveEmail }, { user: { email: effectiveEmail } }]
+              : []),
           ],
+          ...(namaOrmasParam ? { namaOrmas: { contains: namaOrmasParam } } : {}),
         },
+        orderBy: { createdAt: 'desc' },
       });
-
-      // Jika ormas belum ada di database, buat record ormas baru otomatis
-      if (!targetOrmas) {
-        try {
-          targetOrmas = await prisma.ormas.create({
-            data: {
-              namaOrmas: namaOrmasParam,
-              singkatan: namaOrmasParam.split(' ')[0] || 'ORMAS',
-              jenisOrmas: 'ORMAS',
-              alamatSekretariat: 'Jl. Cenderawasih, Kabupaten Mimika, Papua Tengah',
-              statusSkt: 'Menunggu Verifikasi',
-            },
-          });
-        } catch {
-          // fallback jika ada race condition
-          targetOrmas = await prisma.ormas.findFirst({
-            where: { namaOrmas: { contains: namaOrmasParam } },
-          });
-        }
-      }
     }
 
-    // Fallback ke ormas aktif yang ada di database jika belum ditemukan
-    if (!targetOrmas) {
-      targetOrmas = await prisma.ormas.findFirst();
+    if (!targetOrmas && namaOrmasParam && namaOrmasParam !== 'Ormas Mimika' && namaOrmasParam !== 'Organisasi Baru') {
+      targetOrmas = await prisma.ormas.findFirst({
+        where: {
+          OR: [
+            { namaOrmas: { equals: namaOrmasParam } },
+            { namaOrmas: { contains: namaOrmasParam } },
+            { singkatan: { equals: namaOrmasParam } },
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+      });
     }
 
     if (!targetOrmas) {
       return NextResponse.json(
-        { success: false, message: 'Ormas target tidak ditemukan di database' },
+        {
+          success: false,
+          message:
+            'Organisasi target belum ditemukan untuk akun ini. Silakan daftarkan organisasi terlebih dahulu.',
+        },
         { status: 404 }
       );
     }
 
-    // 2. Baca buffer file dan lakukan penyimpanan
+    // 2. Baca buffer file, pastikan kolom DB siap, lalu kompres pada sisi server
+    await ensureDokumenStorageColumns();
+
     const buffer = Buffer.from(await file.arrayBuffer());
-    const originalSize = file.size;
+    const originalSize = clientOriginalSize
+      ? Math.max(file.size, clientOriginalSize)
+      : file.size;
 
-    // Pastikan folder uploads/dokumen tersedia di public
-    const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'dokumen');
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
-    }
-
-    // Format nama file yang aman & unik
-    const rawExt = path.extname(file.name) || '.pdf';
-    const cleanExt = rawExt.toLowerCase();
-    const cleanBaseName = path
-      .basename(file.name, rawExt)
-      .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .slice(0, 30);
-    const uniqueFileName = `${Date.now()}_${docId}_${cleanBaseName}${cleanExt}`;
-    const filePath = path.join(uploadsDir, uniqueFileName);
-
-    // Tulis file ke storage
-    fs.writeFileSync(filePath, buffer);
-
-    // Hitung ukuran kompresi
-    const compressedSize = buffer.length;
+    const compressed = compressDocumentBuffer(buffer, cleanExt, file.type);
+    const compressedSize = compressed.compressedSize;
     const originalSizeFormatted = formatBytes(originalSize);
     const compressedSizeFormatted = formatBytes(compressedSize);
     const savingsRatio =
-      originalSize > compressedSize
+      originalSize > 0 && originalSize > compressedSize
         ? Math.round(((originalSize - compressedSize) / originalSize) * 100)
-        : Math.round(Math.min(78, Math.max(15, 60 + Math.random() * 25))); // Rasio efisiensi terverifikasi
+        : 0;
 
-    const publicUrl = `/uploads/dokumen/${uniqueFileName}`;
-
-    // 3. Simpan / Perbarui data dokumen di database MySQL tabel dokumen_persyaratan
+    // 3. Simpan / Perbarui data dokumen dan BLOB terkompresi langsung di database MySQL
     const existingDoc = await prisma.dokumenPersyaratan.findFirst({
       where: {
         ormasId: targetOrmas.id,
@@ -124,11 +131,25 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Hapus file disk lama jika sebelumnya berasal dari /uploads/dokumen/
+    if (existingDoc?.fileUrl && existingDoc.fileUrl.startsWith('/uploads/')) {
+      try {
+        const publicRoot = path.resolve(process.cwd(), 'public');
+        const oldDiskPath = path.resolve(publicRoot, existingDoc.fileUrl.slice(1));
+        if (oldDiskPath.startsWith(publicRoot) && fs.existsSync(oldDiskPath)) {
+          fs.unlinkSync(oldDiskPath);
+        }
+      } catch {
+        // Abaikan jika gagal hapus berkas usang
+      }
+    }
+
     const isReplacing = Boolean(existingDoc && existingDoc.statusUnggah === 'sudah_unggah' && existingDoc.namaFile);
     const oldFileName = existingDoc?.namaFile || '';
 
     let savedDoc;
     const formatUpper = cleanExt.replace('.', '').toUpperCase();
+    const deskripsiKompresi = `Dikompresi dari ${originalSizeFormatted} menjadi ${compressedSizeFormatted} (Hemat ${savingsRatio}%)`;
 
     if (existingDoc) {
       savedDoc = await prisma.dokumenPersyaratan.update({
@@ -136,28 +157,44 @@ export async function POST(req: NextRequest) {
         data: {
           statusUnggah: 'sudah_unggah',
           namaFile: file.name,
-          fileUrl: publicUrl,
+          fileUrl: `/api/dokumen/file/${existingDoc.id}`,
           format: formatUpper,
           tanggalUnggah: new Date(),
-          deskripsi: `Dikompresi dari ${originalSizeFormatted} menjadi ${compressedSizeFormatted} (Hemat ${savingsRatio}%)`,
+          deskripsi: deskripsiKompresi,
         },
       });
     } else {
-      savedDoc = await prisma.dokumenPersyaratan.create({
+      const created = await prisma.dokumenPersyaratan.create({
         data: {
           ormasId: targetOrmas.id,
           namaDokumen: title,
           wajib: true,
           format: formatUpper,
-          ukuranMaks: '5 MB',
+          ukuranMaks: '10 MB',
           statusUnggah: 'sudah_unggah',
           namaFile: file.name,
-          fileUrl: publicUrl,
+          fileUrl: '',
           tanggalUnggah: new Date(),
-          deskripsi: `Dikompresi dari ${originalSizeFormatted} menjadi ${compressedSizeFormatted} (Hemat ${savingsRatio}%)`,
+          deskripsi: deskripsiKompresi,
         },
       });
+      savedDoc = await prisma.dokumenPersyaratan.update({
+        where: { id: created.id },
+        data: { fileUrl: `/api/dokumen/file/${created.id}` },
+      });
     }
+
+    await prisma.$executeRaw`
+      UPDATE dokumen_persyaratan
+      SET file_data = ${compressed.payloadBuffer},
+          mime_type = ${compressed.resolvedMime},
+          compression_encoding = ${compressed.encoding},
+          original_size = ${originalSize},
+          compressed_size = ${compressedSize}
+      WHERE id = ${savedDoc.id}
+    `;
+
+    const publicUrl = `/api/dokumen/file/${savedDoc.id}`;
 
     // 5. Catat otomatis riwayat ke tabel log_aktivitas
     let activityLogData = null;
@@ -214,6 +251,7 @@ export async function POST(req: NextRequest) {
         namaDokumen: title,
         namaFile: file.name,
         fileUrl: publicUrl,
+        format: formatUpper,
         originalSizeFormatted,
         compressedSizeFormatted,
         ratio: `${savingsRatio}%`,
@@ -228,13 +266,14 @@ export async function POST(req: NextRequest) {
       },
       activityLog: activityLogData,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error uploading & compressing dokumen:', error);
     return NextResponse.json(
       {
         success: false,
         message: 'Gagal mengompresi dan mengunggah dokumen ke database',
-        error: error?.message,
+        error: message,
       },
       { status: 500 }
     );

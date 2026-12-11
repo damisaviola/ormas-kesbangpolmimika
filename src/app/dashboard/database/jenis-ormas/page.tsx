@@ -9,13 +9,11 @@ import {
   APPLE_MODAL_BTN_PRIMARY,
   APPLE_MODAL_BTN_SECONDARY,
 } from '@/components/dashboard/AppleModal';
-import { INITIAL_JENIS_ORMAS } from '@/data/dashboard-data';
 import { JenisOrmasItem } from '@/types/dashboard';
 
-const STORAGE_KEY = 'siormas_jenis_organisasi_v2';
-
 export default function DatabaseJenisOrmasPage() {
-  const [categories, setCategories] = useState<JenisOrmasItem[]>(INITIAL_JENIS_ORMAS);
+  const [categories, setCategories] = useState<JenisOrmasItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -28,7 +26,6 @@ export default function DatabaseJenisOrmasPage() {
 
   // Form state for add
   const [newNama, setNewNama] = useState('');
-  const [newJumlah, setNewJumlah] = useState<number>(0);
   const [newDeskripsi, setNewDeskripsi] = useState('');
 
   // Toast feedback
@@ -39,29 +36,39 @@ export default function DatabaseJenisOrmasPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Load from localStorage or fallback
-  useEffect(() => {
+  const loadFromDb = async () => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setCategories(parsed);
-        }
-      } else {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_JENIS_ORMAS));
+      const res = await fetch('/api/master/jenis-ormas', { cache: 'no-store' });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setCategories(json.data as JenisOrmasItem[]);
       }
     } catch {
-      // fallback
-    }
-  }, []);
-
-  const saveToStorage = (data: JenisOrmasItem[]) => {
-    setCategories(data);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      showToast('Gagal memuat jenis organisasi dari database.');
+    } finally {
+      setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/master/jenis-ormas', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (active && json.success && Array.isArray(json.data)) {
+          setCategories(json.data as JenisOrmasItem[]);
+        }
+      })
+      .catch(() => {
+        if (active) showToast('Gagal memuat jenis organisasi dari database.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Filter
   const filtered = categories.filter((c) =>
@@ -75,58 +82,99 @@ export default function DatabaseJenisOrmasPage() {
   const startIndex = (validCurrentPage - 1) * pageSize;
   const paginatedData = filtered.slice(startIndex, startIndex + pageSize);
 
-  // Actions
-  const handleAddCategory = (e: React.FormEvent) => {
+  // Actions (Persisted directly in MySQL)
+  const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNama.trim()) return;
 
-    const item: JenisOrmasItem = {
-      id: `JNS-${String(Date.now()).slice(-4)}`,
-      kode: newNama.trim().slice(0, 5).toUpperCase(),
-      namaJenis: newNama.trim().toUpperCase(),
-      deskripsi: newDeskripsi.trim() || 'Kategori Organisasi di Kabupaten Mimika.',
-      jumlahOrmas: Number(newJumlah) || 0,
-      status: 'aktif',
-    };
-
-    const updated = [...categories, item];
-    saveToStorage(updated);
-    setNewNama('');
-    setNewJumlah(0);
-    setNewDeskripsi('');
-    setShowAddModal(false);
-    showToast(`Jenis organisasi "${item.namaJenis}" berhasil ditambahkan.`);
+    try {
+      const res = await fetch('/api/master/jenis-ormas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          namaJenis: newNama.trim(),
+          deskripsi: newDeskripsi.trim() || 'Kategori Organisasi di Kabupaten Mimika.',
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        showToast(json.message || 'Gagal menambah jenis organisasi.');
+        return;
+      }
+      await loadFromDb();
+      setNewNama('');
+      setNewDeskripsi('');
+      setShowAddModal(false);
+      showToast(`Jenis organisasi "${json.data.namaJenis}" disimpan ke database.`);
+    } catch {
+      showToast('Gagal menyimpan ke server database.');
+    }
   };
 
-  const handleEditCategory = (e: React.FormEvent) => {
+  const handleEditCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedForEdit) return;
 
-    const updated = categories.map((c) =>
-      c.id === selectedForEdit.id ? selectedForEdit : c
-    );
-    saveToStorage(updated);
-    showToast(`Data jenis organisasi "${selectedForEdit.namaJenis}" berhasil diperbarui.`);
-    setSelectedForEdit(null);
+    try {
+      const res = await fetch('/api/master/jenis-ormas', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(selectedForEdit),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        showToast(json.message || 'Gagal memperbarui jenis organisasi.');
+        return;
+      }
+      await loadFromDb();
+      showToast(`Data jenis organisasi "${selectedForEdit.namaJenis}" diperbarui di database.`);
+      setSelectedForEdit(null);
+    } catch {
+      showToast('Gagal memperbarui data di server.');
+    }
   };
 
-  const handleDeleteCategory = () => {
+  const handleDeleteCategory = async () => {
     if (!selectedForDelete) return;
 
-    const updated = categories.filter((c) => c.id !== selectedForDelete.id);
-    saveToStorage(updated);
-    showToast(`Jenis organisasi "${selectedForDelete.namaJenis}" berhasil dihapus.`);
-    setSelectedForDelete(null);
+    try {
+      const res = await fetch(`/api/master/jenis-ormas?id=${encodeURIComponent(selectedForDelete.id)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (!json.success) {
+        showToast(json.message || 'Gagal menghapus jenis organisasi.');
+        return;
+      }
+      await loadFromDb();
+      showToast(`Jenis organisasi "${selectedForDelete.namaJenis}" dihapus dari database.`);
+      setSelectedForDelete(null);
+    } catch {
+      showToast('Gagal menghapus data di server.');
+    }
   };
 
   const handleResetDefault = () => {
     setShowResetModal(true);
   };
 
-  const confirmResetDefault = () => {
-    saveToStorage(INITIAL_JENIS_ORMAS);
-    setShowResetModal(false);
-    showToast('Data jenis organisasi telah dipulihkan ke default.');
+  const confirmResetDefault = async () => {
+    try {
+      const res = await fetch('/api/master/jenis-ormas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resetDefault: true }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        await loadFromDb();
+        showToast('Data jenis organisasi telah dipulihkan ke default di database.');
+      }
+    } catch {
+      showToast('Gagal memulihkan data default.');
+    } finally {
+      setShowResetModal(false);
+    }
   };
 
   return (
@@ -244,7 +292,13 @@ export default function DatabaseJenisOrmasPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
-              {paginatedData.length > 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td colSpan={4} className="py-12 text-center text-[#86868B] font-medium">
+                    Memuat data dari database...
+                  </td>
+                </tr>
+              ) : paginatedData.length > 0 ? (
                 paginatedData.map((item, idx) => (
                   <tr
                     key={item.id}
@@ -393,17 +447,6 @@ export default function DatabaseJenisOrmasPage() {
           </div>
 
           <div>
-            <label className={APPLE_MODAL_LABEL}>Jumlah Organisasi Terdaftar</label>
-            <input
-              type="number"
-              min="0"
-              value={newJumlah}
-              onChange={(e) => setNewJumlah(Number(e.target.value))}
-              className={`${APPLE_MODAL_INPUT} font-medium`}
-            />
-          </div>
-
-          <div>
             <label className={APPLE_MODAL_LABEL}>Deskripsi / Keterangan</label>
             <textarea
               rows={3}
@@ -452,22 +495,6 @@ export default function DatabaseJenisOrmasPage() {
                   setSelectedForEdit({ ...selectedForEdit, namaJenis: e.target.value })
                 }
                 className={`${APPLE_MODAL_INPUT} uppercase font-medium`}
-              />
-            </div>
-
-            <div>
-              <label className={APPLE_MODAL_LABEL}>Jumlah Organisasi</label>
-              <input
-                type="number"
-                min="0"
-                value={selectedForEdit.jumlahOrmas}
-                onChange={(e) =>
-                  setSelectedForEdit({
-                    ...selectedForEdit,
-                    jumlahOrmas: Number(e.target.value),
-                  })
-                }
-                className={`${APPLE_MODAL_INPUT} font-medium`}
               />
             </div>
 

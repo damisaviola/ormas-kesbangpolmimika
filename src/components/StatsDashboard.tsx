@@ -1,29 +1,27 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import RevealOnScroll from "@/components/animations/RevealOnScroll";
+import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
+
+interface StatsSummary {
+  total: number;
+  resmi: number;
+  proses: number;
+}
+
+interface OrmasStatRow {
+  status?: string;
+  statusSk?: string;
+}
 
 interface StatsDashboardProps {
-  initialStats?: {
-    total: number;
-    resmi: number;
-    proses: number;
-  };
+  initialStats?: StatsSummary;
 }
 
 export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
-  const [stats, setStats] = useState(
-    initialStats || {
-      total: 0,
-      proses: 0,
-      resmi: 0,
-    }
-  );
-
-  useEffect(() => {
-    if (initialStats) {
-      setStats(initialStats);
-    }
-  }, [initialStats]);
+  const [fetchedStats, setFetchedStats] = useState<StatsSummary | null>(null);
+  const stats = fetchedStats ?? initialStats ?? { total: 0, proses: 0, resmi: 0 };
 
   useEffect(() => {
     let isMounted = true;
@@ -32,12 +30,13 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
         const res = await fetch("/api/ormas", { cache: "no-store" });
         const json = await res.json();
         if (isMounted && json.success && Array.isArray(json.data)) {
-          const total = json.data.length;
-          const resmi = json.data.filter(
-            (item: any) => item.status === "Resmi" || item.statusSk === "Aktif"
+          const rows = json.data as OrmasStatRow[];
+          const total = rows.length;
+          const resmi = rows.filter(
+            (item) => item.status === "Resmi" || item.statusSk === "Aktif"
           ).length;
           const proses = total - resmi;
-          setStats({ total, resmi, proses });
+          setFetchedStats({ total, resmi, proses });
         }
       } catch (err) {
         console.error("Gagal sinkron statistik dari database:", err);
@@ -56,25 +55,28 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
 
   return (
     <section id="statistik" className="py-16 sm:py-20 bg-white border-b border-black/[0.06]">
-      <div className="max-w-[1060px] mx-auto px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
-          <div>
-            <p className="text-[12px] font-medium text-[#0071E3] tracking-[0.01em] mb-1.5">
-              Data Terintegrasi
+      <div className={PUBLIC_CONTAINER_CLASS}>
+        <RevealOnScroll animation="fade-up" duration={450}>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
+            <div>
+              <p className="text-[12px] font-medium text-[#0071E3] tracking-[0.01em] mb-1.5">
+                Data Terintegrasi
+              </p>
+              <h2 className="text-[28px] sm:text-[34px] font-semibold text-[#1D1D1F] tracking-[-0.032em] leading-[1.12] font-heading">
+                Ringkasan Organisasi.
+              </h2>
+            </div>
+            <p className="text-[14px] sm:text-[15px] text-[#6E6E73] tracking-[-0.01em]">
+              Rekapitulasi langsung basis data Bakesbangpol Mimika.
             </p>
-            <h2 className="text-[28px] sm:text-[34px] font-semibold text-[#1D1D1F] tracking-[-0.032em] leading-[1.12] font-heading">
-              Ringkasan Organisasi.
-            </h2>
           </div>
-          <p className="text-[14px] sm:text-[15px] text-[#6E6E73] tracking-[-0.01em]">
-            Rekapitulasi langsung basis data Bakesbangpol Mimika.
-          </p>
-        </div>
+        </RevealOnScroll>
 
         {/* 3 Lightweight Apple Bento Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
           {/* Card 1: Total */}
-          <div className="bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
+          <RevealOnScroll animation="fade-up" delay={40} duration={500} className="h-full">
+            <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Total Organisasi</span>
               <span className="w-7 h-7 rounded-full bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center shrink-0">
@@ -100,10 +102,12 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               </div>
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Semua kategori organisasi</p>
             </div>
-          </div>
+            </div>
+          </RevealOnScroll>
 
           {/* Card 2: Dalam Proses */}
-          <div className="bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
+          <RevealOnScroll animation="fade-up" delay={100} duration={500} className="h-full">
+            <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Dalam Verifikasi</span>
               <span className="w-7 h-7 rounded-full bg-[#FF9F0A]/15 text-[#9A5B00] flex items-center justify-center shrink-0">
@@ -129,10 +133,12 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               </div>
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Validasi berkas &amp; lapangan</p>
             </div>
-          </div>
+            </div>
+          </RevealOnScroll>
 
           {/* Card 3: Resmi Aktif */}
-          <div className="bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
+          <RevealOnScroll animation="fade-up" delay={160} duration={500} className="h-full">
+            <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Resmi Terdaftar</span>
               <span className="w-7 h-7 rounded-full bg-[#34C759]/15 text-[#1B7A34] flex items-center justify-center shrink-0">
@@ -158,7 +164,8 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               </div>
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Memiliki SKT aktif &amp; sah</p>
             </div>
-          </div>
+            </div>
+          </RevealOnScroll>
         </div>
       </div>
     </section>

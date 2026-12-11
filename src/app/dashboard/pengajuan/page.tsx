@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import TableBadge from '@/components/dashboard/TableBadge';
+import { getDokumenStatusMeta, isImageDocument } from '@/lib/menosidak';
 import {
   AppleModal,
   APPLE_MODAL_BTN_PRIMARY,
@@ -12,15 +13,20 @@ import {
 import PengajuanLoading from '@/app/dashboard/pengajuan/loading';
 import { OrmasSubmission } from '@/types/dashboard';
 import {
-  getSubmissions,
   syncSubmissionsFromApi,
   subscribeToSubmissions,
 } from '@/services/submissionStorage';
 import { exportToCsv, printReportPdf, printBuktiTandaTerimaPdf } from '@/utils/exportUtils';
 
+function getProgressColor(persen: number): string {
+  if (persen >= 80) return 'bg-[#34C759] dark:bg-[#30D158]';
+  if (persen >= 40) return 'bg-[#FF9F0A]';
+  return 'bg-[#0071E3] dark:bg-[#0A84FF]';
+}
+
 export default function PengajuanPage() {
-  const [submissions, setSubmissions] = useState<OrmasSubmission[]>(() => getSubmissions());
-  const [isLoading, setIsLoading] = useState<boolean>(() => getSubmissions().length === 0);
+  const [submissions, setSubmissions] = useState<OrmasSubmission[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Filter & Search states
@@ -90,18 +96,12 @@ export default function PengajuanPage() {
     });
   };
 
-  // Muat data awal dan sinkronkan dengan database
+  // Muat data terbaru langsung dari database MySQL
   const loadData = async (showLoadingState = true) => {
     if (showLoadingState) setIsRefreshing(true);
     try {
-      const cached = getSubmissions();
-      if (cached && cached.length > 0) {
-        setSubmissions(cached);
-      }
       const fresh = await syncSubmissionsFromApi();
-      if (fresh && fresh.length > 0) {
-        setSubmissions(fresh);
-      }
+      setSubmissions(fresh);
     } catch (err) {
       console.warn('Gagal memuat pengajuan:', err);
     } finally {
@@ -114,18 +114,21 @@ export default function PengajuanPage() {
     let isMounted = true;
 
     // Baca parameter pencarian dari URL jika ada
+    let searchTimer: number | undefined;
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const q = params.get('search') || params.get('q');
       if (q) {
-        setSearchTermRaw(q);
+        searchTimer = window.setTimeout(() => {
+          if (isMounted) setSearchTermRaw(q);
+        }, 0);
       }
     }
 
     // Selaraskan data fresh dari API database
     syncSubmissionsFromApi()
       .then((fresh) => {
-        if (isMounted && fresh && fresh.length > 0) {
+        if (isMounted) {
           setSubmissions(fresh);
         }
       })
@@ -142,6 +145,7 @@ export default function PengajuanPage() {
 
     return () => {
       isMounted = false;
+      if (searchTimer !== undefined) window.clearTimeout(searchTimer);
       unsubscribe();
     };
   }, []);
@@ -321,9 +325,9 @@ export default function PengajuanPage() {
     <div className="space-y-6 font-sans pb-12">
       {/* Toast Notifikasi Mengambang */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[100] px-4 py-2.5 rounded-lg bg-slate-900 text-white shadow-lg flex items-center gap-2.5 border border-slate-700">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-          <p className="text-xs font-medium">{toastMessage}</p>
+        <div className="fixed bottom-6 right-6 z-[100] px-4 py-2.5 rounded-full bg-[#1D1D1F]/90 dark:bg-[#2C2C2E]/95 backdrop-blur-md text-white shadow-[0_8px_24px_rgba(0,0,0,0.18)] flex items-center gap-2.5 border border-white/10">
+          <span className="w-2 h-2 rounded-full bg-[#34C759] shrink-0" />
+          <p className="text-[12px] font-medium">{toastMessage}</p>
         </div>
       )}
 
@@ -436,7 +440,7 @@ export default function PengajuanPage() {
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-base"
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white text-base cursor-pointer"
                 title="Hapus pencarian"
               >
                 &times;
@@ -597,69 +601,49 @@ export default function PengajuanPage() {
                         title="Salin nomor tiket ini"
                       >
                         {isCopy ? (
-                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Disalin!</span>
+                          <span className="text-[10px] font-semibold text-[#1D8A38] dark:text-[#30D158]">Disalin!</span>
                         ) : (
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                           </svg>
                         )}
                       </button>
                     </div>
 
                     {/* Informasi Rincian Pemohon */}
-                    <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 pt-1">
-                      {/* Pendaftar / Ketua Umum */}
-                      <div className="flex items-start gap-2">
-                        <svg className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
-                        <div className="min-w-0 flex-1">
-                          <span className="text-[10px] text-slate-400 block font-medium">Ketua / Pendaftar:</span>
-                          <span className="font-bold text-slate-900 dark:text-white truncate block">
-                            {item.ketuaUmum || item.pendaftar || '-'}
-                          </span>
-                        </div>
+                    <div className="space-y-2.5 pt-1 text-[12px]">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-[11px] text-[#86868B] shrink-0">Ketua / Pemohon</span>
+                        <span className="font-medium text-[#1D1D1F] dark:text-white truncate text-right">
+                          {item.ketuaUmum || item.pendaftar || '-'}
+                        </span>
                       </div>
 
-                      {/* Alamat & Distrik */}
-                      <div className="flex items-start gap-2">
-                        <svg className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <div className="min-w-0 flex-1">
-                          <span className="text-[10px] text-slate-400 block font-medium">Lokasi Sekretariat:</span>
-                          <span className="text-slate-700 dark:text-slate-300 line-clamp-1">
-                            {item.distrik ? `Distrik ${item.distrik}` : item.alamat || 'Kabupaten Mimika'}
-                          </span>
-                        </div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-[11px] text-[#86868B] shrink-0">Lokasi</span>
+                        <span className="text-[#6E6E73] dark:text-[#98989D] truncate text-right">
+                          {item.distrik ? `Distrik ${item.distrik}` : item.alamat || 'Kabupaten Mimika'}
+                        </span>
                       </div>
 
-                      {/* Tanggal Masuk */}
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                        <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                        <span>Masuk: <strong>{item.tanggalPengajuan || '-'}</strong></span>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-[11px] text-[#86868B] shrink-0">Tanggal Masuk</span>
+                        <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums text-right">
+                          {item.tanggalPengajuan || '-'}
+                        </span>
                       </div>
 
                       {/* Progres Kelengkapan */}
-                      <div className="pt-1.5 space-y-1">
+                      <div className="pt-1.5 space-y-1.5">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-medium text-slate-500 dark:text-slate-400">Progres Berkas</span>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                          <span className="text-[#86868B]">Progres Berkas</span>
+                          <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
                             {item.kelengkapanPersen ?? 0}% ({item.totalDokumen ?? 0}/8 Dok &bull; {item.totalAnggota ?? 0} Angg)
                           </span>
                         </div>
-                        <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-[#F5F5F7] dark:bg-white/[0.08] rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              (item.kelengkapanPersen ?? 0) >= 80
-                                ? 'bg-emerald-500'
-                                : (item.kelengkapanPersen ?? 0) >= 40
-                                ? 'bg-amber-500'
-                                : 'bg-blue-600'
-                            }`}
+                            className={`h-full rounded-full transition-all duration-300 ${getProgressColor(item.kelengkapanPersen ?? 0)}`}
                             style={{ width: `${item.kelengkapanPersen ?? 0}%` }}
                           />
                         </div>
@@ -708,7 +692,7 @@ export default function PengajuanPage() {
           <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[13px] border-collapse">
-                <thead className="text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
+                <thead className="bg-[#FBFBFD] dark:bg-white/[0.02] text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-[0.04em] text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
                   <tr>
                     <th className="py-3 px-4 w-12 text-center font-medium">No</th>
                     <th className="py-3 px-4 font-medium">Nama Organisasi &amp; Bidang</th>
@@ -727,78 +711,72 @@ export default function PengajuanPage() {
                     return (
                       <tr
                         key={item.id}
-                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                        className="hover:bg-black/[0.015] dark:hover:bg-white/[0.025] transition-colors"
                       >
-                        <td className="py-3.5 px-4 text-center text-slate-400">
+                        <td className="py-3.5 px-4 text-center text-[#86868B] text-[12px] tabular-nums">
                           {(currentPage - 1) * itemsPerPage + idx + 1}
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-medium text-slate-900 dark:text-white text-xs sm:text-sm">
+                            <span className="font-medium text-[#1D1D1F] dark:text-white text-[13px]">
                               {item.namaOrmas}
                             </span>
                             {item.singkatan && (
-                              <span className="text-xs text-slate-400 dark:text-slate-500">
-                                ({item.singkatan})
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
+                                {item.singkatan}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          <p className="text-[11px] text-[#86868B] mt-0.5">
                             {item.jenisOrmas}
                           </p>
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
+                            <span className="font-mono text-[12px] text-[#1D1D1F] dark:text-[#F5F5F7]">
                               {ticket}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleCopyTicket(ticket)}
-                              className="text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 p-0.5 rounded transition-colors"
+                              className="w-6 h-6 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#0071E3] hover:bg-[#0071E3]/10 dark:hover:text-[#0A84FF] dark:hover:bg-[#0A84FF]/15 transition-colors cursor-pointer"
                               title="Salin nomor tiket"
                             >
                               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                               </svg>
                             </button>
                           </div>
-                          <span className="text-[10px] text-slate-400 block mt-0.5">
+                          <span className="text-[11px] text-[#86868B] block mt-0.5 tabular-nums">
                             Tgl: {item.tanggalPengajuan || '-'}
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-medium text-slate-800 dark:text-slate-200">
+                          <div className="font-medium text-[#1D1D1F] dark:text-white">
                             {item.ketuaUmum || item.pendaftar || '-'}
                           </div>
                           {(item.email || item.pendaftarEmail) && (
-                            <div className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                            <div className="text-[11px] text-[#86868B] truncate max-w-[180px]">
                               {item.email || item.pendaftarEmail}
                             </div>
                           )}
                         </td>
                         <td className="py-3.5 px-4 max-w-xs">
-                          <span className="text-slate-700 dark:text-slate-300 block truncate">
+                          <span className="text-[#1D1D1F] dark:text-[#F5F5F7] block truncate">
                             Distrik {item.distrik || 'Mimika Baru'}
                           </span>
-                          <span className="text-[11px] text-slate-400 truncate block">
+                          <span className="text-[11px] text-[#86868B] truncate block">
                             {item.alamat || 'Kabupaten Mimika'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 min-w-[155px]">
-                          <div className="flex items-center justify-between text-[11px] mb-1">
-                            <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">{item.kelengkapanPersen ?? 0}%</span>
-                            <span className="text-slate-400 dark:text-slate-500 tabular-nums">{item.totalDokumen ?? 0}/8 Dok &bull; {item.totalAnggota ?? 0} Angg</span>
+                        <td className="py-3.5 px-4 min-w-[160px]">
+                          <div className="flex items-center justify-between text-[11px] mb-1.5">
+                            <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">{item.kelengkapanPersen ?? 0}%</span>
+                            <span className="text-[#86868B] tabular-nums">{item.totalDokumen ?? 0}/8 Dok &bull; {item.totalAnggota ?? 0} Angg</span>
                           </div>
-                          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                          <div className="w-full h-1.5 bg-[#F5F5F7] dark:bg-white/[0.08] rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${
-                                (item.kelengkapanPersen ?? 0) >= 80
-                                  ? 'bg-emerald-500'
-                                  : (item.kelengkapanPersen ?? 0) >= 40
-                                  ? 'bg-amber-500'
-                                  : 'bg-blue-600'
-                              }`}
+                              className={`h-full rounded-full transition-all duration-300 ${getProgressColor(item.kelengkapanPersen ?? 0)}`}
                               style={{ width: `${item.kelengkapanPersen ?? 0}%` }}
                             />
                           </div>
@@ -809,7 +787,7 @@ export default function PengajuanPage() {
                         <td className="py-3.5 px-4 text-center">
                           <Link
                             href={`/dashboard/pengajuan/${item.id}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-md transition-colors"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 hover:bg-[#0071E3]/15 rounded-full transition-colors"
                           >
                             <span>Tinjau</span>
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -827,17 +805,17 @@ export default function PengajuanPage() {
         )
       ) : (
         /* Empty State */
-        <div className="p-10 sm:p-12 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-center space-y-3">
-          <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+        <div className="p-12 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] text-center space-y-3">
+          <div className="w-11 h-11 rounded-full bg-[#F5F5F7] dark:bg-white/[0.07] text-[#86868B] flex items-center justify-center mx-auto">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
               Tidak Ada Pengajuan yang Cocok
             </h3>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+            <p className="text-[13px] text-[#86868B] max-w-md mx-auto">
               Tidak ditemukan data pengajuan dengan kata kunci &ldquo;{searchTerm}&rdquo; atau filter yang sedang aktif.
             </p>
           </div>
@@ -1035,15 +1013,89 @@ export default function PengajuanPage() {
                   {previewSubmission.email || previewSubmission.pendaftarEmail || '-'}
                 </dd>
               </div>
-              <div className="py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
-                <dt className="text-[#86868B] shrink-0">Domisili &amp; Sekretariat</dt>
-                <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
-                  {previewSubmission.alamat
-                    ? `${previewSubmission.alamat}, Distrik ${previewSubmission.distrik || 'Mimika Baru'}`
-                    : `Distrik ${previewSubmission.distrik || 'Mimika Baru'}`}
-                </dd>
+                <div className="py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                  <dt className="text-[#86868B] shrink-0">Domisili &amp; Sekretariat</dt>
+                  <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                    {previewSubmission.alamat
+                      ? `${previewSubmission.alamat}, Distrik ${previewSubmission.distrik || 'Mimika Baru'}`
+                      : `Distrik ${previewSubmission.distrik || 'Mimika Baru'}`}
+                  </dd>
+                </div>
+                <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <dt className="text-[#86868B]">Progres Kelengkapan</dt>
+                  <dd className="font-semibold text-[#1D1D1F] dark:text-white tabular-nums sm:text-right">
+                    {previewSubmission.kelengkapanPersen ?? 0}% ({previewSubmission.totalDokumen ?? 0}/8 Dok &bull;{' '}
+                    {previewSubmission.totalAnggota ?? 0} Angg)
+                  </dd>
+                </div>
+              </dl>
+
+              {/* Gambar & Berkas yang Diunggah Pemohon */}
+              <div className="space-y-2.5 pt-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
+                    Gambar &amp; Berkas Dikirim Pemohon ({previewSubmission.dokumenList?.length || 0})
+                  </h4>
+                </div>
+                {previewSubmission.dokumenList && previewSubmission.dokumenList.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1">
+                    {previewSubmission.dokumenList.map((doc) => {
+                      const isImg = Boolean(doc.fileUrl && isImageDocument(doc.format, doc.namaFile));
+                      const stMeta = getDokumenStatusMeta(doc.statusUnggah);
+                      return (
+                        <div
+                          key={doc.id}
+                          className="p-2.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] flex items-center justify-between gap-2.5"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {isImg && doc.fileUrl ? (
+                              <a
+                                href={doc.fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-10 h-10 rounded-lg overflow-hidden bg-white dark:bg-[#1C1C1E] border border-black/[0.06] shrink-0"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={doc.fileUrl}
+                                  alt={doc.namaDokumen}
+                                  className="w-full h-full object-cover"
+                                />
+                              </a>
+                            ) : (
+                              <span className="w-8 h-8 rounded-lg bg-[#0071E3]/10 text-[#0071E3] text-[10px] font-semibold flex items-center justify-center shrink-0">
+                                {doc.format || 'PDF'}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="text-[12px] font-medium text-[#1D1D1F] dark:text-white truncate">
+                                {doc.namaDokumen}
+                              </p>
+                              <p className="text-[10.5px] text-[#86868B] truncate">
+                                {stMeta.label} {doc.namaFile ? `· ${doc.namaFile}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                          {doc.fileUrl && (
+                            <a
+                              href={doc.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-[#2C2C2E] text-[#0071E3] dark:text-[#0A84FF] hover:bg-black/[0.04] shrink-0"
+                            >
+                              Lihat
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-[12px] text-[#86868B] bg-[#F5F5F7] dark:bg-white/[0.05] rounded-xl px-3.5 py-2.5">
+                    Pemohon belum mengunggah berkas atau gambar lampiran.
+                  </p>
+                )}
               </div>
-            </dl>
           </>
         )}
       </AppleModal>

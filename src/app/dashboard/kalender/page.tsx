@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   AppleModal,
   APPLE_MODAL_BTN_PRIMARY,
@@ -8,11 +8,12 @@ import {
   APPLE_MODAL_GROUP,
 } from '@/components/dashboard/AppleModal';
 import {
-  ORMAS_CALENDAR_DATA,
   OrmasCalendarItem,
   calculateExpiryStatus,
   ExpiryStatus,
+  mapRegisteredOrmasToCalendarItem,
 } from '@/data/ormas-calendar-data';
+import { RegisteredOrmas } from '@/types/dashboard';
 import { createNotification } from '@/services/notificationService';
 
 const MONTH_NAMES = [
@@ -49,13 +50,32 @@ interface CalendarCell {
 export default function KalenderPage() {
   const todayKey = useSyncExternalStore(emptySubscribe, getTodayKey, () => '2026-11-2');
 
-  const [currentDate, setCurrentDate] = useState<Date>(() => new Date(2026, 11, 1));
+  const [calendarItems, setCalendarItems] = useState<OrmasCalendarItem[]>([]);
+  const [currentDate, setCurrentDate] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'all' | ExpiryStatus>('all');
   const [eventTypeFilter, setEventTypeFilter] = useState<'all' | 'mulai' | 'kadaluarsa'>('all');
   const [selectedOrmas, setSelectedOrmas] = useState<OrmasCalendarItem | null>(null);
   const [notificationSentOrmas, setNotificationSentOrmas] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/ormas', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active || !json.success || !Array.isArray(json.data)) return;
+        const mapped = (json.data as RegisteredOrmas[]).map(mapRegisteredOrmasToCalendarItem);
+        setCalendarItems(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -82,7 +102,7 @@ export default function KalenderPage() {
     const targetMonth = currentDate.getMonth();
     const map: Record<number, { mulai: OrmasCalendarItem[]; kadaluarsa: OrmasCalendarItem[] }> = {};
 
-    for (const item of ORMAS_CALENDAR_DATA) {
+    for (const item of calendarItems) {
       const start = new Date(item.tanggalMulai);
       if (start.getFullYear() === targetYear && start.getMonth() === targetMonth) {
         const day = start.getDate();
@@ -99,7 +119,7 @@ export default function KalenderPage() {
     }
 
     return map;
-  }, [currentDate]);
+  }, [calendarItems, currentDate]);
 
   // Build complete 7-column calendar cells (including subtle prev/next month days)
   const calendarCells = useMemo<CalendarCell[]>(() => {
@@ -153,7 +173,7 @@ export default function KalenderPage() {
     let segeraBerakhir = 0;
     let kadaluarsa = 0;
 
-    for (const item of ORMAS_CALENDAR_DATA) {
+    for (const item of calendarItems) {
       const calc = calculateExpiryStatus(item.tanggalKadaluarsa);
       if (calc.status === 'aktif') aktif++;
       else if (calc.status === 'segera_berakhir') segeraBerakhir++;
@@ -161,12 +181,12 @@ export default function KalenderPage() {
     }
 
     return {
-      total: ORMAS_CALENDAR_DATA.length,
+      total: calendarItems.length,
       aktif,
       segeraBerakhir,
       kadaluarsa,
     };
-  }, []);
+  }, [calendarItems]);
 
   // Filtered list for detection table
   const filteredOrmas = useMemo(() => {
@@ -174,7 +194,7 @@ export default function KalenderPage() {
     const targetMonth = currentDate.getMonth();
     const q = searchQuery.toLowerCase().trim();
 
-    return ORMAS_CALENDAR_DATA.filter((item) => {
+    return calendarItems.filter((item) => {
       const calc = calculateExpiryStatus(item.tanggalKadaluarsa);
 
       const matchSearch =
@@ -213,7 +233,7 @@ export default function KalenderPage() {
 
       return matchSearch && matchStatus && matchEventType && matchDay;
     });
-  }, [searchQuery, statusFilter, eventTypeFilter, selectedDay, currentDate]);
+  }, [calendarItems, searchQuery, statusFilter, eventTypeFilter, selectedDay, currentDate]);
 
   const selectedDayEvents = selectedDay !== null ? eventsInCurrentMonth[selectedDay] : undefined;
   const hasActiveFilters =
@@ -720,12 +740,12 @@ export default function KalenderPage() {
                         </svg>
                       </div>
                       <p className="text-[13px] font-medium text-[#1D1D1F] dark:text-white">
-                        {ORMAS_CALENDAR_DATA.length === 0
+                        {calendarItems.length === 0
                           ? 'Belum ada jadwal masa berlaku SKT'
                           : 'Tidak ada ormas yang sesuai filter'}
                       </p>
                       <p className="text-[12px] text-[#86868B]">
-                        {ORMAS_CALENDAR_DATA.length === 0
+                        {calendarItems.length === 0
                           ? 'Data tanggal terbit dan jatuh tempo SKT organisasi akan muncul di sini.'
                           : 'Coba ubah tanggal terpilih atau bersihkan kata kunci pencarian.'}
                       </p>

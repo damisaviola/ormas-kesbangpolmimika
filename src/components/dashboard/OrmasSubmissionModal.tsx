@@ -1,27 +1,74 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { addSubmissionFromPayload } from '@/services/submissionStorage';
+import React, { useEffect, useState } from 'react';
+import {
+  AppleModal,
+  APPLE_MODAL_BTN_PRIMARY,
+  APPLE_MODAL_BTN_SECONDARY,
+  APPLE_MODAL_ERROR,
+  APPLE_MODAL_INPUT,
+  APPLE_MODAL_LABEL,
+  APPLE_MODAL_SELECT,
+} from '@/components/dashboard/AppleModal';
+import { MIMIKA_DISTRICTS } from '@/lib/menosidak';
 
 export interface OrmasSubmissionPayload {
   id?: string;
+  ormasId?: string;
   nomorTiket?: string;
   namaOrganisasi: string;
   namaSingkat?: string;
   jenisOrganisasi: string;
+  distrik?: string;
   alamatKantor?: string;
   kodePos?: string;
   noTelepon?: string;
-  [key: string]: any;
+  telepon?: string;
+  ketuaUmum?: string;
+  pendaftar?: string;
+  email?: string;
+  emailResmi?: string;
+  userId?: string;
+  kategori?: string;
+  catatan?: string;
+  tanggalPengajuan?: string;
+  jenisPengajuan?: string;
+  status?: string;
+}
+
+export interface OrmasInitialData extends Partial<OrmasSubmissionPayload> {
+  namaOrmas?: string;
+  singkatan?: string;
+  jenisOrmas?: string;
+  alamatSekretariat?: string;
+  alamat?: string;
+  teleponKantor?: string;
 }
 
 interface OrmasSubmissionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (newSubmission: any) => void;
-  initialData?: any;
+  onSuccess: (newSubmission: OrmasSubmissionPayload) => void;
+  initialData?: OrmasInitialData;
 }
+
+interface MasterJenisItem {
+  kode: string;
+  namaJenis: string;
+  status: string;
+}
+
+const FALLBACK_JENIS_ORMAS = [
+  'ORMAS',
+  'FKUB',
+  'Kepemudaan',
+  'Keagamaan',
+  'Kebudayaan & Adat',
+  'Profesi',
+  'Sosial Kemasyarakatan',
+  'Lingkungan Hidup',
+  'LSM',
+] as const;
 
 export default function OrmasSubmissionModal({
   isOpen,
@@ -29,113 +76,156 @@ export default function OrmasSubmissionModal({
   onSuccess,
   initialData,
 }: OrmasSubmissionModalProps) {
-  const [formData, setFormData] = useState({
-    namaOrganisasi: '',
-    namaSingkat: '',
-    jenisOrganisasi: '',
-    alamatKantor: '',
-    kodePos: '',
-    noTelepon: '',
-  });
+  if (!isOpen) return null;
 
+  const modalKey = initialData?.namaOrganisasi || initialData?.namaOrmas || 'new';
+  return (
+    <OrmasSubmissionModalInner
+      key={modalKey}
+      onClose={onClose}
+      onSuccess={onSuccess}
+      initialData={initialData}
+    />
+  );
+}
+
+function OrmasSubmissionModalInner({
+  onClose,
+  onSuccess,
+  initialData,
+}: Omit<OrmasSubmissionModalProps, 'isOpen'>) {
+  const [formData, setFormData] = useState(() => ({
+    namaOrganisasi: initialData?.namaOrganisasi || initialData?.namaOrmas || '',
+    namaSingkat: initialData?.namaSingkat || initialData?.singkatan || '',
+    jenisOrganisasi: initialData?.jenisOrganisasi || initialData?.jenisOrmas || '',
+    ketuaUmum: initialData?.ketuaUmum || '',
+    distrik: initialData?.distrik || 'Mimika Baru',
+    alamatKantor:
+      initialData?.alamatKantor || initialData?.alamatSekretariat || initialData?.alamat || '',
+    kodePos: initialData?.kodePos || '',
+    noTelepon: initialData?.noTelepon || initialData?.teleponKantor || initialData?.telepon || '',
+  }));
+
+  const [jenisOptions, setJenisOptions] = useState<string[]>([...FALLBACK_JENIS_ORMAS]);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (initialData) {
-      setFormData({
-        namaOrganisasi: initialData.namaOrganisasi || initialData.namaOrmas || '',
-        namaSingkat: initialData.namaSingkat || initialData.singkatan || '',
-        jenisOrganisasi: initialData.jenisOrganisasi || initialData.jenisOrmas || '',
-        alamatKantor: initialData.alamatKantor || initialData.alamatSekretariat || initialData.alamat || '',
-        kodePos: initialData.kodePos || '',
-        noTelepon: initialData.noTelepon || initialData.teleponKantor || initialData.telepon || '',
-      });
-    } else {
-      setFormData({
-        namaOrganisasi: '',
-        namaSingkat: '',
-        jenisOrganisasi: '',
-        alamatKantor: '',
-        kodePos: '',
-        noTelepon: '',
-      });
-    }
-    setErrorMessage('');
-  }, [initialData, isOpen]);
-
-  // Keyboard shortcut: Escape to close
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    let active = true;
+    fetch('/api/master/jenis-ormas', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active || !json.success || !Array.isArray(json.data)) return;
+        const activeNames = (json.data as MasterJenisItem[])
+          .filter((item) => item.status !== 'nonaktif' && item.namaJenis)
+          .map((item) => item.namaJenis.trim());
+        if (activeNames.length > 0) {
+          setJenisOptions(Array.from(new Set(activeNames)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, []);
 
-  if (!isOpen) return null;
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
     if (!formData.namaOrganisasi.trim()) {
-      setErrorMessage('Nama Organisasi wajib diisi!');
+      setErrorMessage('Nama Organisasi wajib diisi.');
       return;
     }
 
-    if (!formData.jenisOrganisasi || formData.jenisOrganisasi === '-- Pilih --') {
-      setErrorMessage('Silakan pilih Jenis Organisasi!');
+    if (!formData.jenisOrganisasi) {
+      setErrorMessage('Silakan pilih Jenis Organisasi.');
+      return;
+    }
+
+    let userEmail = '';
+    let userId = '';
+    let userName = '';
+    if (typeof window !== 'undefined') {
+      try {
+        const rawUser = localStorage.getItem('kesbangpol_user');
+        if (rawUser) {
+          const parsed = JSON.parse(rawUser);
+          userEmail = parsed.email || '';
+          userId = parsed.id || '';
+          userName = parsed.nama || '';
+        }
+      } catch {
+        // Abaikan error membaca sesi
+      }
+    }
+
+    if (!userEmail && !userId) {
+      setErrorMessage('Sesi akun tidak ditemukan. Silakan masuk terlebih dahulu.');
       return;
     }
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const res = await fetch('/api/pengajuan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          namaOrganisasi: formData.namaOrganisasi.trim(),
+          namaSingkat: formData.namaSingkat.trim(),
+          jenisOrganisasi: formData.jenisOrganisasi,
+          ketuaUmum: formData.ketuaUmum.trim(),
+          distrik: formData.distrik,
+          alamatKantor: formData.alamatKantor.trim(),
+          kodePos: formData.kodePos.trim() || '99910',
+          noTelepon: formData.noTelepon.trim(),
+          email: userEmail,
+          emailResmi: userEmail,
+          userId,
+          pendaftar: userName || formData.ketuaUmum.trim() || formData.namaOrganisasi.trim(),
+        }),
+      });
 
-      // Ambil informasi akun yang sedang login untuk disinkronkan
-      let userEmail = '';
-      let userId = '';
-      let userName = '';
-      if (typeof window !== 'undefined') {
-        try {
-          const rawUser = localStorage.getItem('kesbangpol_user');
-          if (rawUser) {
-            const parsed = JSON.parse(rawUser);
-            userEmail = parsed.email || '';
-            userId = parsed.id || '';
-            userName = parsed.nama || '';
-          }
-        } catch (e) {
-          console.error('Error reading logged in user:', e);
-        }
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setErrorMessage(json.message || 'Gagal menyimpan pendaftaran Ormas ke database.');
+        return;
       }
 
-      const newEntry = {
-        id: `ORM-${Date.now().toString().slice(-4)}`,
-        nomorTiket: `TIKET/SKT/${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`,
-        namaOrganisasi: formData.namaOrganisasi.trim(),
-        namaSingkat: formData.namaSingkat.trim(),
-        jenisOrganisasi: formData.jenisOrganisasi,
-        alamatKantor: formData.alamatKantor.trim(),
-        kodePos: formData.kodePos.trim() || '99910',
-        noTelepon: formData.noTelepon.trim(),
-        email: userEmail,
-        emailResmi: userEmail,
-        userId: userId,
-        pendaftar: userName || formData.namaOrganisasi.trim(),
-        tanggalPengajuan: new Date().toLocaleDateString('id-ID', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-        }),
-        status: 'Menunggu Verifikasi',
+      const dbPengajuan = json.data?.pengajuan;
+      const dbOrmas = json.data?.ormas;
+      const dbFormatted = json.data?.formatted;
+      const finalTicket = dbFormatted?.nomorTiket || dbPengajuan?.nomorTiket || '-';
+
+      const persistedEntry: OrmasSubmissionPayload = {
+        id: dbPengajuan?.id || dbFormatted?.id,
+        ormasId: dbOrmas?.id || dbFormatted?.ormasId,
+        nomorTiket: finalTicket,
+        namaOrganisasi: dbOrmas?.namaOrmas || formData.namaOrganisasi.trim(),
+        namaSingkat: dbOrmas?.singkatan || formData.namaSingkat.trim(),
+        jenisOrganisasi: dbOrmas?.jenisOrmas || formData.jenisOrganisasi,
+        ketuaUmum: dbFormatted?.ketuaUmum !== '-' ? dbFormatted?.ketuaUmum : formData.ketuaUmum.trim(),
+        distrik: dbOrmas?.distrik || formData.distrik,
+        alamatKantor: dbOrmas?.alamatSekretariat ?? formData.alamatKantor.trim(),
+        kodePos: dbOrmas?.kodePos || formData.kodePos.trim() || '99910',
+        noTelepon: dbOrmas?.teleponKantor || formData.noTelepon.trim(),
+        email: dbOrmas?.emailResmi || userEmail,
+        emailResmi: dbOrmas?.emailResmi || userEmail,
+        userId: dbOrmas?.userId || userId,
+        pendaftar: dbFormatted?.pendaftar || userName,
+        tanggalPengajuan:
+          dbFormatted?.tanggalPengajuan ||
+          new Date().toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }),
+        jenisPengajuan: dbPengajuan?.jenisPengajuan || 'Pendaftaran Baru SKT',
+        status: dbPengajuan?.status || 'menunggu',
       };
 
-      // Perbarui cache sesi pengguna dengan ormas baru yang didaftarkan
-      if (typeof window !== 'undefined' && userEmail) {
+      if (typeof window !== 'undefined') {
         try {
           const rawUser = localStorage.getItem('kesbangpol_user');
           if (rawUser) {
@@ -144,187 +234,174 @@ export default function OrmasSubmissionModal({
               'kesbangpol_user',
               JSON.stringify({
                 ...parsed,
-                ormasNama: newEntry.namaOrganisasi,
-                singkatan: newEntry.namaSingkat,
-                jenisOrmas: newEntry.jenisOrganisasi,
-                alamat: newEntry.alamatKantor,
-                nomorTiket: newEntry.nomorTiket,
+                ormasId: persistedEntry.ormasId || parsed.ormasId || null,
+                ormasNama: persistedEntry.namaOrganisasi,
+                singkatan: persistedEntry.namaSingkat || '',
+                jenisOrmas: persistedEntry.jenisOrganisasi,
+                alamat: persistedEntry.alamatKantor || '',
+                nomorTiket: finalTicket,
                 statusSkt: 'Menunggu Verifikasi',
               })
             );
+            window.dispatchEvent(new Event('storage'));
           }
-        } catch (e) {}
+          window.dispatchEvent(new Event('siormas_submissions_updated'));
+          window.dispatchEvent(new Event('siormas_notif_event'));
+        } catch {
+          // Abaikan error penyimpanan sesi
+        }
       }
 
-      // Simpan ke database MySQL dan storage
-      addSubmissionFromPayload(newEntry);
-
-      onSuccess(newEntry);
+      onSuccess(persistedEntry);
       onClose();
-    }, 400);
+    } catch {
+      setErrorMessage('Gagal menghubungkan ke server database MySQL.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  if (typeof document === 'undefined') return null;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 overflow-y-auto modal-backdrop"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-auto max-h-[90vh] flex flex-col text-slate-800 dark:text-slate-200 modal-card"
-      >
-        {/* Modal Top Header */}
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
-            Buat Organisasi
-          </h2>
+  return (
+    <AppleModal
+      isOpen
+      onClose={onClose}
+      title="Daftarkan Organisasi"
+      subtitle="Data dikirim langsung ke database Bakesbangpol Mimika atas akun Anda."
+      maxWidth="md"
+      asForm
+      onSubmit={handleSubmit}
+      footer={
+        <>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors"
-            aria-label="Tutup Modal"
+            className={APPLE_MODAL_BTN_SECONDARY}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            Batal
           </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className={APPLE_MODAL_BTN_PRIMARY}
+          >
+            {isSubmitting ? 'Menyimpan...' : 'Kirim Pengajuan'}
+          </button>
+        </>
+      }
+    >
+      {errorMessage && <div className={APPLE_MODAL_ERROR}>{errorMessage}</div>}
+
+      <div>
+        <label className={APPLE_MODAL_LABEL}>
+          Nama Organisasi <span className="text-[#FF3B30]">*</span>
+        </label>
+        <input
+          type="text"
+          required
+          value={formData.namaOrganisasi}
+          onChange={(e) => setFormData({ ...formData, namaOrganisasi: e.target.value })}
+          placeholder="Nama resmi organisasi kemasyarakatan"
+          className={APPLE_MODAL_INPUT}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label className={APPLE_MODAL_LABEL}>Nama Singkat</label>
+          <input
+            type="text"
+            value={formData.namaSingkat}
+            onChange={(e) => setFormData({ ...formData, namaSingkat: e.target.value })}
+            placeholder="Contoh: FPK / KNPI"
+            className={APPLE_MODAL_INPUT}
+          />
         </div>
 
-        {/* Modal Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 text-xs sm:text-sm overflow-y-auto flex-1">
-          {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-600 dark:text-rose-400">
-              {errorMessage}
-            </div>
-          )}
-
-          {/* Field 1: Nama Organisasi */}
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-800 dark:text-slate-200">
-              Nama Organisasi <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.namaOrganisasi}
-              onChange={(e) => setFormData({ ...formData, namaOrganisasi: e.target.value })}
-              placeholder="Masukkan nama lengkap organisasi"
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold transition-all text-xs"
-            />
-          </div>
-
-          {/* Field 2: Nama Singkat */}
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-800 dark:text-slate-200">
-              Nama Singkat
-            </label>
-            <input
-              type="text"
-              value={formData.namaSingkat}
-              onChange={(e) => setFormData({ ...formData, namaSingkat: e.target.value })}
-              placeholder="contoh: FPK / KNPI"
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold transition-all text-xs"
-            />
-          </div>
-
-          {/* Field 3: Jenis Organisasi */}
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-800 dark:text-slate-200">
-              Jenis Organisasi <span className="text-rose-500">*</span>
-            </label>
-            <select
-              value={formData.jenisOrganisasi}
-              onChange={(e) => setFormData({ ...formData, jenisOrganisasi: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold transition-all text-xs cursor-pointer"
-            >
-              <option value="">-- Pilih --</option>
-              <option value="ORMAS">ORMAS</option>
-              <option value="FKUB">FKUB</option>
-              <option value="Kepemudaan">Kepemudaan / OKP</option>
-              <option value="Keagamaan">Keagamaan</option>
-              <option value="Kebudayaan & Adat">Kebudayaan &amp; Adat</option>
-              <option value="Profesi">Profesi</option>
-              <option value="Sosial Kemasyarakatan">Sosial Kemasyarakatan</option>
-              <option value="Lingkungan Hidup">Lingkungan Hidup</option>
-              <option value="LSM">LSM / Yayasan</option>
-            </select>
-          </div>
-
-          {/* Field 4: Alamat Kantor */}
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-800 dark:text-slate-200">
-              Alamat Kantor
-            </label>
-            <textarea
-              rows={3}
-              value={formData.alamatKantor}
-              onChange={(e) => setFormData({ ...formData, alamatKantor: e.target.value })}
-              placeholder="Masukkan alamat lengkap kantor sekretariat"
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium transition-all text-xs resize-none"
-            />
-          </div>
-
-          {/* Field 5 & 6: Kode Pos & No. Telepon */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-            <div className="space-y-1.5">
-              <label className="block font-bold text-slate-800 dark:text-slate-200">
-                Kode Pos
-              </label>
-              <input
-                type="text"
-                value={formData.kodePos}
-                onChange={(e) => setFormData({ ...formData, kodePos: e.target.value })}
-                placeholder="contoh: 99910"
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono transition-all text-xs"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block font-bold text-slate-800 dark:text-slate-200">
-                No. Telepon
-              </label>
-              <input
-                type="text"
-                value={formData.noTelepon}
-                onChange={(e) => setFormData({ ...formData, noTelepon: e.target.value })}
-                placeholder="contoh: 0812-4099-1122"
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold transition-all text-xs"
-              />
-            </div>
-          </div>
-
-          {/* Action Buttons: Simpan & Batal */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors text-center cursor-pointer"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full sm:w-auto px-5 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {isSubmitting ? (
-                <>
-                  <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  <span>Menyimpan...</span>
-                </>
-              ) : (
-                'Simpan'
-              )}
-            </button>
-          </div>
-        </form>
+        <div>
+          <label className={APPLE_MODAL_LABEL}>
+            Jenis Organisasi <span className="text-[#FF3B30]">*</span>
+          </label>
+          <select
+            required
+            value={formData.jenisOrganisasi}
+            onChange={(e) => setFormData({ ...formData, jenisOrganisasi: e.target.value })}
+            className={APPLE_MODAL_SELECT}
+          >
+            <option value="">Pilih jenis</option>
+            {formData.jenisOrganisasi && !jenisOptions.includes(formData.jenisOrganisasi) && (
+              <option value={formData.jenisOrganisasi}>{formData.jenisOrganisasi}</option>
+            )}
+            {jenisOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-    </div>,
-    document.body
+
+      <div>
+        <label className={APPLE_MODAL_LABEL}>Nama Ketua Umum</label>
+        <input
+          type="text"
+          value={formData.ketuaUmum}
+          onChange={(e) => setFormData({ ...formData, ketuaUmum: e.target.value })}
+          placeholder="Nama lengkap ketua organisasi (opsional)"
+          className={APPLE_MODAL_INPUT}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label className={APPLE_MODAL_LABEL}>Distrik (Kab. Mimika)</label>
+          <select
+            value={formData.distrik}
+            onChange={(e) => setFormData({ ...formData, distrik: e.target.value })}
+            className={APPLE_MODAL_SELECT}
+          >
+            {MIMIKA_DISTRICTS.map((d) => (
+              <option key={d.name} value={d.name}>
+                Distrik {d.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className={APPLE_MODAL_LABEL}>Telepon</label>
+          <input
+            type="text"
+            value={formData.noTelepon}
+            onChange={(e) => setFormData({ ...formData, noTelepon: e.target.value })}
+            placeholder="0812-xxxx-xxxx"
+            className={APPLE_MODAL_INPUT}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className="sm:col-span-2">
+          <label className={APPLE_MODAL_LABEL}>Alamat Sekretariat</label>
+          <input
+            type="text"
+            value={formData.alamatKantor}
+            onChange={(e) => setFormData({ ...formData, alamatKantor: e.target.value })}
+            placeholder="Jalan / Kelurahan / Kampung"
+            className={APPLE_MODAL_INPUT}
+          />
+        </div>
+
+        <div>
+          <label className={APPLE_MODAL_LABEL}>Kode Pos</label>
+          <input
+            type="text"
+            value={formData.kodePos}
+            onChange={(e) => setFormData({ ...formData, kodePos: e.target.value })}
+            placeholder="99910"
+            className={`${APPLE_MODAL_INPUT} font-mono`}
+          />
+        </div>
+      </div>
+    </AppleModal>
   );
 }

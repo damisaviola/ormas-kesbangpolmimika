@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
+import ServiceInfoSection from "@/components/ServiceInfoSection";
 import StatsDashboard from "@/components/StatsDashboard";
 import OrmasDirectory from "@/components/OrmasDirectory";
-import RegistrationFlow from "@/components/RegistrationFlow";
 import Footer from "@/components/Footer";
 import { OrmasItem } from "@/types/ormas";
 
@@ -110,14 +110,14 @@ export default async function Home() {
       {/* Hero Section */}
       <HeroSection />
 
+      {/* Tujuan Layanan & Informasi Pelayanan */}
+      <ServiceInfoSection />
+
       {/* Ringkasan Data Statistik (Langsung Sinkron dari DB) */}
       <StatsDashboard initialStats={{ total, resmi, proses }} />
 
       {/* Direktori / Tabel Data Ormas (Langsung Sinkron dari DB) */}
       <OrmasDirectory initialData={ormasList} />
-
-      {/* Alur & Syarat Pendaftaran */}
-      <RegistrationFlow />
 
       {/* Footer */}
       <Footer />

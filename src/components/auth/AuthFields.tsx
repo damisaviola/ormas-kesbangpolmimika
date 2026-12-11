@@ -8,6 +8,9 @@ export const AUTH_LABEL_CLASS =
 export const AUTH_INPUT_CLASS =
   "w-full h-11 px-3.5 bg-white dark:bg-[#1C1C1E] border border-[#D2D2D7]/90 dark:border-white/[0.16] hover:border-[#B8B8C0] dark:hover:border-white/[0.24] focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 rounded-[14px] text-[14px] text-[#1D1D1F] dark:text-white placeholder:text-[#86868B] outline-none transition-all";
 
+export const AUTH_TEXTAREA_CLASS =
+  "w-full px-3.5 py-2.5 bg-white dark:bg-[#1C1C1E] border border-[#D2D2D7]/90 dark:border-white/[0.16] hover:border-[#B8B8C0] dark:hover:border-white/[0.24] focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 rounded-[14px] text-[14px] text-[#1D1D1F] dark:text-white placeholder:text-[#86868B] outline-none transition-all resize-none leading-relaxed";
+
 export const AUTH_PRIMARY_BUTTON_CLASS =
   "w-full h-11 mt-2 bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.99] dark:bg-[#0A84FF] dark:hover:bg-[#2094FF] text-white font-medium text-[14px] tracking-[-0.01em] rounded-full transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2 cursor-pointer";
 

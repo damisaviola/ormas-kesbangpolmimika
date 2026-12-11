@@ -17,7 +17,7 @@ interface AuthSplitLayoutProps {
 export default function AuthSplitLayout({
   leftTitle,
   leftDescription,
-  maxWidthClass = "max-w-[360px]",
+  maxWidthClass = "max-w-[460px] lg:max-w-none",
   children,
 }: AuthSplitLayoutProps) {
   return (
@@ -47,7 +47,7 @@ export default function AuthSplitLayout({
             </Link>
           </div>
 
-          <div className="my-auto max-w-[400px]">
+          <div className="my-auto w-full max-w-[600px] xl:max-w-[680px]">
             <div className="flex items-center gap-3">
               <Image
                 src="/assets/pic/logo_kabupatenmimika_removebg.png"
@@ -68,10 +68,10 @@ export default function AuthSplitLayout({
               />
             </div>
 
-            <h1 className="mt-7 text-[34px] xl:text-[40px] font-semibold tracking-[-0.036em] leading-[1.1] text-white font-heading">
+            <h1 className="mt-7 text-[34px] xl:text-[44px] 2xl:text-[48px] font-semibold tracking-[-0.036em] leading-[1.1] text-white font-heading">
               {leftTitle}
             </h1>
-            <p className="mt-4 text-[15px] text-white/75 leading-[1.55] tracking-[-0.01em] max-w-[350px]">
+            <p className="mt-4 text-[15px] xl:text-[16px] text-white/75 leading-[1.55] tracking-[-0.01em] max-w-[540px]">
               {leftDescription}
             </p>
           </div>
@@ -83,7 +83,7 @@ export default function AuthSplitLayout({
       </div>
 
       {/* Right Panel: Cardless Minimal Form Surface */}
-      <main className="lg:col-span-6 flex flex-col justify-between px-6 py-6 sm:px-10 sm:py-8 lg:p-14 xl:p-16 bg-white dark:bg-[#000000]">
+      <main className="lg:col-span-6 flex flex-col justify-between px-6 py-6 sm:px-10 sm:py-8 lg:px-14 lg:py-12 xl:px-20 2xl:px-24 bg-white dark:bg-[#000000]">
         {/* Mobile Header */}
         <header className="flex lg:hidden items-center justify-between">
           <div className="flex items-center gap-2.5">

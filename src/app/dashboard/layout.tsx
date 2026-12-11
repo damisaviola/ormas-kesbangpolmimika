@@ -18,8 +18,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <DashboardHeader />
 
         {/* Scrollable Page Content Area */}
-        <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6 w-full">
-          <div className="max-w-[1440px] mx-auto w-full">
+        <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6 lg:px-8 w-full">
+          <div className="w-full">
             <DashboardPageTransition>{children}</DashboardPageTransition>
           </div>
         </main>

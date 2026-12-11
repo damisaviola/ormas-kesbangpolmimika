@@ -1,38 +1,38 @@
 'use server';
 
 import { prisma } from '@/lib/prisma';
+import { clearServerSession, setServerSession } from '@/lib/session';
+import { validateLoginInput, validateRegisterInput } from '@/lib/validation';
 
 export interface RegisterResult {
   success: boolean;
   message?: string;
   error?: string;
+  errors?: Record<string, string>;
   userId?: string;
   ormasId?: string | null;
 }
 
 export async function registerUserAction(payload: {
   fullName: string;
-  namaOrmas?: string;
-  telepon?: string;
+  username: string;
   email: string;
+  telepon?: string;
   password: string;
 }): Promise<RegisterResult> {
   try {
-    const { fullName, namaOrmas, telepon, email, password } = payload;
-
-    if (!fullName || !fullName.trim()) {
-      return { success: false, error: 'Nama lengkap penanggung jawab wajib diisi.' };
-    }
-    if (!email || !email.trim()) {
-      return { success: false, error: 'Alamat email wajib diisi.' };
-    }
-    if (!password || password.length < 6) {
-      return { success: false, error: 'Kata sandi minimal harus 6 karakter.' };
+    const validated = validateRegisterInput(payload);
+    if (!validated.ok) {
+      return {
+        success: false,
+        error: validated.message,
+        errors: validated.errors,
+      };
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const { fullName, username: cleanUsername, email: cleanEmail, telepon, password } = validated.data;
 
-    // 1. Cek apakah email sudah terdaftar di database MySQL (di kedua tabel)
+    // 1. Cek apakah surel sudah terdaftar di kedua tabel
     const existingAdmin = await prisma.adminKesbangpol.findUnique({
       where: { email: cleanEmail },
     });
@@ -43,52 +43,72 @@ export async function registerUserAction(payload: {
     if (existingAdmin || existingPengajuan) {
       return {
         success: false,
-        error: 'Email ini sudah terdaftar di sistem. Silakan gunakan email lain atau langsung login.',
+        error: 'Surel ini sudah terdaftar di sistem. Silakan gunakan surel lain atau masuk.',
       };
     }
 
-    // 2. Buat User baru di tabel `user_pengajuan` MySQL
+    // 2. Cek apakah nama pengguna sudah digunakan
+    const existingUsername = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM user_pengajuan WHERE LOWER(username) = LOWER(${cleanUsername}) LIMIT 1
+    `;
+    if (existingUsername.length > 0) {
+      return {
+        success: false,
+        error: 'Nama pengguna sudah digunakan. Silakan pilih nama pengguna lain.',
+      };
+    }
+
+    // 3. Buat akun pengguna saja (aktif agar bisa langsung masuk ke dashboard untuk mendaftarkan Ormas)
     const newUser = await prisma.userPengajuan.create({
       data: {
-        nama: fullName.trim(),
+        nama: fullName,
         email: cleanEmail,
         password: password,
         role: 'admin_ormas',
         status: 'aktif',
-        telepon: telepon && telepon.trim() ? telepon.trim() : null,
-        namaOrmas: namaOrmas && namaOrmas.trim() ? namaOrmas.trim() : null,
+        telepon: telepon,
+        namaOrmas: null,
       },
     });
 
-    // 3. Jika nama Ormas diisi, otomatis buat data awal di tabel `ormas`
-    let newOrmasId: string | null = null;
-    if (namaOrmas && namaOrmas.trim()) {
-      const newOrmas = await prisma.ormas.create({
+    // Simpan username lewat prepared statement agar tetap sinkron baik sebelum/sesudah prisma generate
+    await prisma.$executeRaw`
+      UPDATE user_pengajuan
+      SET username = ${cleanUsername},
+          ormas_id = NULL,
+          jabatan = NULL,
+          keterangan = NULL
+      WHERE id = ${newUser.id}
+    `;
+
+    // Catat log aktivitas pendaftaran akun baru
+    try {
+      await prisma.logAktivitas.create({
         data: {
-          userId: newUser.id,
-          namaOrmas: namaOrmas.trim(),
-          jenisOrmas: 'Sosial Kemasyarakatan',
-          alamatSekretariat: 'Alamat sekretariat belum dilengkapi',
-          distrik: 'Mimika Baru',
-          teleponKantor: telepon && telepon.trim() ? telepon.trim() : null,
-          emailResmi: cleanEmail,
-          statusSkt: 'Menunggu Verifikasi',
+          namaOrmas: null,
+          ormasId: null,
+          userEmail: cleanEmail,
+          aktivitas: 'Pendaftaran Akun Baru',
+          pesan: `Akun pengguna baru (@${cleanUsername}) berhasil dibuat. Pendaftaran Ormas dilakukan melalui dashboard.`,
+          oleh: fullName,
         },
       });
-      newOrmasId = newOrmas.id;
+    } catch (logErr) {
+      console.warn('Gagal mencatat log pendaftaran akun:', logErr);
     }
 
     return {
       success: true,
-      message: 'Pendaftaran akun pemohon berhasil! Akun Anda telah tersimpan di database. Silakan login untuk melengkapi profil organisasi kemasyarakatan Anda.',
+      message:
+        'Akun berhasil dibuat. Silakan masuk untuk mendaftarkan Ormas Anda di dashboard.',
       userId: newUser.id,
-      ormasId: newOrmasId,
+      ormasId: null,
     };
   } catch (error) {
     console.error('Kesalahan saat registrasi user di database:', error);
     return {
       success: false,
-      error: 'Gagal menghubungkan ke database MySQL. Pastikan service MySQL di XAMPP/Laragon tetap aktif.',
+      error: 'Gagal menghubungkan ke database MySQL. Pastikan service MySQL tetap aktif.',
     };
   }
 }
@@ -98,20 +118,20 @@ export async function loginUserAction(payload: {
   password: string;
 }) {
   try {
-    const { username, password } = payload;
-
-    if (!username || !password) {
+    const validated = validateLoginInput(payload);
+    if (!validated.ok) {
       return {
         success: false,
-        error: 'Silakan isi Alamat E-Mail dan Kata Sandi Anda.',
+        error: validated.message,
+        errors: validated.errors,
       };
     }
 
-    const cleanEmail = username.toLowerCase().trim();
+    const { identifier: cleanIdentifier, password } = validated.data;
 
     // 1. Cek di tabel `admin_kesbangpol` (Aparatur / Tim Verifikator)
     const adminUser = await prisma.adminKesbangpol.findUnique({
-      where: { email: cleanEmail },
+      where: { email: cleanIdentifier },
     });
 
     if (adminUser) {
@@ -135,6 +155,14 @@ export async function loginUserAction(payload: {
         data: { terakhirLogin: new Date() },
       });
 
+      await setServerSession({
+        id: adminUser.id,
+        email: adminUser.email,
+        nama: adminUser.nama,
+        role: adminUser.role,
+        userType: 'admin',
+      });
+
       return {
         success: true,
         user: {
@@ -156,9 +184,9 @@ export async function loginUserAction(payload: {
       };
     }
 
-    // 2. Jika bukan admin, cek di tabel `user_pengajuan` (Ormas / Pemohon SKT)
-    const ormasUser = await prisma.userPengajuan.findUnique({
-      where: { email: cleanEmail },
+    // 2. Jika bukan admin, cari di tabel `user_pengajuan` lewat surel atau nama pengguna
+    let ormasUser = await prisma.userPengajuan.findUnique({
+      where: { email: cleanIdentifier },
       include: {
         ormas: {
           include: {
@@ -170,7 +198,34 @@ export async function loginUserAction(payload: {
       },
     });
 
+    if (!ormasUser) {
+      const matchedByUsername = await prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM user_pengajuan WHERE LOWER(username) = LOWER(${cleanIdentifier}) LIMIT 1
+      `;
+      if (matchedByUsername[0]?.id) {
+        ormasUser = await prisma.userPengajuan.findUnique({
+          where: { id: matchedByUsername[0].id },
+          include: {
+            ormas: {
+              include: {
+                pengajuan: {
+                  orderBy: { createdAt: 'desc' },
+                },
+              },
+            },
+          },
+        });
+      }
+    }
+
     if (ormasUser) {
+      if (ormasUser.status === 'menunggu') {
+        return {
+          success: false,
+          error: 'Akun Anda belum aktif dan menunggu persetujuan petugas Bakesbangpol.',
+        };
+      }
+
       if (ormasUser.status !== 'aktif') {
         return {
           success: false,
@@ -191,8 +246,34 @@ export async function loginUserAction(payload: {
         data: { terakhirLogin: new Date() },
       });
 
-      const userOrmas = ormasUser.ormas?.[0];
+      // Resolve Ormas terkait (baik lewat relasi user_id atau ormas_id yang dipilih saat daftar)
+      let userOrmas: (typeof ormasUser.ormas)[number] | null = ormasUser.ormas?.[0] ?? null;
+      if (!userOrmas) {
+        const linkedRows = await prisma.$queryRaw<Array<{ ormas_id: string | null }>>`
+          SELECT ormas_id FROM user_pengajuan WHERE id = ${ormasUser.id} LIMIT 1
+        `;
+        const linkedOrmasId = linkedRows[0]?.ormas_id;
+        if (linkedOrmasId) {
+          userOrmas = await prisma.ormas.findUnique({
+            where: { id: linkedOrmasId },
+            include: {
+              pengajuan: {
+                orderBy: { createdAt: 'desc' },
+              },
+            },
+          });
+        }
+      }
+
       const latestPengajuan = userOrmas?.pengajuan?.[0];
+
+      await setServerSession({
+        id: ormasUser.id,
+        email: ormasUser.email,
+        nama: ormasUser.nama,
+        role: ormasUser.role,
+        userType: 'ormas',
+      });
 
       return {
         success: true,
@@ -216,7 +297,7 @@ export async function loginUserAction(payload: {
 
     return {
       success: false,
-      error: 'Akun dengan alamat email tersebut tidak ditemukan di database.',
+      error: 'Akun dengan surel atau nama pengguna tersebut tidak ditemukan.',
     };
   } catch (error) {
     console.error('Kesalahan saat login ke database:', error);
@@ -225,4 +306,9 @@ export async function loginUserAction(payload: {
       error: 'Terjadi kegagalan koneksi database saat memproses login.',
     };
   }
+}
+
+export async function logoutUserAction() {
+  await clearServerSession();
+  return { success: true };
 }

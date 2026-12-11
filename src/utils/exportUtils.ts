@@ -740,8 +740,44 @@ ${xmlSheets}
  * - Status Badges & Zebra Striping
  * - Ringkasan KPI Data & Blok Lembar Pengesahan Pejabat
  */
+export interface ExportOrmasRow {
+  status?: string;
+  statusSk?: string;
+  statusSkt?: string;
+  noSkt?: string;
+  nomorSk?: string;
+  nomorSkt?: string;
+  nama?: string;
+  namaOrmas?: string;
+  singkatan?: string;
+  jenis?: string;
+  jenisOrmas?: string;
+  kategori?: string;
+  tanggalTerbitSkt?: string;
+  tanggalDaftar?: string;
+  masaBerlakuSkt?: string;
+  tanggalBerlaku?: string;
+  ketua?: string;
+  ketuaUmum?: string;
+  telepon?: string;
+  email?: string;
+  alamatSekretariat?: string;
+  alamat?: string;
+  kelurahanDesa?: string;
+  distrik?: string;
+  kabupaten?: string;
+  provinsi?: string;
+  kodePos?: string;
+  nomorAktaNotaris?: string;
+  namaNotaris?: string;
+  npwpOrmas?: string;
+  tanggalPendirian?: string;
+  tujuanOrganisasi?: string;
+  visiMisi?: string;
+}
+
 export function exportFullOrmasToExcel(
-  ormasList: any[],
+  ormasList: ExportOrmasRow[],
   customFilename?: string
 ) {
   const FULL_COLUMNS_CONFIG: ExcelColumnConfig[] = [
@@ -774,7 +810,7 @@ export function exportFullOrmasToExcel(
 
   const headers = FULL_COLUMNS_CONFIG.map((c) => c.header);
 
-  const mapOrmasToRow = (item: any, idx: number) => {
+  const mapOrmasToRow = (item: ExportOrmasRow, idx: number) => {
     const isResmi =
       item.status === 'Resmi' ||
       item.statusSk === 'Aktif' ||
@@ -912,7 +948,7 @@ export function exportFullOrmasToExcel(
 /**
  * Helper internal untuk memicu cetak / save as PDF via iframe tersembunyi
  */
-function printHtmlContent(htmlContent: string) {
+export function printHtmlContent(htmlContent: string) {
   if (typeof window === 'undefined') return;
 
   const iframe = document.createElement('iframe');

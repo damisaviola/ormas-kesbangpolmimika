@@ -41,13 +41,17 @@ model AdminKesbangpol {
 model UserPengajuan {
   id            String    @id @default(uuid())
   nama          String    // Nama penanggung jawab / pemohon
+  username      String?   @unique @db.VarChar(60)
   email         String    @unique
   password      String
   telepon       String?   @db.VarChar(25)
+  ormasId       String?   @map("ormas_id")
   namaOrmas     String?   @map("nama_ormas")
+  jabatan       String?   @db.VarChar(120)
+  keterangan    String?   @db.Text
   nik           String?   @db.VarChar(20)
   role          String    @default("admin_ormas")
-  status        String    @default("aktif")       // "aktif" | "nonaktif"
+  status        String    @default("menunggu")    // "menunggu" | "aktif" | "nonaktif"
   avatarUrl     String?   @map("avatar_url") @db.Text
   terakhirLogin DateTime? @map("terakhir_login")
   createdAt     DateTime  @default(now()) @map("created_at")
@@ -90,7 +94,9 @@ model Ormas {
   tanggalTerbitSkt  String?   @map("tanggal_terbit_skt")
   masaBerlakuSkt    String?   @map("masa_berlaku_skt")
   statusSkt         String    @default("Menunggu Verifikasi") @map("status_skt") // "Aktif" | "Proses Perpanjangan" | "Menunggu Verifikasi" | "Kadaluarsa"
-  
+  latitude          Float?
+  longitude         Float?
+
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
 
@@ -99,6 +105,8 @@ model Ormas {
   pengurus          Pengurus[]
   dokumen           DokumenPersyaratan[]
   pengajuan         Pengajuan[]
+  monitoring        MonitoringOrmas[]
+  pembinaan         PembinaanOrmas[]
 
   @@map("ormas")
 }
@@ -244,4 +252,100 @@ model LogAktivitas {
   @@index([userEmail], map: "idx_user_email")
   @@index([pengajuanId], map: "idx_pengajuan_id")
   @@map("log_aktivitas")
+}
+
+// -------------------------------------------------------------
+// 10. Monitoring dan Evaluasi Lapangan Ormas
+// -------------------------------------------------------------
+model MonitoringOrmas {
+  id                  String   @id @default(uuid())
+  ormasId             String   @map("ormas_id")
+  namaOrmas           String   @map("nama_ormas")
+  tanggalMonitoring   String   @map("tanggal_monitoring")
+  lokasi              String   @db.Text
+  timMonitoring       String   @map("tim_monitoring")
+  kondisiOrganisasi   String   @map("kondisi_organisasi")
+  kondisiKepengurusan String   @map("kondisi_kepengurusan")
+  checklistJson       String?  @map("checklist_json") @db.Text
+  aktivitasTerpantau  String?  @map("aktivitas_terpantau") @db.Text
+  temuanMasalah       String?  @map("temuan_masalah") @db.Text
+  fotoDokumentasi     String?  @map("foto_dokumentasi") @db.LongText
+  rekomendasi         String?  @db.Text
+  status              String   @default("dijadwalkan") // "dijadwalkan" | "terlaksana" | "perlu_tindak_lanjut"
+  dibuatOleh          String?  @map("dibuat_oleh")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  ormas               Ormas    @relation(fields: [ormasId], references: [id], onDelete: Cascade)
+
+  @@index([ormasId], map: "idx_monitoring_ormas_id")
+  @@map("monitoring_ormas")
+}
+
+// -------------------------------------------------------------
+// 11. Pembinaan, Konsultasi, Pengaduan & Mediasi Ormas
+// -------------------------------------------------------------
+model PembinaanOrmas {
+  id              String   @id @default(uuid())
+  ormasId         String?  @map("ormas_id")
+  namaOrmas       String   @map("nama_ormas")
+  jenisLayanan    String   @map("jenis_layanan") // "pembinaan" | "konsultasi" | "pengaduan" | "mediasi"
+  judulKegiatan   String   @map("judul_kegiatan")
+  tanggalKegiatan String   @map("tanggal_kegiatan")
+  lokasi          String?
+  narasumber      String?
+  pelapor         String?
+  kontakPelapor   String?  @map("kontak_pelapor")
+  materiRingkas   String?  @map("materi_ringkas") @db.Text
+  hasilKegiatan   String?  @map("hasil_kegiatan") @db.Text
+  tindakLanjut    String?  @map("tindak_lanjut") @db.Text
+  status          String   @default("diajukan") // "diajukan" | "diproses" | "selesai"
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  ormas           Ormas?   @relation(fields: [ormasId], references: [id], onDelete: SetNull)
+
+  @@index([ormasId], map: "idx_pembinaan_ormas_id")
+  @@map("pembinaan_ormas")
+}
+
+// -------------------------------------------------------------
+// 12. Audit Trail Pencetakan & Ekspor Dokumen Resmi
+// -------------------------------------------------------------
+model LogCetak {
+  id              String   @id @default(uuid())
+  userId          String?  @map("user_id")
+  namaUser        String   @map("nama_user")
+  peranUser       String   @map("peran_user")
+  jenisDokumen    String   @map("jenis_dokumen")
+  formatKeluaran  String   @map("format_keluaran") // "PDF" | "XLSX" | "PRINT"
+  nomorDokumen    String   @map("nomor_dokumen")
+  ormasId         String?  @map("ormas_id")
+  namaOrmas       String?  @map("nama_ormas")
+  ringkasanFilter String?  @map("ringkasan_filter")
+  statusVerifikasi String? @map("status_verifikasi")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([ormasId], map: "idx_cetak_ormas_id")
+  @@map("log_cetak")
+}
+
+// -------------------------------------------------------------
+// 13. Pengaturan Aplikasi & Konfigurasi Kontak / Pejabat
+// -------------------------------------------------------------
+model PengaturanAplikasi {
+  id                  String   @id @default("default")
+  namaInstansi        String   @default("Badan Kesatuan Bangsa dan Politik Kabupaten Mimika") @map("nama_instansi")
+  alamatKantor        String   @default("Kantor Bakesbangpol Kabupaten Mimika, Papua Tengah") @map("alamat_kantor")
+  teleponKontak       String   @default("") @map("telepon_kontak")
+  emailLayanan        String   @default("layanan@menosidak.local") @map("email_layanan")
+  jamLayanan          String   @default("Senin–Jumat, 08.00–16.00 WIT") @map("jam_layanan")
+  namaKepalaBadan     String   @default("Kepala Badan Kesbangpol Kabupaten Mimika") @map("nama_kepala_badan")
+  nipKepalaBadan      String   @default("19850423 201001 1 002") @map("nip_kepala_badan")
+  jabatanPenandatangan String  @default("Kepala Badan Kesatuan Bangsa dan Politik") @map("jabatan_penandatangan")
+  batasPengingatHari  Int      @default(60) @map("batas_pengingat_hari")
+  batasPemutakhiranHari Int    @default(180) @map("batas_pemutakhiran_hari")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("pengaturan_aplikasi")
 }

@@ -1,90 +1,147 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { INITIAL_USER_ORMAS } from '@/data/ormas-dashboard-data';
-import { UserOrmasProfile } from '@/types/ormas-dashboard';
+import React, { useEffect, useState } from 'react';
 
 export default function OrmasProfilPage() {
+  const [userId, setUserId] = useState('');
+  const [currentEmailRef, setCurrentEmailRef] = useState('');
+  const [namaOrmas, setNamaOrmas] = useState('Organisasi Belum Didaftarkan');
+  const [nama, setNama] = useState('');
+  const [nik, setNik] = useState('');
+  const [email, setEmail] = useState('');
+  const [telepon, setTelepon] = useState('');
+  const [jabatan, setJabatan] = useState('');
+  const [alamat, setAlamat] = useState('');
+
+  const [notifWa, setNotifWa] = useState(true);
+  const [notifEmail, setNotifEmail] = useState(true);
+
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [userProfile, setUserProfile] = useState<UserOrmasProfile>(INITIAL_USER_ORMAS);
+  const [profileError, setProfileError] = useState('');
 
-  // Form states
-  const [nama, setNama] = useState(userProfile.namaLengkap);
-  const [nik, setNik] = useState(userProfile.nik);
-  const [email, setEmail] = useState(userProfile.email);
-  const [telepon, setTelepon] = useState(userProfile.telepon);
-  const [jabatan, setJabatan] = useState(userProfile.jabatanDiOrmas);
-  const [alamat, setAlamat] = useState(userProfile.alamatTinggal);
-
-  // Password state
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState('');
-
-  // Notification preferences
-  const [notifWa, setNotifWa] = useState(true);
-  const [notifEmail, setNotifEmail] = useState(true);
-  const [notifAgenda, setNotifAgenda] = useState(false);
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = typeof window !== 'undefined' ? localStorage.getItem('kesbangpol_user') : null;
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.nama) setNama(parsed.nama);
-        if (parsed.email) setEmail(parsed.email);
-        if (parsed.telepon) setTelepon(parsed.telepon);
-        setUserProfile((prev) => ({
-          ...prev,
-          namaLengkap: parsed.nama || prev.namaLengkap,
-          email: parsed.email || prev.email,
-          telepon: parsed.telepon || prev.telepon,
-          namaOrmas: parsed.ormasNama || parsed.instansi || prev.namaOrmas,
-        }));
-      }
-    } catch (err) {
-      console.error('Error reading kesbangpol_user in profil:', err);
-    }
+    let active = true;
+    const raw = typeof window !== 'undefined' ? localStorage.getItem('kesbangpol_user') : null;
+    const session = raw ? JSON.parse(raw) : null;
+    if (!session) return;
+
+    const params = new URLSearchParams({ type: 'ormas' });
+    if (session.id) params.set('id', session.id);
+    if (session.email) params.set('email', session.email);
+
+    fetch(`/api/profil?${params.toString()}`, { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return;
+        if (json.success && json.data) {
+          const d = json.data;
+          setUserId(d.id || '');
+          setNama(d.nama || '');
+          setNik(d.nik || '');
+          setEmail(d.email || '');
+          setCurrentEmailRef(d.email || '');
+          setTelepon(d.telepon || '');
+          setJabatan(d.jabatan || '');
+          setAlamat(d.alamatTinggal || '');
+          if (d.namaOrmas) setNamaOrmas(d.namaOrmas);
+          setNotifWa(Boolean(d.notifWa ?? true));
+          setNotifEmail(Boolean(d.notifEmail ?? true));
+        } else {
+          if (session.id) setUserId(session.id);
+          if (session.nama) setNama(session.nama);
+          if (session.email) {
+            setEmail(session.email);
+            setCurrentEmailRef(session.email);
+          }
+          if (session.telepon) setTelepon(session.telepon);
+          if (session.ormasNama) setNamaOrmas(session.ormasNama);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        if (session.id) setUserId(session.id);
+        if (session.nama) setNama(session.nama);
+        if (session.email) {
+          setEmail(session.email);
+          setCurrentEmailRef(session.email);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleProfileSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setUserProfile({
-      ...userProfile,
-      namaLengkap: nama,
-      nik: nik,
-      email: email,
-      telepon: telepon,
-      jabatanDiOrmas: jabatan,
-      alamatTinggal: alamat,
-    });
+  const persistProfileToDb = async (overrideNotif?: { wa?: boolean; email?: boolean }) => {
+    setIsSavingProfile(true);
+    setProfileError('');
+    try {
+      const res = await fetch('/api/profil', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: userId || undefined,
+          currentEmail: currentEmailRef || email,
+          action: 'update_profile',
+          nama,
+          nik,
+          email,
+          telepon,
+          jabatan,
+          alamatTinggal: alamat,
+          notifWa: overrideNotif?.wa ?? notifWa,
+          notifEmail: overrideNotif?.email ?? notifEmail,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        setProfileError(json.message || 'Gagal menyimpan profil ke database.');
+        return;
+      }
 
-    if (typeof window !== 'undefined') {
-      try {
+      setCurrentEmailRef(json.data?.email || email);
+      if (typeof window !== 'undefined') {
         const stored = localStorage.getItem('kesbangpol_user');
         const parsed = stored ? JSON.parse(stored) : {};
         localStorage.setItem(
           'kesbangpol_user',
           JSON.stringify({
             ...parsed,
-            nama,
-            email,
-            telepon,
+            nama: json.data?.nama || nama,
+            email: json.data?.email || email,
+            telepon: json.data?.telepon || telepon,
           })
         );
         window.dispatchEvent(new Event('storage'));
-      } catch (err) {
-        console.error('Error saving updated user to localStorage:', err);
       }
-    }
 
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3500);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3500);
+    } catch {
+      setProfileError('Gagal menghubungi server database.');
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    await persistProfileToDb();
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordSuccess(false);
+    setPasswordFeedback('');
+
     if (!oldPassword || !newPassword || !confirmPassword) {
       setPasswordFeedback('Silakan lengkapi semua kolom kata sandi.');
       return;
@@ -98,264 +155,305 @@ export default function OrmasProfilPage() {
       return;
     }
 
-    setPasswordFeedback('Kata sandi berhasil diperbarui!');
-    setOldPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setTimeout(() => setPasswordFeedback(''), 3500);
+    setIsSavingPassword(true);
+    try {
+      const res = await fetch('/api/profil', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: userId || undefined,
+          currentEmail: currentEmailRef || email,
+          action: 'change_password',
+          currentPassword: oldPassword,
+          newPassword,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        setPasswordFeedback(json.message || 'Gagal memperbarui kata sandi.');
+        return;
+      }
+
+      setPasswordSuccess(true);
+      setPasswordFeedback('Kata sandi berhasil diperbarui di database.');
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setTimeout(() => setPasswordFeedback(''), 3500);
+    } catch {
+      setPasswordFeedback('Gagal menghubungkan ke server database.');
+    } finally {
+      setIsSavingPassword(false);
+    }
   };
 
   return (
-    <div className="space-y-5 w-full pb-10">
-      {/* Header Title */}
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-          Pengaturan Profil &amp; Akun Pemohon
-        </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Kelola data penanggung jawab organisasi, nomor kontak verifikasi, dan keamanan akun SI-ORMAS.
-        </p>
+    <div className="w-full space-y-6 pb-12">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
+            Profil Akun
+          </h1>
+          <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
+            Biodata penanggung jawab akun dan keamanan ({namaOrmas}).
+          </p>
+        </div>
+
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[#34C759]/12 text-[#1D8A38] dark:bg-[#30D158]/15 dark:text-[#30D158] self-start sm:self-auto">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" />
+          Akun Aktif
+        </span>
       </div>
 
-      {/* Save Success Banner */}
       {saved && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2.5">
-          <svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-          </svg>
-          Perubahan profil penanggung jawab berhasil disimpan.
+        <div className="p-3.5 rounded-xl bg-[#34C759]/10 text-[12.5px] font-medium text-[#1D8A38] dark:text-[#30D158]">
+          Perubahan profil akun berhasil disimpan ke database.
         </div>
       )}
 
-      {/* Profile Overview Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-col sm:flex-row items-center sm:items-start gap-5 transition-colors">
-        <div className="w-16 h-16 rounded-full bg-slate-900 dark:bg-blue-600 text-white font-bold text-xl flex items-center justify-center shrink-0 select-none">
-          MM
+      {profileError && (
+        <div className="p-3.5 rounded-xl bg-[#FF3B30]/10 text-[12.5px] font-medium text-[#D70015] dark:text-[#FF6961]">
+          {profileError}
         </div>
-        <div className="space-y-1.5 text-center sm:text-left flex-1 min-w-0">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{nama}</h2>
-            <span className="px-2.5 py-0.5 text-[11px] font-medium rounded-md bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-800">
-              {jabatan}
-            </span>
-          </div>
-          <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            {userProfile.namaOrmas}
-          </p>
-          <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
-            NIK: {nik} &bull; {email} &bull; WA: {telepon}
-          </p>
-        </div>
-      </div>
+      )}
 
-      {/* Main Form: Profile PIC */}
-      <form onSubmit={handleProfileSubmit} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-5 transition-colors">
-        <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-            Informasi Penanggung Jawab / Pendaftar (PIC)
+      {/* Card 1: Personal Info */}
+      <form
+        onSubmit={handleProfileSubmit}
+        className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] overflow-hidden"
+      >
+        <div className="p-5 sm:p-6 border-b border-black/[0.05] dark:border-white/[0.06]">
+          <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
+            Identitas Akun
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Identitas kontak yang akan dihubungi petugas Kesbangpol Mimika terkait proses verifikasi berkas dan peninjauan lapangan.
+          <p className="text-[12px] text-[#86868B] mt-0.5">
+            Digunakan untuk koordinasi verifikasi berkas oleh Bakesbangpol.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Nama Lengkap Pemohon (Sesuai KTP)
-            </label>
-            <input
-              type="text"
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
+        <div className="p-5 sm:p-6 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                Nama Lengkap (Sesuai KTP)
+              </label>
+              <input
+                type="text"
+                required
+                value={nama}
+                onChange={(e) => setNama(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                NIK
+              </label>
+              <input
+                type="text"
+                value={nik}
+                onChange={(e) => setNik(e.target.value)}
+                placeholder="16 digit NIK"
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl font-mono text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                Jabatan dalam Organisasi
+              </label>
+              <input
+                type="text"
+                value={jabatan}
+                onChange={(e) => setJabatan(e.target.value)}
+                placeholder="Ketua Umum / Sekretaris / Pengurus"
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                Nomor WhatsApp / Telepon
+              </label>
+              <input
+                type="text"
+                value={telepon}
+                onChange={(e) => setTelepon(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                Alamat Email
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                Alamat Domisili
+              </label>
+              <input
+                type="text"
+                value={alamat}
+                onChange={(e) => setAlamat(e.target.value)}
+                placeholder="Alamat di Kabupaten Mimika"
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              NIK (Nomor Induk Kependudukan)
-            </label>
-            <input
-              type="text"
-              value={nik}
-              onChange={(e) => setNik(e.target.value)}
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={isSavingProfile}
+              className="px-5 py-2 rounded-full text-[12px] font-medium text-white bg-[#0071E3] hover:bg-[#0077ED] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isSavingProfile ? 'Menyimpan...' : 'Simpan Profil'}
+            </button>
           </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Jabatan dalam Organisasi
-            </label>
-            <input
-              type="text"
-              value={jabatan}
-              onChange={(e) => setJabatan(e.target.value)}
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Nomor WhatsApp / HP Aktif
-            </label>
-            <input
-              type="text"
-              value={telepon}
-              onChange={(e) => setTelepon(e.target.value)}
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Alamat Email Pemohon
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Alamat Tinggal Domisili
-            </label>
-            <input
-              type="text"
-              value={alamat}
-              onChange={(e) => setAlamat(e.target.value)}
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
-          </div>
-        </div>
-
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors cursor-pointer"
-          >
-            Simpan Perubahan Data
-          </button>
         </div>
       </form>
 
-      {/* Change Password Card */}
-      <form onSubmit={handlePasswordSubmit} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4 transition-colors">
-        <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-            Keamanan &amp; Kata Sandi Akun
+      {/* Card 2: Password */}
+      <form
+        onSubmit={handlePasswordSubmit}
+        className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] overflow-hidden"
+      >
+        <div className="p-5 sm:p-6 border-b border-black/[0.05] dark:border-white/[0.06]">
+          <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
+            Keamanan &amp; Kata Sandi
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Perbarui kata sandi untuk melindungi kerahasiaan dokumen legalitas Ormas Anda.
+          <p className="text-[12px] text-[#86868B] mt-0.5">
+            Perbarui kata sandi akun Anda secara aman.
           </p>
         </div>
 
-        {passwordFeedback && (
-          <div
-            className={`p-3 rounded-lg text-xs font-medium ${
-              passwordFeedback.includes('berhasil')
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-            }`}
-          >
-            {passwordFeedback}
-          </div>
-        )}
+        <div className="p-5 sm:p-6 space-y-4">
+          {passwordFeedback && (
+            <div
+              className={`p-3 rounded-xl text-[12px] font-medium ${
+                passwordSuccess
+                  ? 'bg-[#34C759]/10 text-[#1D8A38] dark:text-[#30D158]'
+                  : 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
+              }`}
+            >
+              {passwordFeedback}
+            </div>
+          )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Kata Sandi Saat Ini
-            </label>
-            <input
-              type="password"
-              value={oldPassword}
-              onChange={(e) => setOldPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                Kata Sandi Saat Ini
+              </label>
+              <input
+                type="password"
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                Kata Sandi Baru
+              </label>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min. 6 karakter"
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                Ulangi Kata Sandi Baru
+              </label>
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Ulangi kata sandi"
+                className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white outline-none"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Kata Sandi Baru
-            </label>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
+          <div className="pt-1">
+            <button
+              type="submit"
+              disabled={isSavingPassword}
+              className="px-5 py-2 rounded-full text-[12px] font-medium text-[#1D1D1F] dark:text-white bg-[#F5F5F7] dark:bg-white/[0.08] hover:bg-black/[0.07] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isSavingPassword ? 'Memperbarui...' : 'Perbarui Kata Sandi'}
+            </button>
           </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Ulangi Kata Sandi Baru
-            </label>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-            />
-          </div>
-        </div>
-
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
-          >
-            Perbarui Kata Sandi
-          </button>
         </div>
       </form>
 
-      {/* Notification Preferences */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4 transition-colors text-xs">
-        <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-            Preferensi Notifikasi Status Berkas
+      {/* Card 3: Notification Preferences */}
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-black/[0.05] dark:border-white/[0.06]">
+          <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
+            Preferensi Notifikasi
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Pilih jalur notifikasi saat status permohonan SKT mengalami perubahan atau memerlukan kelengkapan berkas.
+          <p className="text-[12px] text-[#86868B] mt-0.5">
+            Pilihan tersimpan otomatis ke database akun Anda.
           </p>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/70 dark:border-slate-800 rounded-lg">
-          <label className="flex items-center justify-between p-3.5 cursor-pointer hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+        <div className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
+          <label className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
             <div>
-              <p className="font-semibold text-slate-900 dark:text-white">Notifikasi WhatsApp Otomatis</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Kirim pemberitahuan langsung ke nomor WhatsApp pemohon saat verifikator memperbarui berkas.
+              <p className="text-[13px] font-medium text-[#1D1D1F] dark:text-white">
+                Notifikasi WhatsApp
+              </p>
+              <p className="text-[12px] text-[#86868B] mt-0.5">
+                Pemberitahuan pembaruan status berkas ke nomor WhatsApp terdaftar.
               </p>
             </div>
             <input
               type="checkbox"
               checked={notifWa}
-              onChange={(e) => setNotifWa(e.target.checked)}
-              className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+              onChange={(e) => {
+                const next = e.target.checked;
+                setNotifWa(next);
+                persistProfileToDb({ wa: next });
+              }}
+              className="w-4 h-4 accent-[#0071E3] rounded"
             />
           </label>
 
-          <label className="flex items-center justify-between p-3.5 cursor-pointer hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+          <label className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
             <div>
-              <p className="font-semibold text-slate-900 dark:text-white">Notifikasi Email Resmi</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Terima salinan bukti pengajuan, jadwal peninjauan, dan dokumen SKT melalui email.
+              <p className="text-[13px] font-medium text-[#1D1D1F] dark:text-white">
+                Notifikasi Email
+              </p>
+              <p className="text-[12px] text-[#86868B] mt-0.5">
+                Salinan bukti pengajuan, jadwal tinjauan, dan SKT ke email Anda.
               </p>
             </div>
             <input
               type="checkbox"
               checked={notifEmail}
-              onChange={(e) => setNotifEmail(e.target.checked)}
-              className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+              onChange={(e) => {
+                const next = e.target.checked;
+                setNotifEmail(next);
+                persistProfileToDb({ email: next });
+              }}
+              className="w-4 h-4 accent-[#0071E3] rounded"
             />
           </label>
         </div>

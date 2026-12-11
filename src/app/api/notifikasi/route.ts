@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import {
+  readJsonBody,
+  validateCreateNotifInput,
+  validateSafeId,
+  validationErrorResponse,
+} from '@/lib/validation';
 
 let isTableInitialized = false;
 
@@ -46,6 +52,30 @@ interface RawNotifRow {
   created_at: Date;
 }
 
+interface RawLogNotifRow {
+  id: string;
+  nama_ormas: string | null;
+  aktivitas: string;
+  pesan: string | null;
+  oleh: string | null;
+  created_at: Date;
+}
+
+interface FormattedNotifItem {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  category: string;
+  sender: string;
+  recipientRole: string;
+  targetOrmas: string | null;
+  targetEmail: string | null;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
 // GET: Mengambil daftar notifikasi untuk peran (admin / ormas / all)
 export async function GET(req: NextRequest) {
   try {
@@ -61,7 +91,7 @@ export async function GET(req: NextRequest) {
       FROM notifikasi_sistem
     `;
     const conditions: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (role === 'admin') {
       conditions.push(`(peran_target = 'admin' OR peran_target = 'all')`);
@@ -87,8 +117,7 @@ export async function GET(req: NextRequest) {
       console.error('Error querying notifikasi_sistem:', dbErr);
     }
 
-    // 2. Ambil juga riwayat aktivitas penting dari log_aktivitas & pengajuan untuk disintesis
-    const combinedNotifs: any[] = directNotifs.map((row) => ({
+    const combinedNotifs: FormattedNotifItem[] = directNotifs.map((row) => ({
       id: row.id,
       title: row.judul,
       message: row.pesan,
@@ -107,7 +136,7 @@ export async function GET(req: NextRequest) {
     try {
       const logs = (await prisma.$queryRawUnsafe(
         `SELECT id, nama_ormas, aktivitas, pesan, oleh, created_at FROM log_aktivitas ORDER BY created_at DESC LIMIT 20`
-      )) as any[];
+      )) as RawLogNotifRow[];
 
       for (const log of logs) {
         const isFromKesbang =
@@ -180,51 +209,18 @@ export async function GET(req: NextRequest) {
       console.warn('Error reading log_aktivitas for notifications:', logErr);
     }
 
-    // Jika notifikasi masih kosong, buat seeded notification pembuka
-    if (combinedNotifs.length === 0) {
-      if (role === 'admin' || role === 'all') {
-        combinedNotifs.push({
-          id: 'SEED-ADMIN-1',
-          title: 'Sistem SI-ORMAS Siap & Beroperasi',
-          message: 'Sistem Pengawasan dan Verifikasi Organisasi Kemasyarakatan Bakesbangpol Kabupaten Mimika aktif.',
-          type: 'info',
-          category: 'sistem',
-          sender: 'Sistem Bakesbangpol',
-          recipientRole: 'admin',
-          targetOrmas: null,
-          link: '/dashboard/pengajuan',
-          isRead: false,
-          createdAt: new Date().toISOString(),
-        });
-      }
-      if (role === 'ormas' || role === 'all') {
-        combinedNotifs.push({
-          id: 'SEED-ORMAS-1',
-          title: 'Registrasi Berkas SKT Ormas',
-          message: 'Lengkapi profil organisasi, susunan pengurus, dan berkas persyaratan legalitas untuk verifikasi SKT.',
-          type: 'info',
-          category: 'dokumen',
-          sender: 'Bakesbangpol Kabupaten Mimika',
-          recipientRole: 'ormas',
-          targetOrmas: namaOrmas || null,
-          link: '/dashboard-ormas/organisasi?tab=dokumen',
-          isRead: false,
-          createdAt: new Date().toISOString(),
-        });
-      }
-    }
-
-    // Urutkan berdasarkan createdAt DESC
+    // Urutkan berdasarkan createdAt DESC (tanpa membuat data notifikasi dummy)
     combinedNotifs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return NextResponse.json({
       success: true,
       data: combinedNotifs.slice(0, 50),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error fetching notifications:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal mengambil notifikasi', error: error?.message },
+      { success: false, message: 'Gagal mengambil notifikasi', error: message },
       { status: 500 }
     );
   }
@@ -235,26 +231,26 @@ export async function POST(req: NextRequest) {
   try {
     await ensureNotificationTable();
 
-    const body = await req.json();
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
+
+    const validated = validateCreateNotifInput(parsed.data);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
+    }
+
     const {
+      id,
       title,
       message,
-      type = 'info',
-      category = 'sistem',
-      sender = 'Sistem',
-      recipientRole = 'all',
-      targetOrmas = null,
-      targetEmail = null,
-      link = null,
-      id,
-    } = body;
-
-    if (!title || !message) {
-      return NextResponse.json(
-        { success: false, message: 'Judul dan pesan notifikasi wajib diisi' },
-        { status: 400 }
-      );
-    }
+      type,
+      category,
+      sender,
+      recipientRole,
+      targetOrmas,
+      targetEmail,
+      link,
+    } = validated.data;
 
     const notifId = id || `NOTIF-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -262,15 +258,15 @@ export async function POST(req: NextRequest) {
       `INSERT INTO notifikasi_sistem (id, judul, pesan, tipe, kategori, pengirim, peran_target, target_ormas, target_email, tautan, dibaca, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, NOW())`,
       notifId,
-      title.trim(),
-      message.trim(),
+      title,
+      message,
       type,
       category,
-      sender.trim(),
+      sender,
       recipientRole,
-      targetOrmas ? targetOrmas.trim() : null,
-      targetEmail ? targetEmail.trim().toLowerCase() : null,
-      link ? link.trim() : null
+      targetOrmas,
+      targetEmail,
+      link
     );
 
     return NextResponse.json({
@@ -291,10 +287,11 @@ export async function POST(req: NextRequest) {
         createdAt: new Date().toISOString(),
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error creating notification:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal membuat notifikasi', error: error?.message },
+      { success: false, message: 'Gagal membuat notifikasi', error: message },
       { status: 500 }
     );
   }
@@ -305,13 +302,21 @@ export async function PATCH(req: NextRequest) {
   try {
     await ensureNotificationTable();
 
-    const body = await req.json();
-    const { id, action, role, namaOrmas } = body;
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
+
+    const id = parsed.data.id;
+    const action = typeof parsed.data.action === 'string' ? parsed.data.action.trim() : '';
+    const role = typeof parsed.data.role === 'string' ? parsed.data.role.trim().toLowerCase() : '';
+    const namaOrmas = typeof parsed.data.namaOrmas === 'string' ? parsed.data.namaOrmas.trim() : '';
 
     if (action === 'read_all') {
+      if (role && role !== 'admin' && role !== 'ormas' && role !== 'all') {
+        return validationErrorResponse({ role: 'Peran target notifikasi tidak valid.' });
+      }
       let query = `UPDATE notifikasi_sistem SET dibaca = TRUE`;
       const conditions: string[] = [];
-      const params: any[] = [];
+      const params: unknown[] = [];
 
       if (role === 'admin') {
         conditions.push(`(peran_target = 'admin' OR peran_target = 'all')`);
@@ -335,10 +340,13 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    if (id) {
+    if (id !== undefined && id !== null && String(id).trim() !== '') {
+      const validId = validateSafeId(id, 'ID notifikasi');
+      if (!validId.ok) return validationErrorResponse(validId.errors);
+
       await prisma.$executeRawUnsafe(
         `UPDATE notifikasi_sistem SET dibaca = TRUE WHERE id = ?`,
-        id
+        validId.data
       );
 
       return NextResponse.json({
@@ -351,10 +359,11 @@ export async function PATCH(req: NextRequest) {
       { success: false, message: 'Parameter id atau action diperlukan' },
       { status: 400 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error updating notification status:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal memperbarui notifikasi', error: error?.message },
+      { success: false, message: 'Gagal memperbarui notifikasi', error: message },
       { status: 500 }
     );
   }
@@ -374,7 +383,7 @@ export async function DELETE(req: NextRequest) {
     if (action === 'clear_all') {
       let query = `DELETE FROM notifikasi_sistem`;
       const conditions: string[] = [];
-      const params: any[] = [];
+      const params: unknown[] = [];
 
       if (role === 'admin') {
         conditions.push(`(peran_target = 'admin' OR peran_target = 'all')`);
@@ -399,9 +408,12 @@ export async function DELETE(req: NextRequest) {
     }
 
     if (id) {
+      const validId = validateSafeId(id, 'ID notifikasi');
+      if (!validId.ok) return validationErrorResponse(validId.errors);
+
       await prisma.$executeRawUnsafe(
         `DELETE FROM notifikasi_sistem WHERE id = ?`,
-        id
+        validId.data
       );
 
       return NextResponse.json({
@@ -414,10 +426,11 @@ export async function DELETE(req: NextRequest) {
       { success: false, message: 'Parameter id atau action=clear_all diperlukan' },
       { status: 400 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error deleting notification:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal menghapus notifikasi', error: error?.message },
+      { success: false, message: 'Gagal menghapus notifikasi', error: message },
       { status: 500 }
     );
   }

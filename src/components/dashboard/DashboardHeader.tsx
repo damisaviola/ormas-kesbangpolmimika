@@ -14,11 +14,13 @@ import {
 } from '@/services/notificationService';
 import NotificationCenterModal from '@/components/NotificationCenterModal';
 import HeaderSearchBar from '@/components/dashboard/HeaderSearchBar';
+import { logoutUserAction } from '@/actions/auth';
 
 export default function DashboardHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isDarkMode, setIsDarkMode, isCollapsed, setIsCollapsed, setMobileOpen } = useDashboard();
+  const { isDarkMode, setIsDarkMode, isCollapsed, setIsCollapsed, mobileOpen, setMobileOpen } =
+    useDashboard();
   const [openMenu, setOpenMenu] = useState<{ type: 'notifications' | 'profile'; path: string } | null>(null);
   const [notifModalPath, setNotifModalPath] = useState<string | null>(null);
   const [notifTab, setNotifTab] = useState<'all' | 'unread'>('all');
@@ -89,6 +91,12 @@ export default function DashboardHeader() {
       let label = seg;
       if (seg === 'pengajuan') label = 'Pengajuan';
       if (seg === 'organisasi') label = 'Organisasi';
+      if (seg === 'pemutakhiran') label = 'Pemutakhiran';
+      if (seg === 'peta') label = 'Peta Sebaran';
+      if (seg === 'monitoring') label = 'Monitoring';
+      if (seg === 'pembinaan') label = 'Pembinaan';
+      if (seg === 'cetak') label = 'Cetak';
+      if (seg === 'pengaturan') label = 'Pengaturan';
       if (seg === 'kalender') label = 'Kalender SKT';
       if (seg === 'profil') label = 'Profil';
       if (seg === 'database') label = 'Master Data';
@@ -113,10 +121,12 @@ export default function DashboardHeader() {
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
         <button
           onClick={() => setMobileOpen(true)}
-          className="lg:hidden w-8 h-8 rounded-lg text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
-          aria-label="Open Mobile Menu"
+          className="lg:hidden w-10 h-10 -ml-1 rounded-lg text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
+          aria-label="Buka menu navigasi"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-sidebar"
         >
-          <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
@@ -355,7 +365,11 @@ export default function DashboardHeader() {
                 onClick={() => {
                   if (typeof window !== 'undefined') {
                     localStorage.removeItem('kesbangpol_user');
+                    localStorage.removeItem('siormas_submissions_list');
+                    localStorage.removeItem('siormas_notifications_cache_v1');
+                    window.dispatchEvent(new Event('storage'));
                   }
+                  void logoutUserAction();
                   setOpenMenu(null);
                 }}
                 className="flex items-center gap-2 px-4 py-2 text-[#FF3B30] dark:text-[#FF453A] hover:bg-[#FF3B30]/[0.06] transition-colors border-t border-black/[0.05] dark:border-white/[0.06] mt-1 pt-2"

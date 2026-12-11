@@ -1,13 +1,52 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { OrmasItem } from "@/types/ormas";
 import OrmasDetailModal from "@/components/OrmasDetailModal";
+import RevealOnScroll from "@/components/animations/RevealOnScroll";
 import { exportToCsv, printReportPdf, exportFullOrmasToExcel } from "@/utils/exportUtils";
+import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
 
 interface OrmasDirectoryProps {
   initialData?: OrmasItem[];
   onSelectOrmas?: (ormas: OrmasItem) => void;
+}
+
+interface OrmasApiRow {
+  id: string;
+  nama?: string;
+  namaOrmas?: string;
+  singkatan?: string;
+  jenis?: string;
+  jenisOrmas?: string;
+  kategori?: string;
+  status?: string;
+  statusSk?: string;
+  noSkt?: string;
+  nomorSk?: string;
+  ketua?: string;
+  ketuaUmum?: string;
+  alamatSekretariat?: string;
+  alamat?: string;
+  distrik?: string;
+  tanggalDaftar?: string;
+  tanggalBerlaku?: string;
+  telepon?: string;
+  email?: string;
+  kodePos?: string;
+  kelurahanDesa?: string;
+  kabupaten?: string;
+  provinsi?: string;
+  nomorAktaNotaris?: string;
+  namaNotaris?: string;
+  npwpOrmas?: string;
+  tanggalTerbitSkt?: string;
+  masaBerlakuSkt?: string;
+  statusSkt?: string;
+  websiteSosmed?: string;
+  visiMisi?: string;
+  tujuanOrganisasi?: string;
+  tanggalPendirian?: string;
 }
 
 type SortField = "nama" | "kategori" | "distrik" | "status" | "noSkt";
@@ -15,7 +54,8 @@ type SortDirection = "asc" | "desc";
 
 export default function OrmasDirectory({ initialData = [], onSelectOrmas }: OrmasDirectoryProps) {
   const [internalSelectedOrmas, setInternalSelectedOrmas] = useState<OrmasItem | null>(null);
-  const [ormasData, setOrmasData] = useState<OrmasItem[]>(initialData);
+  const [fetchedOrmas, setFetchedOrmas] = useState<OrmasItem[] | null>(null);
+  const ormasData = fetchedOrmas ?? initialData;
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("semua");
   const [selectedCategory, setSelectedCategory] = useState<string>("semua");
@@ -24,12 +64,25 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [itemsPerPage] = useState<number>(10);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (initialData && initialData.length > 0) {
-      setOrmasData(initialData);
-    }
-  }, [initialData]);
+    if (!showExportMenu) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setShowExportMenu(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowExportMenu(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [showExportMenu]);
 
   useEffect(() => {
     let isMounted = true;
@@ -38,7 +91,8 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
         const res = await fetch("/api/ormas", { cache: "no-store" });
         const json = await res.json();
         if (isMounted && json.success && Array.isArray(json.data) && json.data.length > 0) {
-          const mapped: OrmasItem[] = json.data.map((item: any) => ({
+          const rows = json.data as OrmasApiRow[];
+          const mapped: OrmasItem[] = rows.map((item) => ({
             id: item.id,
             nama: item.nama || item.namaOrmas || "-",
             singkatan: item.singkatan || "",
@@ -68,7 +122,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
             tujuanOrganisasi: item.tujuanOrganisasi || "-",
             tanggalPendirian: item.tanggalPendirian || item.tanggalDaftar || "-",
           }));
-          setOrmasData(mapped);
+          setFetchedOrmas(mapped);
         }
       } catch (err) {
         console.error("Gagal memuat ormas dari database:", err);
@@ -129,10 +183,6 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
     });
   }, [ormasData, searchQuery, selectedStatus, selectedCategory, sortField, sortDirection]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedStatus, selectedCategory, itemsPerPage, sortField, sortDirection]);
-
   const totalItems = filteredAndSortedOrmas.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -151,6 +201,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
   };
 
   const handleSort = (field: SortField) => {
+    setCurrentPage(1);
     if (sortField === field) {
       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
@@ -238,6 +289,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
     setSelectedCategory("semua");
     setSortField("nama");
     setSortDirection("asc");
+    setCurrentPage(1);
   };
 
   const hasActiveFilter = Boolean(
@@ -246,32 +298,31 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
 
   return (
     <section id="daftar-ormas" className="py-16 sm:py-24 bg-[#F5F5F7] flex-1">
-      <div className="max-w-[1060px] mx-auto px-4 sm:px-6 space-y-6">
+      <div className={`${PUBLIC_CONTAINER_CLASS} space-y-6`}>
         {/* Section Header + Single Lightweight Export Trigger */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p className="text-[12px] font-medium text-[#0071E3] tracking-[0.01em] mb-1.5">
-              Basis Data Publik
-            </p>
-            <h2 className="text-[28px] sm:text-[34px] font-semibold text-[#1D1D1F] tracking-[-0.032em] leading-[1.12] font-heading">
-              Direktori Ormas.
-            </h2>
-          </div>
+        <RevealOnScroll animation="fade-up" duration={450} className="relative z-20">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p className="text-[12px] font-medium text-[#0071E3] tracking-[0.01em] mb-1.5">
+                Basis Data Publik
+              </p>
+              <h2 className="text-[28px] sm:text-[34px] font-semibold text-[#1D1D1F] tracking-[-0.032em] leading-[1.12] font-heading">
+                Direktori Ormas.
+              </h2>
+            </div>
 
-          <div className="relative self-start sm:self-auto">
-            <button
-              onClick={() => setShowExportMenu(!showExportMenu)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#FAFAFC] text-[#1D1D1F] text-[13px] font-medium border border-black/[0.08] cursor-pointer"
-            >
-              <span>Unduh Data</span>
-              <svg className="w-3.5 h-3.5 text-[#6E6E73]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
+            <div ref={exportMenuRef} className="relative self-start sm:self-auto">
+              <button
+                onClick={() => setShowExportMenu(!showExportMenu)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#FAFAFC] text-[#1D1D1F] text-[13px] font-medium border border-black/[0.08] cursor-pointer"
+              >
+                <span>Unduh Data</span>
+                <svg className="w-3.5 h-3.5 text-[#6E6E73]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
 
-            {showExportMenu && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowExportMenu(false)} />
+              {showExportMenu && (
                 <div className="absolute right-0 mt-2 w-60 bg-white rounded-[16px] shadow-lg border border-black/[0.08] py-1.5 z-50 text-[13px] text-[#1D1D1F]">
                   <button
                     onClick={() => handleExportExcel("all-categories")}
@@ -310,13 +361,14 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
                     <span className="text-[11px] text-[#86868B] font-mono">CSV</span>
                   </button>
                 </div>
-              </>
-            )}
+              )}
+            </div>
           </div>
-        </div>
+        </RevealOnScroll>
 
         {/* Unified Apple Table Surface (Toolbar + Table together, zero extra box stack) */}
-        <div className="bg-white rounded-[22px] border border-black/[0.06] overflow-hidden">
+        <RevealOnScroll animation="fade-up" delay={80} duration={500} threshold={0.05} className="relative z-10">
+          <div className="bg-white rounded-[22px] border border-black/[0.06] overflow-hidden">
           {/* Integrated Filter Toolbar */}
           <div className="p-3.5 sm:p-4 border-b border-black/[0.06] grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
             <div className="lg:col-span-6 relative">
@@ -331,13 +383,19 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Cari nama ormas, singkatan, atau nomor SKT..."
                 className="w-full pl-9 pr-8 py-2 bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#0071E3] rounded-xl text-[13px] text-[#1D1D1F] placeholder-[#86868B] focus:outline-none"
               />
               {searchQuery && (
                 <button
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCurrentPage(1);
+                  }}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#86868B] hover:text-[#1D1D1F] cursor-pointer"
                   aria-label="Hapus pencarian"
                 >
@@ -356,7 +414,10 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
               ].map((tab) => (
                 <button
                   key={tab.key}
-                  onClick={() => setSelectedStatus(tab.key)}
+                  onClick={() => {
+                    setSelectedStatus(tab.key);
+                    setCurrentPage(1);
+                  }}
                   className={`flex-1 py-1.5 text-center text-[12px] rounded-lg cursor-pointer ${
                     selectedStatus === tab.key
                       ? "bg-white text-[#1D1D1F] font-medium shadow-2xs"
@@ -371,7 +432,10 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
             <div className="lg:col-span-3">
               <select
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => {
+                  setSelectedCategory(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="w-full py-2 px-3 bg-[#F5F5F7] border border-transparent rounded-xl text-[13px] text-[#1D1D1F] focus:bg-white focus:border-[#0071E3] focus:outline-none cursor-pointer"
               >
                 <option value="semua">Semua Kategori</option>
@@ -506,7 +570,8 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
               </div>
             </div>
           )}
-        </div>
+          </div>
+        </RevealOnScroll>
 
         {!onSelectOrmas && (
           <OrmasDetailModal

@@ -15,6 +15,7 @@ import {
 } from '@/components/dashboard/AppleModal';
 import PenggunaLoading from '@/app/dashboard/database/pengguna/loading';
 import { UserAccount } from '@/types/dashboard';
+import { getRoleDisplayName, isKesbangpolStaffRole } from '@/lib/menosidak';
 import { exportToCsv, printReportPdf } from '@/utils/exportUtils';
 
 export default function DatabasePenggunaPage() {
@@ -92,20 +93,21 @@ export default function DatabasePenggunaPage() {
       } catch (err) {
         console.warn('Gagal memuat pengguna dari database:', err);
       } finally {
-        if (isMounted) setIsLoading(false);
+        if (isMounted) {
+          if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const q = params.get('search') || params.get('q');
+            if (q) {
+              setSearchTerm(q);
+              setActiveTab('semua');
+            }
+          }
+          setIsLoading(false);
+        }
       }
     }
 
     fetchInitialUsers();
-
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const q = params.get('search') || params.get('q');
-      if (q) {
-        setSearchTerm(q);
-        setActiveTab('semua');
-      }
-    }
 
     return () => {
       isMounted = false;
@@ -116,13 +118,12 @@ export default function DatabasePenggunaPage() {
     return <PenggunaLoading />;
   }
 
-  // Helper untuk menentukan apakah akun adalah Admin Kesbangpol
+  // Helper untuk menentukan apakah akun adalah Staff Kesbangpol (4 peran internal + legacy)
   const isAdminAccount = (u: UserAccount) => {
     return (
       u.userType === 'admin' ||
-      u.role === 'admin' ||
-      u.rawRole === 'superadmin' ||
-      u.rawRole === 'verifikator' ||
+      isKesbangpolStaffRole(u.rawRole) ||
+      isKesbangpolStaffRole(u.role) ||
       u.email.toLowerCase().includes('kesbangpol')
     );
   };
@@ -384,35 +385,39 @@ export default function DatabasePenggunaPage() {
       const json = await res.json();
       if (json.success) {
         showToast(`Data akun "${selectedUserForEdit.nama}" berhasil diperbarui di database.`);
+        await loadUsers();
+        setSelectedUserForEdit(null);
       } else {
         showToast(json.message || 'Gagal memperbarui pengguna.');
       }
     } catch {
       showToast('Gagal memperbarui pengguna di database.');
     }
-
-    await loadUsers();
-    setSelectedUserForEdit(null);
   };
 
   // Submit Handler: Toggle Status
   const handleToggleStatus = async (u: UserAccount) => {
     const nextStatus = u.status === 'aktif' ? 'nonaktif' : 'aktif';
     try {
-      await fetch('/api/pengguna', {
+      const res = await fetch('/api/pengguna', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: u.id, status: nextStatus }),
       });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json.message || 'Gagal memperbarui status pengguna di database.');
+        return;
+      }
       showToast(
         `Status akun "${u.nama}" berhasil diubah menjadi ${
           nextStatus === 'aktif' ? 'Aktif' : 'Nonaktif'
         }.`
       );
+      await loadUsers();
     } catch {
       showToast('Gagal memperbarui status pengguna di database.');
     }
-    await loadUsers();
   };
 
   // Submit Handler: Hapus Pengguna
@@ -568,8 +573,8 @@ export default function DatabasePenggunaPage() {
       </div>
 
       {/* Main Tab Navigation & Filter Bar */}
-      <div className="p-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div className="p-3.5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           {/* Segmented Tab Buttons */}
           <div className="inline-flex items-center p-1 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] overflow-x-auto max-w-full text-[12px]">
             <button
@@ -615,50 +620,50 @@ export default function DatabasePenggunaPage() {
             </button>
           </div>
 
-          {/* Search Input */}
-          <div className="w-full md:w-80 relative">
-            <svg
-              className="w-3.5 h-3.5 text-[#86868B] absolute left-3.5 top-2.5 pointer-events-none"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* Search & Status Filter Inline */}
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div className="w-full sm:w-64 lg:w-72 relative">
+              <svg
+                className="w-3.5 h-3.5 text-[#86868B] absolute left-3.5 top-2.5 pointer-events-none"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Cari nama, NIP, ormas, email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-4 py-1.5 text-[12px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full border border-transparent focus:bg-white dark:focus:bg-[#2C2C2E] focus:border-[#0071E3]/50 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/15 text-[#1D1D1F] dark:text-white placeholder-[#86868B] transition-colors"
+              />
+            </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter status akun"
+              className="px-3.5 py-1.5 text-[12px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full text-[#1D1D1F] dark:text-white font-medium outline-none cursor-pointer border border-transparent focus:border-[#0071E3]/50 transition-colors"
             >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Cari nama, NIP, ormas, email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-[12px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full border border-transparent focus:bg-white dark:focus:bg-[#2C2C2E] focus:border-[#0071E3]/50 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/15 text-[#1D1D1F] dark:text-white placeholder-[#86868B] transition-colors"
-            />
+              <option value="all">Semua Status</option>
+              <option value="menunggu">Menunggu Persetujuan</option>
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+            </select>
+
+            {(searchTerm || statusFilter !== 'all') && (
+              <button
+                onClick={() => {
+                  setSearchTerm('');
+                  setStatusFilter('all');
+                }}
+                className="px-2.5 py-1.5 text-[12px] text-[#0071E3] dark:text-[#0A84FF] font-medium hover:bg-[#0071E3]/10 rounded-full transition-colors cursor-pointer shrink-0"
+              >
+                Reset
+              </button>
+            )}
           </div>
-        </div>
-
-        {/* Secondary Filter: Status */}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-black/[0.05] dark:border-white/[0.06] text-[12px]">
-          <span className="text-[11px] font-medium text-[#86868B]">Filter Status Akun:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl text-[#1D1D1F] dark:text-white font-medium outline-none cursor-pointer"
-          >
-            <option value="all">Semua Status</option>
-            <option value="aktif">Aktif</option>
-            <option value="nonaktif">Nonaktif</option>
-          </select>
-
-          {(searchTerm || statusFilter !== 'all') && (
-            <button
-              onClick={() => {
-                setSearchTerm('');
-                setStatusFilter('all');
-              }}
-              className="text-[11px] text-[#0071E3] dark:text-[#0A84FF] font-medium hover:underline ml-auto cursor-pointer"
-            >
-              Reset Filter
-            </button>
-          )}
         </div>
       </div>
 
@@ -685,19 +690,19 @@ export default function DatabasePenggunaPage() {
           <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">
-                <thead className="text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
+                <thead className="bg-[#FBFBFD] dark:bg-white/[0.02] text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-[0.04em] text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
                   <tr>
-                    <th className="py-3 px-4 w-12 text-center">No</th>
-                    <th className="py-3 px-4">Nama Petugas & NIP</th>
-                    <th className="py-3 px-4">Email</th>
-                    <th className="py-3 px-4">Peran</th>
-                    <th className="py-3 px-4">Instansi</th>
-                    <th className="py-3 px-4">Terakhir Aktif</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Aksi</th>
+                    <th className="py-3 px-4 w-12 text-center font-medium">No</th>
+                    <th className="py-3 px-4 font-medium">Nama Petugas</th>
+                    <th className="py-3 px-4 font-medium">Email</th>
+                    <th className="py-3 px-4 font-medium">Peran</th>
+                    <th className="py-3 px-4 font-medium">Instansi</th>
+                    <th className="py-3 px-4 font-medium">Terakhir Aktif</th>
+                    <th className="py-3 px-4 text-center font-medium">Status</th>
+                    <th className="py-3 px-4 text-right font-medium">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
                   {filteredAdminUsers.length > 0 ? (
                     filteredAdminUsers.map((u, idx) => {
                       const isSuper = u.rawRole === 'superadmin' || u.role === 'admin';
@@ -707,46 +712,47 @@ export default function DatabasePenggunaPage() {
                         .map((n) => n[0])
                         .join('')
                         .toUpperCase();
+                      const isProtectedAdmin = u.email === 'admin.kesbangpol@mimikakab.go.id';
 
                       return (
-                        <tr key={u.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3.5 px-4 text-center text-slate-400 font-medium">{idx + 1}</td>
+                        <tr key={u.id} className="hover:bg-black/[0.015] dark:hover:bg-white/[0.025] transition-colors">
+                          <td className="py-3.5 px-4 text-center text-[#86868B] text-[12px] tabular-nums">{idx + 1}</td>
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center font-medium text-xs shrink-0 border border-slate-200/60 dark:border-slate-700">
+                              <div className="w-8 h-8 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-center font-semibold text-[11px] shrink-0">
                                 {initials || 'AD'}
                               </div>
                               <div>
-                                <p className="font-medium text-slate-900 dark:text-white leading-tight">
+                                <p className="font-medium text-[#1D1D1F] dark:text-white leading-tight">
                                   {u.nama}
                                 </p>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                                  {u.nip ? `NIP. ${u.nip}` : 'NIP. Aparatur Dinas'}
+                                <p className="text-[11px] text-[#86868B] dark:text-[#98989D] mt-0.5 tabular-nums">
+                                  {u.nip ? `NIP. ${u.nip}` : 'Aparatur Dinas'}
                                 </p>
                               </div>
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                          <td className="py-3.5 px-4 text-[12px] text-[#6E6E73] dark:text-[#98989D]">
                             {u.email}
                           </td>
                           <td className="py-3.5 px-4">
                             <span
-                              className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${
+                              className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${
                                 isSuper
-                                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800'
-                                  : 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/50 dark:border-purple-800'
+                                  ? 'bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]'
+                                  : 'bg-[#5E5CE6]/10 text-[#5E5CE6] dark:bg-[#5E5CE6]/20 dark:text-[#7D7AFF]'
                               }`}
                             >
-                              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
-                              {isSuper ? 'Superadmin' : 'Verifikator'}
+                              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
+                              {getRoleDisplayName(u.rawRole || u.role)}
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 font-normal text-slate-600 dark:text-slate-300 max-w-xs truncate">
+                          <td className="py-3.5 px-4 text-[#6E6E73] dark:text-[#98989D] max-w-xs truncate">
                             {u.instansi || 'Badan Kesbangpol Kabupaten Mimika'}
                           </td>
-                          <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-xs">
-                            <p className="font-medium text-slate-700 dark:text-slate-300">{u.terakhirLogin || '-'}</p>
-                            <p className="text-[11px] text-slate-400">Daftar: {u.tanggalDaftar || '-'}</p>
+                          <td className="py-3.5 px-4 text-[12px]">
+                            <p className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">{u.terakhirLogin || '-'}</p>
+                            <p className="text-[11px] text-[#86868B] mt-0.5">Daftar: {u.tanggalDaftar || '-'}</p>
                           </td>
                           <td className="py-3.5 px-4 text-center">
                             <div className="flex flex-col items-center gap-1">
@@ -754,7 +760,7 @@ export default function DatabasePenggunaPage() {
                               <button
                                 onClick={() => handleToggleStatus(u)}
                                 title={u.status === 'aktif' ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}
-                                className="text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                className="text-[11px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white transition-colors cursor-pointer"
                               >
                                 {u.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}
                               </button>
@@ -762,10 +768,9 @@ export default function DatabasePenggunaPage() {
                           </td>
                           <td className="py-3.5 px-4 text-right">
                             <div className="inline-flex items-center gap-1">
-                              {/* Detail */}
                               <button
                                 onClick={() => setSelectedUserForDetail(u)}
-                                className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#0071E3] hover:bg-[#0071E3]/10 dark:hover:text-[#0A84FF] dark:hover:bg-[#0A84FF]/15 transition-colors cursor-pointer"
                                 title="Lihat Detail Profil Petugas"
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -773,34 +778,31 @@ export default function DatabasePenggunaPage() {
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
                               </button>
-                              {/* Edit */}
                               <button
                                 onClick={() => setSelectedUserForEdit(u)}
-                                className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.05] dark:hover:text-white dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
                                 title="Edit Akun Petugas"
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                 </svg>
                               </button>
-                              {/* Delete */}
-                              {/* Delete */}
                               <button
                                 onClick={() => setSelectedUserForDelete(u)}
-                                disabled={u.email === 'admin.kesbangpol@mimikakab.go.id'}
-                                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                                  u.email === 'admin.kesbangpol@mimikakab.go.id'
-                                    ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
-                                    : 'text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                                disabled={isProtectedAdmin}
+                                className={`w-8 h-8 inline-flex items-center justify-center rounded-full transition-colors ${
+                                  isProtectedAdmin
+                                    ? 'text-[#D1D1D6] dark:text-[#3A3A3C] cursor-not-allowed'
+                                    : 'text-[#86868B] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 dark:hover:text-[#FF453A] dark:hover:bg-[#FF453A]/15 cursor-pointer'
                                 }`}
                                 title={
-                                  u.email === 'admin.kesbangpol@mimikakab.go.id'
+                                  isProtectedAdmin
                                     ? 'Akun Superadmin Utama dilindungi dari penghapusan'
                                     : 'Hapus Akun Petugas'
                                 }
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                 </svg>
                               </button>
                             </div>
@@ -810,7 +812,7 @@ export default function DatabasePenggunaPage() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-slate-400 font-medium">
+                      <td colSpan={8} className="py-12 text-center text-[#86868B] text-[13px]">
                         Tidak ada data petugas administrator yang cocok dengan pencarian atau filter.
                       </td>
                     </tr>
@@ -845,22 +847,24 @@ export default function DatabasePenggunaPage() {
           <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">
-                <thead className="text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
+                <thead className="bg-[#FBFBFD] dark:bg-white/[0.02] text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-[0.04em] text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] select-none">
                   <tr>
-                    <th className="py-3 px-4 w-12 text-center">No</th>
-                    <th className="py-3 px-4">Penanggung Jawab</th>
-                    <th className="py-3 px-4">Organisasi</th>
-                    <th className="py-3 px-4">Kontak Akun</th>
-                    <th className="py-3 px-4">Status Permohonan</th>
-                    <th className="py-3 px-4">Terakhir Login</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Aksi</th>
+                    <th className="py-3 px-4 w-12 text-center font-medium">No</th>
+                    <th className="py-3 px-4 font-medium">Penanggung Jawab</th>
+                    <th className="py-3 px-4 font-medium">Organisasi</th>
+                    <th className="py-3 px-4 font-medium">Kontak Akun</th>
+                    <th className="py-3 px-4 font-medium">Status Permohonan</th>
+                    <th className="py-3 px-4 font-medium">Terakhir Login</th>
+                    <th className="py-3 px-4 text-center font-medium">Status</th>
+                    <th className="py-3 px-4 text-right font-medium">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
                   {filteredOrmasUsers.length > 0 ? (
                     filteredOrmasUsers.map((u, idx) => {
-                      const ormasTitle = u.ormasNama || u.instansi || 'Organisasi Baru';
+                      const rawOrmasTitle = u.ormasNama || u.instansi;
+                      const hasOrmas = Boolean(rawOrmasTitle && rawOrmasTitle !== 'Belum Mengajukan' && rawOrmasTitle !== 'Organisasi Kemasyarakatan');
+                      const ormasTitle = hasOrmas ? rawOrmasTitle : 'Belum Mengajukan';
                       const initials = u.nama
                         .split(' ')
                         .slice(0, 2)
@@ -869,88 +873,102 @@ export default function DatabasePenggunaPage() {
                         .toUpperCase();
 
                       return (
-                        <tr key={u.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3.5 px-4 text-center text-slate-400 font-medium">{idx + 1}</td>
+                        <tr key={u.id} className="hover:bg-black/[0.015] dark:hover:bg-white/[0.025] transition-colors">
+                          <td className="py-3.5 px-4 text-center text-[#86868B] text-[12px] tabular-nums">{idx + 1}</td>
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center font-medium text-xs shrink-0 border border-slate-200/60 dark:border-slate-700">
+                              <div className="w-8 h-8 rounded-full bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF] flex items-center justify-center font-semibold text-[11px] shrink-0">
                                 {initials || 'OR'}
                               </div>
                               <div>
-                                <p className="font-medium text-slate-900 dark:text-white leading-tight">
+                                <p className="font-medium text-[#1D1D1F] dark:text-white leading-tight">
                                   {u.nama}
                                 </p>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                  Penanggung Jawab
+                                <p className="text-[11px] text-[#86868B] dark:text-[#98989D] mt-0.5">
+                                  {u.jabatan || 'Penanggung Jawab'}
+                                  {u.username ? ` · @${u.username}` : ''}
                                 </p>
                               </div>
                             </div>
                           </td>
                           <td className="py-3.5 px-4">
-                            <div>
-                              <p className="font-medium text-slate-900 dark:text-slate-100">
+                            <div className="max-w-[220px]">
+                              <p className={`font-medium truncate ${hasOrmas ? 'text-[#1D1D1F] dark:text-white' : 'text-[#86868B] dark:text-[#98989D]'}`}>
                                 {ormasTitle}
                               </p>
                               {u.singkatan && (
-                                <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700">
+                                <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
                                   {u.singkatan}
                                 </span>
                               )}
                             </div>
                           </td>
                           <td className="py-3.5 px-4">
-                            <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">{u.email}</p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D]">{u.email}</p>
+                            <p className="text-[11px] text-[#86868B] mt-0.5 tabular-nums">
                               {u.telepon || '-'}
                             </p>
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="space-y-0.5">
+                            <div className="space-y-1">
                               <span
-                                className={`px-2 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${
+                                className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full inline-flex items-center gap-1.5 ${
                                   u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
-                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800'
+                                    ? 'bg-[#34C759]/12 text-[#1D8A38] dark:bg-[#30D158]/15 dark:text-[#30D158]'
                                     : u.statusSkt === 'menunggu' || u.statusSkt === 'diajukan'
-                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800'
-                                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                                    ? 'bg-[#FF9F0A]/12 text-[#B26A00] dark:bg-[#FF9F0A]/15 dark:text-[#FF9F0A]'
+                                    : 'bg-[#F5F5F7] text-[#6E6E73] dark:bg-white/[0.07] dark:text-[#98989D]'
                                 }`}
                               >
-                                <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
                                 {u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
                                   ? 'SKT Resmi Terbit'
                                   : u.statusSkt === 'menunggu' || u.statusSkt === 'diajukan'
                                   ? 'Menunggu Verifikasi'
-                                  : u.statusSkt || 'Belum Mengajukan'}
+                                  : u.statusSkt || 'Belum Ada Pengajuan'}
                               </span>
                               {u.nomorTiket && (
-                                <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400 pl-0.5">
+                                <p className="font-mono text-[10px] text-[#86868B] pl-0.5">
                                   {u.nomorTiket}
                                 </p>
                               )}
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-xs">
-                            <p className="font-medium text-slate-700 dark:text-slate-300">{u.terakhirLogin || '-'}</p>
-                            <p className="text-[11px] text-slate-400">Daftar: {u.tanggalDaftar || '-'}</p>
+                          <td className="py-3.5 px-4 text-[12px]">
+                            <p className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">{u.terakhirLogin || '-'}</p>
+                            <p className="text-[11px] text-[#86868B] mt-0.5">Daftar: {u.tanggalDaftar || '-'}</p>
                           </td>
                           <td className="py-3.5 px-4 text-center">
                             <div className="flex flex-col items-center gap-1">
                               <TableBadge status={u.status} />
                               <button
                                 onClick={() => handleToggleStatus(u)}
-                                title={u.status === 'aktif' ? 'Nonaktifkan Akun Ormas' : 'Aktifkan Akun Ormas'}
-                                className="text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                title={
+                                  u.status === 'aktif'
+                                    ? 'Nonaktifkan Akun Ormas'
+                                    : u.status === 'menunggu'
+                                    ? 'Setujui & Aktifkan Akun Pengurus'
+                                    : 'Aktifkan Akun Ormas'
+                                }
+                                className={`text-[11px] transition-colors cursor-pointer ${
+                                  u.status === 'menunggu'
+                                    ? 'px-2 py-0.5 rounded-full font-medium bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF] hover:bg-[#0071E3]/15'
+                                    : 'text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white'
+                                }`}
                               >
-                                {u.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}
+                                {u.status === 'aktif'
+                                  ? 'Nonaktifkan'
+                                  : u.status === 'menunggu'
+                                  ? 'Setujui Akun'
+                                  : 'Aktifkan'}
                               </button>
                             </div>
                           </td>
                           <td className="py-3.5 px-4 text-right">
                             <div className="inline-flex items-center gap-1">
-                              {/* Detail */}
                               <button
                                 onClick={() => setSelectedUserForDetail(u)}
-                                className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#0071E3] hover:bg-[#0071E3]/10 dark:hover:text-[#0A84FF] dark:hover:bg-[#0A84FF]/15 transition-colors cursor-pointer"
                                 title="Lihat Profil Ormas & Akun"
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -958,24 +976,22 @@ export default function DatabasePenggunaPage() {
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
                               </button>
-                              {/* Edit */}
                               <button
                                 onClick={() => setSelectedUserForEdit(u)}
-                                className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.05] dark:hover:text-white dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
                                 title="Edit Akun Ormas"
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                 </svg>
                               </button>
-                              {/* Delete */}
                               <button
                                 onClick={() => setSelectedUserForDelete(u)}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 dark:hover:text-[#FF453A] dark:hover:bg-[#FF453A]/15 transition-colors cursor-pointer"
                                 title="Hapus Akun Ormas"
                               >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                 </svg>
                               </button>
                             </div>
@@ -985,7 +1001,7 @@ export default function DatabasePenggunaPage() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-slate-400 font-medium">
+                      <td colSpan={8} className="py-12 text-center text-[#86868B] text-[13px]">
                         Tidak ada data akun user pengajuan ormas yang cocok dengan filter.
                       </td>
                     </tr>
@@ -1103,8 +1119,10 @@ export default function DatabasePenggunaPage() {
                     onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
                     className={`${APPLE_MODAL_SELECT} font-medium`}
                   >
-                    <option value="superadmin">Superadmin Kesbangpol</option>
-                    <option value="verifikator">Petugas Verifikator Berkas</option>
+                    <option value="superadmin">Admin Aplikasi (Superadmin)</option>
+                    <option value="kepala_badan">Kepala Badan</option>
+                    <option value="kepala_bidang">Kepala Bidang</option>
+                    <option value="verifikator">Operator / Petugas Ormas</option>
                   </select>
                 </div>
                 <div>
@@ -1329,12 +1347,13 @@ export default function DatabasePenggunaPage() {
                 onChange={(e) =>
                   setSelectedUserForEdit({
                     ...selectedUserForEdit,
-                    status: e.target.value as 'aktif' | 'nonaktif',
+                    status: e.target.value as 'aktif' | 'nonaktif' | 'menunggu',
                   })
                 }
                 className={`${APPLE_MODAL_SELECT} font-medium`}
               >
                 <option value="aktif">Aktif (Dapat Login)</option>
+                <option value="menunggu">Menunggu Persetujuan</option>
                 <option value="nonaktif">Nonaktif (Diblokir Sementara)</option>
               </select>
             </div>
@@ -1438,10 +1457,8 @@ export default function DatabasePenggunaPage() {
                   }`}
                 >
                   {isAdminAccount(selectedUserForDetail)
-                    ? selectedUserForDetail.rawRole === 'verifikator'
-                      ? 'Verifikator Berkas'
-                      : 'Superadmin Kesbangpol'
-                    : 'User Pengajuan Ormas'}
+                    ? getRoleDisplayName(selectedUserForDetail.rawRole || selectedUserForDetail.role)
+                    : 'Pengurus Ormas'}
                 </span>
               </dd>
             </div>
@@ -1452,6 +1469,33 @@ export default function DatabasePenggunaPage() {
                 {selectedUserForDetail.telepon || '-'}
               </dd>
             </div>
+
+            {selectedUserForDetail.username && (
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Nama Pengguna</dt>
+                <dd className="font-mono font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                  @{selectedUserForDetail.username}
+                </dd>
+              </div>
+            )}
+
+            {selectedUserForDetail.jabatan && (
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Jabatan</dt>
+                <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                  {selectedUserForDetail.jabatan}
+                </dd>
+              </div>
+            )}
+
+            {selectedUserForDetail.keterangan && (
+              <div className="py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Alasan / Keterangan</dt>
+                <dd className="font-normal text-[#1D1D1F] dark:text-white sm:text-right max-w-xs">
+                  {selectedUserForDetail.keterangan}
+                </dd>
+              </div>
+            )}
 
             <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
               <dt className="text-[#86868B]">Status Akun</dt>

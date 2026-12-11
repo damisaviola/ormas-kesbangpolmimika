@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import TableBadge from '@/components/dashboard/TableBadge';
+import QrCodeSvg from '@/components/dashboard/QrCodeSvg';
 import {
   AppleModal,
   APPLE_MODAL_INPUT,
@@ -13,9 +15,10 @@ import {
   APPLE_MODAL_GROUP,
 } from '@/components/dashboard/AppleModal';
 import OrganisasiLoading from '@/app/dashboard/organisasi/loading';
-import { INITIAL_REGISTERED_ORMAS } from '@/data/dashboard-data';
 import { RegisteredOrmas } from '@/types/dashboard';
 import { exportToCsv, printReportPdf, printOrmasDetailPdf, exportFullOrmasToExcel } from '@/utils/exportUtils';
+import { isImageDocument, MIMIKA_DISTRICTS } from '@/lib/menosidak';
+import { buildOrmasQrUrl } from '@/lib/qrHelper';
 
 export default function OrganisasiPage() {
   const [isLoading, setIsLoading] = useState(true);
@@ -28,6 +31,24 @@ export default function OrganisasiPage() {
 
   // Detail Modal State
   const [selectedOrmasForDetail, setSelectedOrmasForDetail] = useState<RegisteredOrmas | null>(null);
+  const [detailDocsState, setDetailDocsState] = useState<{
+    ormasId: string;
+    docs: Array<{
+      id: string;
+      namaDokumen: string;
+      namaFile: string | null;
+      fileUrl: string | null;
+      format: string;
+      deskripsi: string | null;
+      statusUnggah: string;
+    }>;
+  }>({ ormasId: '', docs: [] });
+  const detailDocs = selectedOrmasForDetail && detailDocsState.ormasId === selectedOrmasForDetail.id
+    ? detailDocsState.docs
+    : [];
+  const isLoadingDetailDocs = Boolean(
+    selectedOrmasForDetail && detailDocsState.ormasId !== selectedOrmasForDetail.id
+  );
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
 
@@ -64,14 +85,59 @@ export default function OrganisasiPage() {
   };
 
   useEffect(() => {
-    loadOrmasList();
-
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const q = params.get('search') || params.get('q');
-      if (q) setSearchTerm(q);
-    }
+    let active = true;
+    fetch('/api/ormas', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (active && json.success && Array.isArray(json.data)) {
+          setOrmasData(json.data);
+        }
+        if (active && typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          const q = params.get('search') || params.get('q');
+          if (q) setSearchTerm(q);
+        }
+      })
+      .catch((err) => console.error('Failed to load ormas from API:', err))
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(() => {
+    const targetId = selectedOrmasForDetail?.id;
+    if (!targetId) return;
+    let active = true;
+    fetch(`/api/dokumen?ormasId=${encodeURIComponent(targetId)}`, {
+      cache: 'no-store',
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return;
+        const uploaded =
+          json.success && Array.isArray(json.data)
+            ? (json.data as Array<{
+                id: string;
+                namaDokumen: string;
+                namaFile: string | null;
+                fileUrl: string | null;
+                format: string;
+                deskripsi: string | null;
+                statusUnggah: string;
+              }>).filter((d) => d.statusUnggah && d.statusUnggah !== 'belum_unggah')
+            : [];
+        setDetailDocsState({ ormasId: targetId, docs: uploaded });
+      })
+      .catch(() => {
+        if (active) setDetailDocsState({ ormasId: targetId, docs: [] });
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedOrmasForDetail]);
 
   const handleCreateOrmas = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,7 +215,7 @@ export default function OrganisasiPage() {
       (item.ketuaUmum && item.ketuaUmum.toLowerCase().includes(q)) ||
       (item.nomorSk && item.nomorSk.toLowerCase().includes(q)) ||
       (item.alamat && item.alamat.toLowerCase().includes(q)) ||
-      ((item as any).distrik && (item as any).distrik.toLowerCase().includes(q));
+      (item.distrik && item.distrik.toLowerCase().includes(q));
     return matchesCategory && matchesSearch;
   });
 
@@ -168,10 +234,10 @@ export default function OrganisasiPage() {
     const timestamp = new Date().toISOString().slice(0, 10);
 
     if (type === 'resmi-only') {
-      const resmiList = ormasData.filter((i: any) => i.status === 'Resmi' || i.statusSk === 'Aktif');
+      const resmiList = ormasData.filter((i) => i.status === 'Resmi' || i.statusSk === 'Aktif');
       exportFullOrmasToExcel(resmiList, `Data_Full_Ormas_Resmi_Mimika_${timestamp}`);
     } else if (type === 'proses-only') {
-      const prosesList = ormasData.filter((i: any) => i.status !== 'Resmi' && i.statusSk !== 'Aktif');
+      const prosesList = ormasData.filter((i) => i.status !== 'Resmi' && i.statusSk !== 'Aktif');
       exportFullOrmasToExcel(prosesList, `Data_Full_Ormas_Dalam_Proses_Mimika_${timestamp}`);
     } else {
       // 2 Kategori Lengkap (Resmi & Dalam Proses) + Master Sheet
@@ -467,13 +533,16 @@ export default function OrganisasiPage() {
                     </span>
                   </div>
                 </th>
+                <th className="py-3 px-4 font-medium">Kelengkapan</th>
                 <th className="py-3 px-4 font-medium">Kontak</th>
                 <th className="py-3 px-4 text-right font-medium">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
               {sorted.length > 0 ? (
-                sorted.map((item) => (
+                sorted.map((item) => {
+                  const skor = item.kelengkapanPersen ?? 0;
+                  return (
                   <tr
                     key={item.id}
                     onClick={() => setSelectedOrmasForDetail(item)}
@@ -499,6 +568,19 @@ export default function OrganisasiPage() {
                     <td className="py-3.5 px-4">
                       <TableBadge status={item.statusSk} />
                     </td>
+                    <td className="py-3.5 px-4 min-w-[110px]">
+                      <div className="flex items-center justify-between text-[11px] mb-1">
+                        <span className="font-mono font-medium text-[#1D1D1F] dark:text-white">{skor}%</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            skor >= 80 ? 'bg-[#34C759]' : skor >= 50 ? 'bg-[#FF9F0A]' : 'bg-[#FF3B30]'
+                          }`}
+                          style={{ width: `${skor}%` }}
+                        />
+                      </div>
+                    </td>
                     <td className="py-3.5 px-4 text-[11px] text-[#86868B]">
                       <p className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">{item.telepon}</p>
                       <p className="truncate max-w-[140px]">{item.email}</p>
@@ -519,10 +601,11 @@ export default function OrganisasiPage() {
                       </button>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#86868B] font-medium">
+                  <td colSpan={9} className="py-12 text-center text-[#86868B] font-medium">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <svg className="w-10 h-10 text-[#C7C7CC] dark:text-[#48484A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -684,8 +767,147 @@ export default function OrganisasiPage() {
               </div>
             </dl>
 
+            {/* QR Code Profil Digital & Skor Kelengkapan Data (Inovasi Utama PKA) */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-stretch">
+              <div className="sm:col-span-4 bg-[#F5F5F7] dark:bg-white/[0.06] rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2">
+                <QrCodeSvg value={buildOrmasQrUrl(selectedOrmasForDetail.id)} size={104} />
+                <Link
+                  href={`/verifikasi/${selectedOrmasForDetail.id}`}
+                  target="_blank"
+                  className="text-[11px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline"
+                >
+                  Halaman Verifikasi QR &nearr;
+                </Link>
+              </div>
+
+              <div className="sm:col-span-8 bg-[#F5F5F7] dark:bg-white/[0.06] rounded-2xl p-4 flex flex-col justify-between gap-2.5">
+                <div>
+                  <div className="flex items-center justify-between text-[12px] mb-1.5">
+                    <span className="font-medium text-[#6E6E73] dark:text-[#98989D]">
+                      Skor Kelengkapan Data
+                    </span>
+                    <span className="font-mono font-semibold text-[#1D1D1F] dark:text-white">
+                      {selectedOrmasForDetail.kelengkapanPersen ?? 0}% ({selectedOrmasForDetail.kelengkapanKategori || 'Perlu Dilengkapi'})
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-black/[0.07] dark:bg-white/[0.1] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${
+                        (selectedOrmasForDetail.kelengkapanPersen ?? 0) >= 80
+                          ? 'bg-[#34C759]'
+                          : (selectedOrmasForDetail.kelengkapanPersen ?? 0) >= 50
+                          ? 'bg-[#FF9F0A]'
+                          : 'bg-[#FF3B30]'
+                      }`}
+                      style={{ width: `${selectedOrmasForDetail.kelengkapanPersen ?? 0}%` }}
+                    />
+                  </div>
+                </div>
+
+                {selectedOrmasForDetail.missingItems && selectedOrmasForDetail.missingItems.length > 0 ? (
+                  <div className="text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+                    <span className="font-medium text-[#1D1D1F] dark:text-white">Perlu dilengkapi: </span>
+                    {selectedOrmasForDetail.missingItems.slice(0, 3).join(', ')}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-[#1D8A38] dark:text-[#30D158] font-medium">
+                    Data identitas, legalitas, dan berkas lengkap.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Link
+                    href={`/dashboard/cetak?template=kartu&ormasId=${selectedOrmasForDetail.id}`}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] transition-colors"
+                  >
+                    Cetak Kartu Identitas
+                  </Link>
+                  <Link
+                    href={`/dashboard/cetak?template=profil&ormasId=${selectedOrmasForDetail.id}`}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-medium bg-[#0071E3] text-white hover:bg-[#0077ED] transition-colors"
+                  >
+                    Pusat Cetak 8 Dokumen
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* Media & Berkas Metadata Tersimpan */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#86868B]">
+                  Media &amp; Berkas Tersimpan ({detailDocs.length})
+                </h3>
+                {isLoadingDetailDocs && (
+                  <span className="text-[11px] text-[#86868B]">Memuat berkas...</span>
+                )}
+              </div>
+
+              {detailDocs.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {detailDocs.map((doc) => {
+                    const isImg = Boolean(doc.fileUrl && isImageDocument(doc.format, doc.namaFile));
+                    return (
+                      <div
+                        key={doc.id}
+                        className="p-3 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.06] flex items-center justify-between gap-2.5"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {isImg && doc.fileUrl ? (
+                            <a
+                              href={doc.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-10 h-10 rounded-lg overflow-hidden bg-white dark:bg-white/[0.08] shrink-0 border border-black/[0.06]"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={doc.fileUrl}
+                                alt={doc.namaDokumen}
+                                className="w-full h-full object-cover"
+                              />
+                            </a>
+                          ) : (
+                            <span className="w-8 h-8 rounded-lg bg-[#0071E3]/10 text-[#0071E3] text-[10px] font-semibold flex items-center justify-center shrink-0">
+                              {doc.format || 'PDF'}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-[12px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+                              {doc.namaDokumen}
+                            </p>
+                            <p className="text-[11px] text-[#86868B] truncate">
+                              {doc.deskripsi || doc.namaFile || 'Tersimpan di database'}
+                            </p>
+                          </div>
+                        </div>
+                        {doc.fileUrl && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <a
+                              href={doc.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-[#2C2C2E] text-[#0071E3] dark:text-[#0A84FF] hover:bg-black/[0.04] transition-colors"
+                            >
+                              Lihat
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                !isLoadingDetailDocs && (
+                  <p className="text-[12px] text-[#86868B] bg-[#F5F5F7] dark:bg-white/[0.05] rounded-xl px-3.5 py-2.5">
+                    Belum ada berkas atau media metadata yang diunggah pemohon.
+                  </p>
+                )
+              )}
+            </div>
+
             <p className="text-[11.5px] text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/10 rounded-xl px-3.5 py-2.5 font-medium">
-              Terverifikasi aktif oleh Badan Kesbangpol Kabupaten Mimika.
+              Tercatat dalam basis data MENOSIDAK KANDA Badan Kesbangpol Kabupaten Mimika.
             </p>
           </>
         )}
@@ -788,13 +1010,17 @@ export default function OrganisasiPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className={APPLE_MODAL_LABEL}>Distrik</label>
-            <input
-              type="text"
+            <select
               value={newOrmasForm.distrik}
               onChange={(e) => setNewOrmasForm({ ...newOrmasForm, distrik: e.target.value })}
-              placeholder="Mimika Baru"
-              className={APPLE_MODAL_INPUT}
-            />
+              className={APPLE_MODAL_SELECT}
+            >
+              {MIMIKA_DISTRICTS.map((d) => (
+                <option key={d.name} value={d.name}>
+                  Distrik {d.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className={APPLE_MODAL_LABEL}>Status SKT</label>

@@ -1,3 +1,6 @@
+import { parseFlexibleDate } from '@/lib/menosidak';
+import { RegisteredOrmas } from '@/types/dashboard';
+
 export interface OrmasCalendarItem {
   id: string;
   namaOrmas: string;
@@ -16,6 +19,52 @@ export interface OrmasCalendarItem {
 
 export const ORMAS_CALENDAR_DATA: OrmasCalendarItem[] = [];
 
+function toIsoDateOnly(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function mapRegisteredOrmasToCalendarItem(o: RegisteredOrmas): OrmasCalendarItem {
+  const startParsed =
+    parseFlexibleDate(o.tanggalTerbitSkt) ||
+    parseFlexibleDate(o.tanggalPendirian) ||
+    parseFlexibleDate(o.updatedAt) ||
+    new Date();
+
+  let expiryParsed =
+    parseFlexibleDate(o.masaBerlakuSkt) || parseFlexibleDate(o.tanggalBerlaku);
+
+  if (!expiryParsed) {
+    expiryParsed = new Date(startParsed);
+    expiryParsed.setFullYear(expiryParsed.getFullYear() + 5);
+  }
+
+  const yearsDiff = Math.max(
+    1,
+    Math.round(
+      (expiryParsed.getTime() - startParsed.getTime()) / (1000 * 60 * 60 * 24 * 365)
+    )
+  );
+
+  return {
+    id: o.id,
+    namaOrmas: o.namaOrmas,
+    singkatan: o.singkatan,
+    jenisOrmas: o.jenisOrmas,
+    nomorSk: o.nomorSk && o.nomorSk !== '-' ? o.nomorSk : 'Belum Terbit',
+    ketuaUmum: o.ketuaUmum || '-',
+    alamat: o.alamat || '-',
+    distrik: o.distrik || 'Mimika Baru',
+    telepon: o.telepon || '-',
+    email: o.email || '-',
+    tanggalMulai: toIsoDateOnly(startParsed),
+    tanggalKadaluarsa: toIsoDateOnly(expiryParsed),
+    masaBerlakuTahun: yearsDiff,
+  };
+}
+
 // Helper functions for expiry status detection
 export type ExpiryStatus = 'aktif' | 'segera_berakhir' | 'kadaluarsa';
 
@@ -26,7 +75,7 @@ export interface ExpiryCalculation {
   message: string;
 }
 
-export function calculateExpiryStatus(expiryDateStr: string, referenceDate: Date = new Date(2026, 8, 9)): ExpiryCalculation {
+export function calculateExpiryStatus(expiryDateStr: string, referenceDate: Date = new Date()): ExpiryCalculation {
   const expiry = new Date(expiryDateStr);
   const now = new Date(referenceDate);
   // Strip hours

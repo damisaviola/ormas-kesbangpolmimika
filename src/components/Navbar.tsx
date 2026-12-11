@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { isKesbangpolStaffRole, PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("beranda");
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{ role?: string } | null>(null);
 
   useEffect(() => {
     // Periksa status sesi login pengguna yang tersimpan di localStorage
@@ -35,10 +36,9 @@ export default function Navbar() {
   }, []);
 
   const isUserLoggedIn = Boolean(currentUser);
-  const dashboardHref =
-    currentUser?.role === "superadmin" || currentUser?.role === "verifikator"
-      ? "/dashboard"
-      : "/dashboard-ormas";
+  const dashboardHref = isKesbangpolStaffRole(currentUser?.role)
+    ? "/dashboard"
+    : "/dashboard-ormas";
 
   useEffect(() => {
     const handleScroll = () => {
@@ -49,7 +49,7 @@ export default function Navbar() {
       }
 
       // Active section detection
-      const sections = ["beranda", "statistik", "daftar-ormas", "alur-syarat", "kontak"];
+      const sections = ["beranda", "layanan", "statistik", "daftar-ormas", "kontak"];
       const scrollPos = window.scrollY + 180;
 
       for (const section of sections) {
@@ -76,7 +76,7 @@ export default function Navbar() {
         : "bg-transparent text-white border-b border-transparent h-24"
         }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-4">
+      <div className={`${PUBLIC_CONTAINER_CLASS} h-full flex items-center justify-between gap-4`}>
         {/* Logo Pemda & Kesbangpol + Title */}
         <a href="#beranda" className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -106,10 +106,7 @@ export default function Navbar() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className={`text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.04em] px-2 py-0.5 rounded-md shrink-0 ${isScrolled ? "bg-blue-50 text-blue-900" : "bg-white/10 text-amber-300 border border-white/10"}`}>
-                SI-ORMAS
-              </span>
-              <span className={`hidden sm:inline text-[11px] font-medium tracking-[0.06em] uppercase truncate ${isScrolled ? "text-[#6E6E73]" : "text-amber-200/85"}`}>
-                Meno Sodak Kanda
+                MENOSIDAK KANDA
               </span>
             </div>
             <h1 className={`text-xs sm:text-sm font-semibold tracking-[-0.015em] leading-tight transition-colors font-heading truncate mt-0.5 ${isScrolled ? "text-[#1D1D1F]" : "text-white"}`}>
@@ -122,9 +119,9 @@ export default function Navbar() {
         <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
           {[
             { id: "beranda", label: "Beranda" },
+            { id: "layanan", label: "Layanan" },
             { id: "statistik", label: "Statistik" },
             { id: "daftar-ormas", label: "Daftar Ormas" },
-            { id: "alur-syarat", label: "Alur & Syarat" },
             { id: "kontak", label: "Kontak" },
           ].map((link) => (
             <a
@@ -152,19 +149,21 @@ export default function Navbar() {
 
         {/* Action CTAs - Matte solid buttons */}
         <div className="hidden lg:flex items-center gap-3 shrink-0">
-          <a
-            href="#alur-syarat"
-            className={`whitespace-nowrap text-[13px] font-medium tracking-[-0.008em] px-3.5 py-2 rounded-full transition-colors ${isScrolled
-              ? "text-[#1D1D1F] hover:bg-black/[0.04]"
-              : "text-white/90 hover:bg-white/10"
-              }`}
-          >
-            Cek Syarat
-          </a>
+          {!isUserLoggedIn && (
+            <Link
+              href="/register"
+              className={`whitespace-nowrap text-[13px] font-medium tracking-[-0.008em] px-3.5 py-2 rounded-full transition-colors ${isScrolled
+                ? "text-[#1D1D1F] hover:bg-black/[0.04]"
+                : "text-white/90 hover:bg-white/10"
+                }`}
+            >
+              Buat Akun
+            </Link>
+          )}
           {isUserLoggedIn ? (
             <Link
               href={dashboardHref}
-              title={`Masuk ke Dashboard (${currentUser?.role === 'superadmin' || currentUser?.role === 'verifikator' ? 'Admin Kesbangpol' : 'Ormas'})`}
+              title={`Masuk ke Dashboard (${isKesbangpolStaffRole(currentUser?.role) ? 'Kesbangpol' : 'Ormas'})`}
               className={`whitespace-nowrap inline-flex items-center gap-2 text-[13px] font-medium tracking-[-0.008em] text-white px-5 py-2 rounded-full transition-colors active:scale-98 ${
                 isScrolled
                   ? "bg-[#0071E3] hover:bg-[#0077ED]"
@@ -188,7 +187,7 @@ export default function Navbar() {
               <svg className="w-4 h-4 text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
               </svg>
-              <span>Portal Login</span>
+              <span>Masuk Aplikasi</span>
             </Link>
           )}
         </div>
@@ -218,7 +217,7 @@ export default function Navbar() {
             : "bg-slate-950/95 text-white border-slate-800"
             }`}
         >
-          {["beranda", "statistik", "daftar-ormas", "alur-syarat", "kontak"].map((id) => (
+          {["beranda", "layanan", "statistik", "daftar-ormas", "kontak"].map((id) => (
             <a
               key={id}
               href={`#${id}`}
@@ -245,19 +244,28 @@ export default function Navbar() {
                 <svg className="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                 </svg>
-                <span>Dashboard ({currentUser?.role === 'superadmin' || currentUser?.role === 'verifikator' ? 'Admin' : 'Ormas'})</span>
+                <span>Dashboard ({isKesbangpolStaffRole(currentUser?.role) ? 'Admin' : 'Ormas'})</span>
               </Link>
             ) : (
-              <Link
-                href="/login"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full text-center text-sm font-bold text-white bg-blue-900 hover:bg-blue-800 py-3 rounded-xl shadow-md flex items-center justify-center gap-2"
-              >
-                <svg className="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-                </svg>
-                <span>Portal Login Petugas &amp; Ormas</span>
-              </Link>
+              <>
+                <Link
+                  href="/login"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="w-full text-center text-sm font-bold text-white bg-blue-900 hover:bg-blue-800 py-3 rounded-xl shadow-md flex items-center justify-center gap-2"
+                >
+                  <svg className="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                  </svg>
+                  <span>Masuk Aplikasi</span>
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="w-full text-center text-sm font-semibold py-2.5 rounded-xl border border-slate-200/30 hover:bg-white/10 transition-colors"
+                >
+                  Buat Akun
+                </Link>
+              </>
             )}
           </div>
         </div>

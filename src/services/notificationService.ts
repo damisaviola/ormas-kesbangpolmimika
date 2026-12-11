@@ -71,7 +71,9 @@ export function formatTimeAgo(dateInput: string | Date): string {
 export function playNotificationSound() {
   if (!isBrowser) return;
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return;
 
     const ctx = new AudioContextClass();
@@ -165,7 +167,7 @@ export async function fetchNotifications(
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
-          const withTimeAgo = json.data.map((item: any) => ({
+          const withTimeAgo = (json.data as SystemNotification[]).map((item) => ({
             ...item,
             timeAgo: formatTimeAgo(item.createdAt),
           }));
@@ -175,24 +177,12 @@ export async function fetchNotifications(
         }
       }
     } catch (err) {
-      console.warn('Gagal memuat notifikasi dari API, menggunakan cache lokal:', err);
+      console.warn('Gagal memuat notifikasi dari API:', err);
     } finally {
       inFlightRequests.delete(cacheKey);
     }
 
-    // Fallback cache lokal yang difilter
-    const cached = getCachedNotifications();
-    return cached
-      .filter((n) => {
-        if (role === 'all') return true;
-        if (n.recipientRole === 'all') return true;
-        if (n.recipientRole !== role) return false;
-        if (role === 'ormas' && ormasName && n.targetOrmas) {
-          return n.targetOrmas.toLowerCase() === ormasName.toLowerCase();
-        }
-        return true;
-      })
-      .map((n) => ({ ...n, timeAgo: formatTimeAgo(n.createdAt) }));
+    return [];
   })();
 
   inFlightRequests.set(cacheKey, fetchPromise);
@@ -339,7 +329,7 @@ export async function clearAllNotifications(
 export function subscribeToNotifications(callback: () => void) {
   if (!isBrowser) return () => {};
 
-  let debounceTimer: any = null;
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   const triggerDebounced = () => {
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
@@ -470,7 +460,7 @@ export function resolveNotificationLink(
     if (titleLower.includes('panduan') || msgLower.includes('panduan')) {
       return '/dashboard-ormas/panduan';
     }
-    if (titleLower.includes('profil') || category === ('profil' as any)) {
+    if (titleLower.includes('profil') || String(category) === 'profil') {
       return '/dashboard-ormas/profil';
     }
     // Default ormas adalah dashboard pengajuan / status permohonan SKT

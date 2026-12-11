@@ -3,8 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { OrmasSubmission } from '@/types/dashboard';
-import { getSubmissions, syncSubmissionsFromApi } from '@/services/submissionStorage';
-import { INITIAL_ORMAS_DATA } from '@/data/ormas-data';
+import { syncSubmissionsFromApi } from '@/services/submissionStorage';
 
 interface HeaderSearchBarProps {
   mode?: 'admin' | 'ormas';
@@ -56,9 +55,7 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   // Lazy-loaded data states to keep initial dashboard boot lightweight
-  const [submissions, setSubmissions] = useState<OrmasSubmission[]>(() =>
-    typeof window !== 'undefined' ? getSubmissions() : []
-  );
+  const [submissions, setSubmissions] = useState<OrmasSubmission[]>([]);
   const [ormasList, setOrmasList] = useState<SearchOrmasItem[]>([]);
   const [userList, setUserList] = useState<SearchUserItem[]>([]);
 
@@ -67,7 +64,7 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
     hasLoadedRef.current = true;
 
     syncSubmissionsFromApi().then((fresh) => {
-      if (fresh && fresh.length > 0) setSubmissions(fresh);
+      setSubmissions(fresh);
     });
 
     fetch('/api/ormas', { cache: 'no-store' })
@@ -75,33 +72,9 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
       .then((json) => {
         if (json.success && Array.isArray(json.data)) {
           setOrmasList(json.data);
-        } else {
-          setOrmasList(
-            INITIAL_ORMAS_DATA.map((o) => ({
-              id: String(o.id),
-              namaOrmas: o.nama,
-              singkatan: o.singkatan || '',
-              ketuaUmum: o.ketua,
-              distrik: o.distrik,
-              nomorSk: o.noSkt,
-              statusSk: o.status === 'Resmi' ? 'Aktif' : 'Proses',
-            }))
-          );
         }
       })
-      .catch(() => {
-        setOrmasList(
-          INITIAL_ORMAS_DATA.map((o) => ({
-            id: String(o.id),
-            namaOrmas: o.nama,
-            singkatan: o.singkatan || '',
-            ketuaUmum: o.ketua,
-            distrik: o.distrik,
-            nomorSk: o.noSkt,
-            statusSk: o.status === 'Resmi' ? 'Aktif' : 'Proses',
-          }))
-        );
-      });
+      .catch(() => {});
 
     if (mode === 'admin') {
       fetch('/api/pengguna?type=semua', { cache: 'no-store' })

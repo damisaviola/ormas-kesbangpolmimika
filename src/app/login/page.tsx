@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginUserAction } from "@/actions/auth";
+import { isKesbangpolStaffRole } from "@/lib/menosidak";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import {
   AUTH_INPUT_CLASS,
@@ -27,7 +28,7 @@ export default function LoginPage() {
     setErrorMessage("");
 
     if (!username || !password) {
-      setErrorMessage("Silakan isi Alamat E-Mail dan Kata Sandi Anda.");
+      setErrorMessage("Silakan isi Surel atau Nama Pengguna dan Kata Sandi Anda.");
       return;
     }
 
@@ -45,13 +46,13 @@ export default function LoginPage() {
       }
 
       if (typeof window !== "undefined") {
+        localStorage.removeItem("siormas_submissions_list");
+        localStorage.removeItem("siormas_notifications_cache_v1");
         localStorage.setItem("kesbangpol_user", JSON.stringify(result.user));
+        window.dispatchEvent(new Event("storage"));
       }
 
-      if (
-        result.user.role === "superadmin" ||
-        result.user.role === "verifikator"
-      ) {
+      if (isKesbangpolStaffRole(result.user.role)) {
         router.push("/dashboard");
       } else {
         router.push("/dashboard-ormas");
@@ -75,7 +76,7 @@ export default function LoginPage() {
         </>
       }
       leftDescription="Pengajuan SKT dan pengelolaan data organisasi kemasyarakatan Badan Kesbangpol Kabupaten Mimika."
-      maxWidthClass="max-w-[360px]"
+      maxWidthClass="max-w-[460px] lg:max-w-none"
     >
       <div>
         <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.028em] leading-tight text-[#1D1D1F] dark:text-white font-heading">
@@ -91,16 +92,16 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} className="mt-7 space-y-4">
         <div className="space-y-1.5">
           <label htmlFor="login-email" className={AUTH_LABEL_CLASS}>
-            Email
+            Surel atau Nama pengguna
           </label>
           <input
             id="login-email"
-            type="email"
-            autoComplete="email"
+            type="text"
+            autoComplete="username"
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="nama@email.com"
+            placeholder="nama@email.com atau nama pengguna"
             className={AUTH_INPUT_CLASS}
           />
         </div>
@@ -140,7 +141,7 @@ export default function LoginPage() {
           href="/register"
           className="font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline"
         >
-          Daftar sekarang
+          Buat akun
         </Link>
       </div>
     </AuthSplitLayout>

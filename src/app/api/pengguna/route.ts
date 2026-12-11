@@ -1,5 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import {
+  readJsonBody,
+  STAFF_ROLES,
+  validateCreateUserInput,
+  validateSafeId,
+  validateUpdateUserInput,
+  validationErrorResponse,
+} from '@/lib/validation';
 
 // GET: Mengambil daftar pengguna dari tabel terpisah: `admin_kesbangpol` & `user_pengajuan`
 export async function GET(req: NextRequest) {
@@ -22,12 +31,12 @@ export async function GET(req: NextRequest) {
       (!typeParam && !roleParam) ||
       typeParam === 'semua';
 
-    let formattedAdmins: any[] = [];
-    let formattedOrmas: any[] = [];
+    let formattedAdmins: Record<string, unknown>[] = [];
+    let formattedOrmas: Record<string, unknown>[] = [];
 
     // 1. Ambil data dari tabel `admin_kesbangpol`
     if (shouldFetchAdmin) {
-      const adminWhere: any = {};
+      const adminWhere: Prisma.AdminKesbangpolWhereInput = {};
       if (searchParam && searchParam.trim()) {
         const q = searchParam.trim();
         adminWhere.OR = [
@@ -80,7 +89,7 @@ export async function GET(req: NextRequest) {
 
     // 2. Ambil data dari tabel `user_pengajuan`
     if (shouldFetchOrmas) {
-      const ormasWhere: any = {};
+      const ormasWhere: Prisma.UserPengajuanWhereInput = {};
       if (searchParam && searchParam.trim()) {
         const q = searchParam.trim();
         ormasWhere.OR = [
@@ -118,15 +127,53 @@ export async function GET(req: NextRequest) {
         orderBy: { createdAt: 'desc' },
       });
 
+      const extraFields = await prisma.$queryRaw<
+        Array<{
+          id: string;
+          username: string | null;
+          ormas_id: string | null;
+          jabatan: string | null;
+          keterangan: string | null;
+        }>
+      >`SELECT id, username, ormas_id, jabatan, keterangan FROM user_pengajuan`;
+      const extraMap = new Map(extraFields.map((row) => [row.id, row]));
+
+      const linkedOrmasIds = Array.from(
+        new Set(extraFields.map((r) => r.ormas_id).filter((v): v is string => Boolean(v)))
+      );
+      const linkedOrmasList =
+        linkedOrmasIds.length > 0
+          ? await prisma.ormas.findMany({
+              where: { id: { in: linkedOrmasIds } },
+              select: {
+                id: true,
+                namaOrmas: true,
+                singkatan: true,
+                statusSkt: true,
+                teleponKantor: true,
+                pengajuan: {
+                  select: { id: true, nomorTiket: true, status: true, tanggalPengajuan: true },
+                  orderBy: { createdAt: 'desc' },
+                },
+              },
+            })
+          : [];
+      const linkedOrmasMap = new Map(linkedOrmasList.map((o) => [o.id, o]));
+
       formattedOrmas = ormasUsers.map((u) => {
-        const userOrmas = u.ormas?.[0];
+        const extra = extraMap.get(u.id);
+        const userOrmas =
+          u.ormas?.[0] || (extra?.ormas_id ? linkedOrmasMap.get(extra.ormas_id) : undefined);
         const latestPengajuan = userOrmas?.pengajuan?.[0];
         const instansiNama =
-          userOrmas?.namaOrmas || u.namaOrmas || 'Organisasi Kemasyarakatan';
+          userOrmas?.namaOrmas || u.namaOrmas || 'Belum Mengajukan';
 
         return {
           id: u.id,
           nama: u.nama,
+          username: extra?.username || null,
+          jabatan: extra?.jabatan || null,
+          keterangan: extra?.keterangan || null,
           email: u.email,
           nip: '-',
           nik: u.nik || '-',
@@ -150,7 +197,7 @@ export async function GET(req: NextRequest) {
             year: 'numeric',
           }),
           telepon: u.telepon || userOrmas?.teleponKantor || '-',
-          ormasId: userOrmas?.id || null,
+          ormasId: userOrmas?.id || extra?.ormas_id || null,
           ormasNama: instansiNama,
           singkatan: userOrmas?.singkatan || null,
           statusSkt:
@@ -178,17 +225,15 @@ export async function GET(req: NextRequest) {
 // POST: Membuat pengguna baru langsung di tabel yang sesuai (`admin_kesbangpol` atau `user_pengajuan`)
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { nama, email, password, role, instansi, telepon, nip, namaOrmas } = body;
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
 
-    if (!nama || !email || !password) {
-      return NextResponse.json(
-        { success: false, message: 'Nama, Email, dan Password wajib diisi!' },
-        { status: 400 }
-      );
+    const validated = validateCreateUserInput(parsed.data);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const { nama, email: cleanEmail, password, role, instansi, telepon, nip, namaOrmas } = validated.data;
 
     // Periksa apakah email sudah terdaftar di admin_kesbangpol atau user_pengajuan
     const existingAdmin = await prisma.adminKesbangpol.findUnique({
@@ -199,26 +244,33 @@ export async function POST(req: NextRequest) {
     });
 
     if (existingAdmin || existingPengajuan) {
-      return NextResponse.json(
-        { success: false, message: 'Alamat email ini sudah terdaftar di database sistem.' },
-        { status: 400 }
+      return validationErrorResponse(
+        { email: 'Alamat email ini sudah terdaftar di database sistem.' },
+        409
       );
     }
 
-    const isTargetAdmin = role === 'admin' || role === 'superadmin' || role === 'verifikator';
+    const isTargetAdmin = (STAFF_ROLES as readonly string[]).includes(role.toLowerCase());
+    const normalizeStaffRole = (val?: string | null) => {
+      const clean = String(val || '').toLowerCase();
+      if (clean === 'kepala_badan' || clean === 'kepala_bidang' || clean === 'verifikator') {
+        return clean;
+      }
+      return 'superadmin';
+    };
 
     if (isTargetAdmin) {
       // Simpan ke tabel `admin_kesbangpol`
       const newAdmin = await prisma.adminKesbangpol.create({
         data: {
-          nama: nama.trim(),
+          nama,
           email: cleanEmail,
           password: password,
-          role: role === 'verifikator' ? 'verifikator' : 'superadmin',
+          role: normalizeStaffRole(role),
           status: 'aktif',
-          instansi: instansi?.trim() || 'Badan Kesbangpol Kabupaten Mimika',
-          telepon: telepon?.trim() || null,
-          nip: nip?.trim() || null,
+          instansi: instansi || 'Badan Kesbangpol Kabupaten Mimika',
+          telepon,
+          nip,
         },
       });
 
@@ -229,16 +281,16 @@ export async function POST(req: NextRequest) {
       });
     } else {
       // Simpan ke tabel `user_pengajuan`
-      const ormasName = namaOrmas?.trim() || instansi?.trim() || `Ormas ${nama.trim()}`;
+      const ormasName = namaOrmas || instansi || `Ormas ${nama}`;
       const newPengajuan = await prisma.userPengajuan.create({
         data: {
-          nama: nama.trim(),
+          nama,
           email: cleanEmail,
           password: password,
           role: 'admin_ormas',
           status: 'aktif',
           namaOrmas: ormasName,
-          telepon: telepon?.trim() || null,
+          telepon,
         },
       });
 
@@ -250,7 +302,7 @@ export async function POST(req: NextRequest) {
           jenisOrmas: 'Sosial Kemasyarakatan',
           alamatSekretariat: 'Alamat sekretariat belum dilengkapi',
           distrik: 'Mimika Baru',
-          teleponKantor: telepon?.trim() || null,
+          teleponKantor: telepon,
           emailResmi: cleanEmail,
           statusSkt: 'Menunggu Verifikasi',
         },
@@ -275,28 +327,45 @@ export async function POST(req: NextRequest) {
 // PUT: Memperbarui data pengguna di tabel yang sesuai
 export async function PUT(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { id, nama, email, role, status, instansi, telepon, nip, password } = body;
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
 
-    if (!id) {
-      return NextResponse.json(
-        { success: false, message: 'ID pengguna wajib disertakan' },
-        { status: 400 }
-      );
+    const validated = validateUpdateUserInput(parsed.data);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
     }
+
+    const { id, nama, email, role, status, instansi, telepon, nip, password } = validated.data;
 
     // 1. Cek di tabel `admin_kesbangpol`
     const admin = await prisma.adminKesbangpol.findUnique({ where: { id } });
     if (admin) {
-      const updateData: any = {};
-      if (nama) updateData.nama = nama.trim();
-      if (email) updateData.email = email.toLowerCase().trim();
-      if (role) updateData.role = role === 'verifikator' ? 'verifikator' : 'superadmin';
+      if (email && email !== admin.email) {
+        const [dupAdmin, dupUser] = await Promise.all([
+          prisma.adminKesbangpol.findUnique({ where: { email } }),
+          prisma.userPengajuan.findUnique({ where: { email } }),
+        ]);
+        if (dupAdmin || dupUser) {
+          return validationErrorResponse({ email: 'Alamat email ini sudah digunakan akun lain.' }, 409);
+        }
+      }
+
+      const updateData: Prisma.AdminKesbangpolUpdateInput = {};
+      if (nama) updateData.nama = nama;
+      if (email) updateData.email = email;
+      if (role) {
+        const cleanRole = role.toLowerCase();
+        updateData.role = ['superadmin', 'kepala_badan', 'kepala_bidang', 'verifikator'].includes(
+          cleanRole
+        )
+          ? cleanRole
+          : 'superadmin';
+      }
       if (status) updateData.status = status;
-      if (instansi) updateData.instansi = instansi.trim();
-      if (telepon !== undefined) updateData.telepon = telepon && telepon.trim() ? telepon.trim() : null;
-      if (nip !== undefined) updateData.nip = nip && nip.trim() ? nip.trim() : null;
-      if (password && password.trim()) updateData.password = password.trim();
+      if (instansi) updateData.instansi = instansi;
+      if (telepon !== undefined) updateData.telepon = telepon;
+      if (nip !== undefined) updateData.nip = nip;
+      if (password) updateData.password = password;
 
       const updated = await prisma.adminKesbangpol.update({
         where: { id },
@@ -313,24 +382,48 @@ export async function PUT(req: NextRequest) {
     // 2. Cek di tabel `user_pengajuan`
     const ormasUser = await prisma.userPengajuan.findUnique({ where: { id } });
     if (ormasUser) {
-      const updateData: any = {};
-      if (nama) updateData.nama = nama.trim();
-      if (email) updateData.email = email.toLowerCase().trim();
+      if (email && email !== ormasUser.email) {
+        const [dupAdmin, dupUser] = await Promise.all([
+          prisma.adminKesbangpol.findUnique({ where: { email } }),
+          prisma.userPengajuan.findUnique({ where: { email } }),
+        ]);
+        if (dupAdmin || dupUser) {
+          return validationErrorResponse({ email: 'Alamat email ini sudah digunakan akun lain.' }, 409);
+        }
+      }
+
+      const updateData: Prisma.UserPengajuanUpdateInput = {};
+      if (nama) updateData.nama = nama;
+      if (email) updateData.email = email;
       if (status) updateData.status = status;
-      if (instansi) updateData.namaOrmas = instansi.trim();
-      if (telepon !== undefined) updateData.telepon = telepon && telepon.trim() ? telepon.trim() : null;
-      if (password && password.trim()) updateData.password = password.trim();
+      if (instansi) updateData.namaOrmas = instansi;
+      if (telepon !== undefined) updateData.telepon = telepon;
+      if (password) updateData.password = password;
 
       const updated = await prisma.userPengajuan.update({
         where: { id },
         data: updateData,
       });
 
-      // Update nama ormas jika instansi diubah
-      if (instansi) {
+      // Jika diaktifkan/disetujui, tautkan ke Ormas terkait bila Ormas belum memiliki akun pemilik
+      if (status === 'aktif') {
+        const extraRows = await prisma.$queryRaw<Array<{ ormas_id: string | null }>>`
+          SELECT ormas_id FROM user_pengajuan WHERE id = ${id} LIMIT 1
+        `;
+        const linkedOrmasId = extraRows[0]?.ormas_id;
+        if (linkedOrmasId) {
+          await prisma.ormas.updateMany({
+            where: { id: linkedOrmasId, userId: null },
+            data: { userId: id },
+          });
+        }
+      }
+
+      // Update nama ormas jika instansi diubah (kecuali label fallback placeholder)
+      if (instansi && instansi !== 'Belum Mengajukan' && instansi !== 'Organisasi Kemasyarakatan') {
         await prisma.ormas.updateMany({
           where: { userId: id },
-          data: { namaOrmas: instansi.trim() },
+          data: { namaOrmas: instansi },
         });
       }
 
@@ -359,14 +452,11 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const id = searchParams.get('id');
-
-    if (!id) {
-      return NextResponse.json(
-        { success: false, message: 'ID pengguna wajib disertakan' },
-        { status: 400 }
-      );
+    const validId = validateSafeId(searchParams.get('id'), 'ID pengguna');
+    if (!validId.ok) {
+      return validationErrorResponse(validId.errors);
     }
+    const id = validId.data;
 
     // 1. Cek di tabel `admin_kesbangpol`
     const admin = await prisma.adminKesbangpol.findUnique({ where: { id } });

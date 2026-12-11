@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
+import {
+  readJsonBody,
+  validateCreatePengurusInput,
+  validateSafeId,
+  validateUpdatePengurusInput,
+  validationErrorResponse,
+} from '@/lib/validation';
 
 // Helper untuk serialize metadata tambahan anggota ke fotoUrl
 function serializeExtraData(extra: {
@@ -73,63 +81,82 @@ async function safeLogActivity(data: {
   oleh: string;
 }) {
   try {
-    if ((prisma as any).logAktivitas?.create) {
-      await (prisma as any).logAktivitas.create({ data });
-    }
+    await prisma.logAktivitas.create({
+      data: {
+        namaOrmas: data.namaOrmas ?? null,
+        ormasId: data.ormasId ?? null,
+        userEmail: data.userEmail ?? null,
+        aktivitas: data.aktivitas,
+        pesan: data.pesan,
+        oleh: data.oleh,
+      },
+    });
   } catch (err) {
     console.warn('safeLogActivity notice:', err);
   }
 }
 
 /**
- * GET: Mengambil daftar pengurus & anggota ormas
- * Parameter: ormasId ATAU namaOrmas ATAU userEmail
+ * GET: Mengambil daftar pengurus & anggota ormas sesuai akun/organisasi terkait
  */
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const ormasIdParam = searchParams.get('ormasId');
-    const namaOrmasParam = searchParams.get('namaOrmas');
-    const userEmailParam = searchParams.get('userEmail');
+    const session = await getServerSession();
+    const hasOrmasIdParam = searchParams.has('ormasId');
+    const hasNamaParam = searchParams.has('namaOrmas');
+    const hasEmailParam = searchParams.has('userEmail');
 
-    let ormasId = ormasIdParam;
+    const ormasIdParam = searchParams.get('ormasId')?.trim() || '';
+    const namaOrmasParam = searchParams.get('namaOrmas')?.trim() || '';
+    const userEmailParam = searchParams.get('userEmail')?.trim().toLowerCase() || '';
+    const effectiveEmail =
+      session?.userType === 'ormas' ? session.email.toLowerCase().trim() : userEmailParam;
 
-    if (!ormasId && userEmailParam) {
-      const cleanEmail = userEmailParam.toLowerCase().trim();
+    let ormasId: string | null = ormasIdParam || null;
+
+    if (!ormasId && (session?.userType === 'ormas' || effectiveEmail)) {
       const userOrmas = await prisma.ormas.findFirst({
         where: {
           OR: [
-            { emailResmi: cleanEmail },
-            { user: { email: cleanEmail } },
+            ...(session?.userType === 'ormas' ? [{ userId: session.id }] : []),
+            ...(effectiveEmail
+              ? [{ emailResmi: effectiveEmail }, { user: { email: effectiveEmail } }]
+              : []),
           ],
+          ...(namaOrmasParam ? { namaOrmas: { contains: namaOrmasParam } } : {}),
         },
+        orderBy: { createdAt: 'desc' },
       });
       if (userOrmas) {
         ormasId = userOrmas.id;
       }
     }
 
-    if (!ormasId && namaOrmasParam) {
+    if (!ormasId && namaOrmasParam && namaOrmasParam !== 'Organisasi Baru') {
       const ormas = await prisma.ormas.findFirst({
         where: {
           OR: [
+            { namaOrmas: { equals: namaOrmasParam } },
             { namaOrmas: { contains: namaOrmasParam } },
-            { singkatan: { contains: namaOrmasParam } },
+            { singkatan: { equals: namaOrmasParam } },
           ],
         },
+        orderBy: { createdAt: 'desc' },
       });
       if (ormas) {
         ormasId = ormas.id;
       }
     }
 
-    let whereClause: any = {};
-    if (ormasId) {
-      whereClause.ormasId = ormasId;
+    const isScopedRequest =
+      hasOrmasIdParam || hasNamaParam || hasEmailParam || session?.userType === 'ormas';
+    if (isScopedRequest && !ormasId) {
+      return NextResponse.json({ success: true, data: [] });
     }
 
     const list = await prisma.pengurus.findMany({
-      where: whereClause,
+      where: ormasId ? { ormasId } : {},
       include: {
         ormas: {
           select: {
@@ -166,92 +193,101 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, data: formatted });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error fetching pengurus/anggota:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal mengambil data anggota/pengurus', error: error?.message },
+      { success: false, message: 'Gagal mengambil data anggota/pengurus', error: message },
       { status: 500 }
     );
   }
 }
 
 /**
- * POST: Menambah data anggota / pengurus baru
+ * POST: Menambah data anggota / pengurus baru ke organisasi milik akun terkait
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const session = await getServerSession();
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
+
+    const validated = validateCreatePengurusInput(parsed.data);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
+    }
+
     const {
       ormasId: rawOrmasId,
       namaOrmas,
       userEmail,
       nama,
       nik,
-      jabatan = 'Anggota',
-      telepon = '-',
-      email = '',
-      alamat = '-',
-      jk = 'Laki-laki',
-      tempatLahir = '',
-      tanggalLahir = '',
-      golDarah = 'A',
-      pekerjaan = '',
-      fotoUrl = null,
+      jabatan,
+      telepon,
+      email,
+      alamat,
+      jk,
+      tempatLahir,
+      tanggalLahir,
+      golDarah,
+      pekerjaan,
+      fotoUrl,
       actorName,
-    } = body;
+    } = validated.data;
 
-    if (!nama || !nama.trim()) {
-      return NextResponse.json({ success: false, message: 'Nama lengkap wajib diisi!' }, { status: 400 });
-    }
+    let targetOrmasId = rawOrmasId ? String(rawOrmasId).trim() : null;
+    const effectiveEmail =
+      session?.userType === 'ormas'
+        ? session.email.toLowerCase().trim()
+        : userEmail
+        ? String(userEmail).toLowerCase().trim()
+        : '';
 
-    let targetOrmasId = rawOrmasId;
-
-    if (!targetOrmasId && userEmail) {
-      const cleanEmail = userEmail.toLowerCase().trim();
+    if (!targetOrmasId && (session?.userType === 'ormas' || effectiveEmail)) {
       const userOrmas = await prisma.ormas.findFirst({
         where: {
           OR: [
-            { emailResmi: cleanEmail },
-            { user: { email: cleanEmail } },
+            ...(session?.userType === 'ormas' ? [{ userId: session.id }] : []),
+            ...(effectiveEmail
+              ? [{ emailResmi: effectiveEmail }, { user: { email: effectiveEmail } }]
+              : []),
           ],
+          ...(namaOrmas ? { namaOrmas: { contains: String(namaOrmas).trim() } } : {}),
         },
+        orderBy: { createdAt: 'desc' },
       });
       if (userOrmas) {
         targetOrmasId = userOrmas.id;
       }
     }
 
-    if (!targetOrmasId && namaOrmas) {
+    if (!targetOrmasId && namaOrmas && String(namaOrmas).trim() !== 'Organisasi Baru') {
+      const cleanNama = String(namaOrmas).trim();
       const ormas = await prisma.ormas.findFirst({
         where: {
           OR: [
-            { namaOrmas: { contains: namaOrmas } },
-            { singkatan: { contains: namaOrmas } },
+            { namaOrmas: { equals: cleanNama } },
+            { namaOrmas: { contains: cleanNama } },
+            { singkatan: { equals: cleanNama } },
           ],
         },
+        orderBy: { createdAt: 'desc' },
       });
       if (ormas) {
         targetOrmasId = ormas.id;
       }
     }
 
-    // Jika masih belum ada ormas terdaftar, ambil ormas pertama atau buat record awal
     if (!targetOrmasId) {
-      const firstOrmas = await prisma.ormas.findFirst({ orderBy: { createdAt: 'desc' } });
-      if (firstOrmas) {
-        targetOrmasId = firstOrmas.id;
-      } else {
-        return NextResponse.json(
-          { success: false, message: 'Data Organisasi belum terdaftar. Silakan daftarkan nama ormas terlebih dahulu.' },
-          { status: 400 }
-        );
-      }
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Data Organisasi belum terdaftar untuk akun ini. Silakan ajukan organisasi terlebih dahulu.',
+        },
+        { status: 400 }
+      );
     }
-
-    // Generate NIK fallback jika kosong (16 digit standar Indonesia Papua: 9109...)
-    const cleanNik = nik && nik.trim()
-      ? nik.trim()
-      : `9109${Math.floor(100000000000 + Math.random() * 900000000000)}`;
 
     const extraSerialized = serializeExtraData({
       jk,
@@ -259,18 +295,18 @@ export async function POST(req: NextRequest) {
       tanggalLahir,
       golDarah,
       pekerjaan,
-      fotoUrl,
+      fotoUrl: fotoUrl ?? undefined,
     });
 
     const newPengurus = await prisma.pengurus.create({
       data: {
         ormasId: targetOrmasId,
-        nama: nama.trim(),
-        nik: cleanNik,
-        jabatan: jabatan || 'Anggota',
-        telepon: telepon || '-',
-        email: email && email.trim() ? email.trim() : null,
-        alamat: alamat || 'Kabupaten Mimika',
+        nama,
+        nik,
+        jabatan,
+        telepon,
+        email,
+        alamat,
         fotoUrl: extraSerialized,
       },
       include: {
@@ -316,10 +352,11 @@ export async function POST(req: NextRequest) {
         createdAt: newPengurus.createdAt,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error creating pengurus/anggota:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal menambahkan anggota ke database', error: error?.message },
+      { success: false, message: 'Gagal menambahkan anggota ke database', error: message },
       { status: 500 }
     );
   }
@@ -330,7 +367,14 @@ export async function POST(req: NextRequest) {
  */
 export async function PUT(req: NextRequest) {
   try {
-    const body = await req.json();
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
+
+    const validated = validateUpdatePengurusInput(parsed.data);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
+    }
+
     const {
       id,
       nama,
@@ -346,11 +390,7 @@ export async function PUT(req: NextRequest) {
       pekerjaan,
       fotoUrl,
       actorName,
-    } = body;
-
-    if (!id) {
-      return NextResponse.json({ success: false, message: 'ID anggota wajib disertakan' }, { status: 400 });
-    }
+    } = validated.data;
 
     const existing = await prisma.pengurus.findUnique({
       where: { id },
@@ -369,17 +409,17 @@ export async function PUT(req: NextRequest) {
       tanggalLahir: tanggalLahir !== undefined ? tanggalLahir : prevExtra.tanggalLahir,
       golDarah: golDarah !== undefined ? golDarah : prevExtra.golDarah,
       pekerjaan: pekerjaan !== undefined ? pekerjaan : prevExtra.pekerjaan,
-      fotoUrl: fotoUrl !== undefined ? fotoUrl : prevExtra.fotoUrl,
+      fotoUrl: fotoUrl !== undefined ? (fotoUrl ?? undefined) : prevExtra.fotoUrl,
     });
 
     const updated = await prisma.pengurus.update({
       where: { id },
       data: {
-        nama: nama ? nama.trim() : existing.nama,
-        nik: nik ? nik.trim() : existing.nik,
-        jabatan: jabatan ? jabatan.trim() : existing.jabatan,
+        nama: nama ?? existing.nama,
+        nik: nik !== undefined ? nik : existing.nik,
+        jabatan: jabatan ?? existing.jabatan,
         telepon: telepon !== undefined ? telepon : existing.telepon,
-        email: email !== undefined ? (email && email.trim() ? email.trim() : null) : existing.email,
+        email: email !== undefined ? email : existing.email,
         alamat: alamat !== undefined ? alamat : existing.alamat,
         fotoUrl: extraSerialized,
       },
@@ -418,10 +458,11 @@ export async function PUT(req: NextRequest) {
         updatedAt: updated.updatedAt,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error updating pengurus/anggota:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal memperbarui data anggota', error: error?.message },
+      { success: false, message: 'Gagal memperbarui data anggota', error: message },
       { status: 500 }
     );
   }
@@ -449,12 +490,13 @@ export async function DELETE(req: NextRequest) {
       }
     }
 
-    if (!id) {
-      return NextResponse.json({ success: false, message: 'ID anggota wajib disertakan' }, { status: 400 });
+    const validId = validateSafeId(id, 'ID anggota');
+    if (!validId.ok) {
+      return validationErrorResponse(validId.errors);
     }
 
     const existing = await prisma.pengurus.findUnique({
-      where: { id },
+      where: { id: validId.data },
       include: { ormas: { select: { namaOrmas: true } } },
     });
 
@@ -462,7 +504,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Data anggota tidak ditemukan' }, { status: 404 });
     }
 
-    await prisma.pengurus.delete({ where: { id } });
+    await prisma.pengurus.delete({ where: { id: validId.data } });
 
     // Catat log secara aman
     const ormasNameDisplay = existing.ormas?.namaOrmas || 'Ormas';
@@ -478,10 +520,11 @@ export async function DELETE(req: NextRequest) {
       success: true,
       message: `Data anggota "${existing.nama}" berhasil dihapus dari database!`,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error deleting pengurus/anggota:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal menghapus anggota', error: error?.message },
+      { success: false, message: 'Gagal menghapus anggota', error: message },
       { status: 500 }
     );
   }

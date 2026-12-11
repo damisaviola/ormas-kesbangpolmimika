@@ -1,73 +1,4 @@
-import {
-  OrmasSubmission,
-  RegisteredOrmas,
-  UserAccount,
-  JenisOrmasItem,
-  JabatanItem,
-  DashboardMetric,
-} from '@/types/dashboard';
-
-export const INITIAL_METRICS: DashboardMetric[] = [
-  {
-    title: 'Total Ormas Terdaftar',
-    value: '0',
-    change: '0%',
-    trend: 'neutral',
-    description: 'Terdaftar di Kesbangpol Mimika',
-  },
-  {
-    title: 'Pengajuan Masuk',
-    value: '0',
-    change: '0%',
-    trend: 'neutral',
-    description: 'Bulan ini (Menunggu & Proses)',
-  },
-  {
-    title: 'Pengajuan Disetujui',
-    value: '0',
-    change: '0%',
-    trend: 'neutral',
-    description: 'Telah memiliki SKT / SK',
-  },
-  {
-    title: 'Verifikasi Ditolak/Revisi',
-    value: '0',
-    change: '0%',
-    trend: 'neutral',
-    description: 'Perlu kelengkapan berkas',
-  },
-];
-
-export const INITIAL_SUBMISSIONS: OrmasSubmission[] = [];
-
-export const INITIAL_REGISTERED_ORMAS: RegisteredOrmas[] = [];
-
-export const INITIAL_USERS: UserAccount[] = [
-  {
-    id: 'USR-001',
-    nama: 'Administrator Utama',
-    email: 'admin.kesbangpol@mimikakab.go.id',
-    nip: '19850423 201001 1 002',
-    role: 'admin',
-    status: 'aktif',
-    instansi: 'Badan Kesbangpol Kabupaten Mimika',
-    terakhirLogin: '28 Agt 2026, 06:10 WIT',
-    tanggalDaftar: '01 Jan 2024, 08:00 WIT',
-    telepon: '0811-480-1234',
-  },
-  {
-    id: 'USR-ORMAS-001',
-    nama: 'Ketua Ormas Pemuda Mimika',
-    email: 'ormas@mimika.go.id',
-    nip: '-',
-    role: 'pengguna',
-    status: 'aktif',
-    instansi: 'Forum Pemuda Peduli Mimika',
-    terakhirLogin: 'Baru saja',
-    tanggalDaftar: '01 Agt 2026, 10:00 WIT',
-    telepon: '0812-3456-7890',
-  },
-];
+import { JenisOrmasItem, JabatanItem } from '@/types/dashboard';
 
 export const INITIAL_JENIS_ORMAS: JenisOrmasItem[] = [
   {
@@ -75,7 +6,7 @@ export const INITIAL_JENIS_ORMAS: JenisOrmasItem[] = [
     kode: 'ORMAS',
     namaJenis: 'ORMAS',
     deskripsi: 'Organisasi Kemasyarakatan umum di Kabupaten Mimika.',
-    jumlahOrmas: 120,
+    jumlahOrmas: 0,
     status: 'aktif',
   },
   {
@@ -83,7 +14,7 @@ export const INITIAL_JENIS_ORMAS: JenisOrmasItem[] = [
     kode: 'FKUB',
     namaJenis: 'FKUB',
     deskripsi: 'Forum Kerukunan Umat Beragama Kabupaten Mimika.',
-    jumlahOrmas: 2,
+    jumlahOrmas: 0,
     status: 'aktif',
   },
 ];

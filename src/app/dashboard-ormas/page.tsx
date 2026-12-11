@@ -5,35 +5,36 @@ import Link from 'next/link';
 import Image from 'next/image';
 import OrmasDashboardLoading from '@/app/dashboard-ormas/loading';
 import OrmasSubmissionModal, { OrmasSubmissionPayload } from '@/components/dashboard/OrmasSubmissionModal';
-import { INITIAL_TIMELINE_STEPS, INITIAL_DOKUMEN_PERSYARATAN } from '@/data/ormas-dashboard-data';
+import { AppleModal, APPLE_MODAL_BTN_PRIMARY, APPLE_MODAL_BTN_SECONDARY } from '@/components/dashboard/AppleModal';
+import TableBadge from '@/components/dashboard/TableBadge';
+import { INITIAL_TIMELINE_STEPS } from '@/data/ormas-dashboard-data';
+import { calculateUnifiedOrganisasiProgress } from '@/lib/menosidak';
 import { exportToCsv, printBuktiTandaTerimaPdf } from '@/utils/exportUtils';
 
-// Helper perhitungan estimasi penyelesaian SKT berdasarkan SOP Kesbangpol 5-7 hari kerja
 function calculateEstimatedCompletion(dateStr?: string | Date, currentStatus?: string) {
   const isDone = currentStatus === 'Disetujui' || currentStatus === 'disetujui' || currentStatus === 'resmi';
   if (isDone) {
     return {
-      estimasiDate: 'SKT Telah Terbit',
-      estimasiText: 'Proses Selesai',
+      estimasiDate: 'SKT Terbit',
+      estimasiText: 'Selesai diverifikasi',
     };
   }
 
   if (!dateStr || dateStr === '-') {
     return {
-      estimasiDate: '± 5-7 Hari Kerja',
-      estimasiText: 'Setelah Berkas Diajukan',
+      estimasiDate: '5–7 Hari Kerja',
+      estimasiText: 'Setelah pengajuan dikirim',
     };
   }
 
   const baseDate = new Date(dateStr);
   if (isNaN(baseDate.getTime())) {
     return {
-      estimasiDate: '± 5-7 Hari Kerja',
-      estimasiText: 'SOP Pelayanan Kesbangpol',
+      estimasiDate: '5–7 Hari Kerja',
+      estimasiText: 'SOP Bakesbangpol Mimika',
     };
   }
 
-  // Tambahkan 5 hari kerja (Senin - Jumat) dari tanggal pengajuan
   const targetDate = new Date(baseDate);
   let addedWorkingDays = 0;
   while (addedWorkingDays < 5) {
@@ -51,15 +52,8 @@ function calculateEstimatedCompletion(dateStr?: string | Date, currentStatus?: s
   });
 
   const now = new Date();
-  const diffTime = targetDate.getTime() - now.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-  let countdownText = '± 5 Hari Kerja Lagi';
-  if (diffDays <= 0) {
-    countdownText = 'Tahap Finalisasi Verifikasi';
-  } else {
-    countdownText = `± ${Math.min(diffDays, 5)} Hari Kerja Lagi`;
-  }
+  const diffDays = Math.ceil((targetDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const countdownText = diffDays <= 0 ? 'Tahap finalisasi' : `± ${Math.min(diffDays, 5)} hari kerja lagi`;
 
   return {
     estimasiDate: formattedTargetDate,
@@ -80,6 +74,9 @@ interface SubmissionResponseItem {
   status?: string;
   totalDokumen?: number;
   totalAnggota?: number;
+  kelengkapanPersen?: number;
+  kelengkapanCompleted?: number;
+  kelengkapanTotal?: number;
   catatan?: string;
   petugasVerifikator?: string;
 }
@@ -88,10 +85,8 @@ export default function OrmasBerandaPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
-  const [showPrintToast, setShowPrintToast] = useState(false);
   const [copiedTicket, setCopiedTicket] = useState(false);
 
-  // Active logged-in user state
   const [currentUser, setCurrentUser] = useState<{
     id?: string;
     nama?: string;
@@ -99,14 +94,9 @@ export default function OrmasBerandaPage() {
     role?: string;
     ormasNama?: string;
     singkatan?: string;
-    jenisOrmas?: string;
-    nomorTiket?: string;
-    statusSkt?: string;
   } | null>(null);
 
   const [hasSubmission, setHasSubmission] = useState(false);
-
-  // Active submission data state
   const [submission, setSubmission] = useState<{
     id?: string;
     ormasId?: string;
@@ -117,8 +107,11 @@ export default function OrmasBerandaPage() {
     tanggalPengajuan: string;
     tanggalPengajuanRaw?: string;
     status: string;
-    stepNumber: number; // 0: belum, 1: pengisian/revisi, 2: verifikasi administrasi, 3: verifikasi lapangan, 4: SKT terbit
+    stepNumber: number;
     totalDokumen: number;
+    kelengkapanPersen: number;
+    kelengkapanCompleted: number;
+    kelengkapanTotal: number;
     catatan?: string;
     petugasVerifikator?: string;
     estimasiTerbit: string;
@@ -127,74 +120,24 @@ export default function OrmasBerandaPage() {
     namaOrmas: '',
     singkatan: '',
     jenisOrmas: 'Organisasi Kemasyarakatan',
-    nomorTiket: '',
-    tanggalPengajuan: '',
+    nomorTiket: '-',
+    tanggalPengajuan: '-',
     status: 'Belum Diajukan',
     stepNumber: 0,
     totalDokumen: 0,
-    estimasiTerbit: '± 5-7 Hari Kerja',
-    estimasiHariLagi: 'Setelah Berkas Diajukan',
+    kelengkapanPersen: 0,
+    kelengkapanCompleted: 0,
+    kelengkapanTotal: 25,
+    estimasiTerbit: '5–7 Hari Kerja',
+    estimasiHariLagi: 'Setelah pengajuan dikirim',
   });
 
-  const [submissionToast, setSubmissionToast] = useState<{
-    show: boolean;
-    ticket: string;
-    nama: string;
-  }>({ show: false, ticket: '', nama: '' });
+  const [totalAnggota, setTotalAnggota] = useState(0);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const [totalAnggota, setTotalAnggota] = useState<number>(0);
-
-  const handleCopyTicket = (ticket: string) => {
-    if (!ticket || ticket === '-') return;
-    navigator.clipboard.writeText(ticket);
-    setCopiedTicket(true);
-    setTimeout(() => setCopiedTicket(false), 2500);
-  };
-
-  const handleExportSubmissionCsv = () => {
-    if (!hasSubmission) {
-      setShowPrintToast(true);
-      setTimeout(() => setShowPrintToast(false), 3000);
-      return;
-    }
-
-    const headers = [
-      'Nomor Tiket Registrasi',
-      'Nama Organisasi',
-      'Singkatan',
-      'Jenis Ormas',
-      'Tanggal Pengajuan',
-      'Status Verifikasi',
-      'Estimasi Penyelesaian',
-      'Petugas Verifikator',
-      'Catatan Petugas',
-    ];
-
-    const rows = [
-      [
-        submission.nomorTiket,
-        submission.namaOrmas,
-        submission.singkatan || '',
-        submission.jenisOrmas,
-        submission.tanggalPengajuan,
-        submission.status,
-        submission.estimasiTerbit,
-        submission.petugasVerifikator || 'Tim Verifikasi Bakesbangpol Mimika',
-        submission.catatan || 'Berkas dalam proses verifikasi',
-      ],
-    ];
-
-    const safeTicket = submission.nomorTiket.replace(/[^a-zA-Z0-9_-]/g, '_');
-    exportToCsv(`Tanda_Terima_${safeTicket}`, headers, rows);
-  };
-
-  const handlePrintSubmissionPdf = () => {
-    if (!hasSubmission) {
-      setShowPrintToast(true);
-      setTimeout(() => setShowPrintToast(false), 3000);
-      return;
-    }
-    printBuktiTandaTerimaPdf(submission);
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 4000);
   };
 
   useEffect(() => {
@@ -239,11 +182,8 @@ export default function OrmasBerandaPage() {
             formattedStatus = 'Ditolak';
             step = 0;
           } else if (rawStatus === 'revisi' || rawStatus === 'perlu_revisi') {
-            formattedStatus = 'Perlu Perbaikan Berkas';
+            formattedStatus = 'Perlu Perbaikan';
             step = 1;
-          } else if (rawStatus === 'ditangguhkan') {
-            formattedStatus = 'Ditangguhkan';
-            step = 2;
           }
 
           const est = calculateEstimatedCompletion(
@@ -252,32 +192,22 @@ export default function OrmasBerandaPage() {
           );
 
           const namaOrmasResolved = targetSubmission.namaOrmas || '';
-          let realDocCount = targetSubmission.totalDokumen ?? 0;
+          const realDocCount = targetSubmission.totalDokumen ?? 0;
           let realAnggotaCount = targetSubmission.totalAnggota ?? 0;
 
           if (namaOrmasResolved) {
             try {
-              const docParams = new URLSearchParams({ namaOrmas: namaOrmasResolved });
-              if (targetSubmission.id) docParams.append('pengajuanId', String(targetSubmission.id));
-              const docRes = await fetch(`/api/dokumen?${docParams.toString()}`, { cache: 'no-store' });
-              const docJson = await docRes.json();
-              if (docJson.success && Array.isArray(docJson.data)) {
-                realDocCount = docJson.data.length;
-              }
-            } catch {
-              // gunakan totalDokumen dari pengajuan jika fetch dokumen gagal
-            }
-
-            try {
-              const memParams = new URLSearchParams({ namaOrmas: namaOrmasResolved });
-              if (emailToSearch) memParams.append('userEmail', emailToSearch);
+              const memParams = new URLSearchParams();
+              if (targetSubmission.ormasId) memParams.set('ormasId', String(targetSubmission.ormasId));
+              memParams.set('namaOrmas', namaOrmasResolved);
+              if (emailToSearch) memParams.set('userEmail', emailToSearch);
               const memRes = await fetch(`/api/pengurus?${memParams.toString()}`, { cache: 'no-store' });
               const memJson = await memRes.json();
               if (memJson.success && Array.isArray(memJson.data)) {
                 realAnggotaCount = memJson.data.length;
               }
             } catch {
-              // abaikan jika endpoint pengurus belum siap
+              // Abaikan fallback
             }
           }
 
@@ -290,11 +220,14 @@ export default function OrmasBerandaPage() {
             singkatan: targetSubmission.singkatan || '',
             jenisOrmas: targetSubmission.jenisOrmas || 'Organisasi Kemasyarakatan',
             nomorTiket: targetSubmission.nomorRegistrasi || targetSubmission.nomorTiket || targetSubmission.id || '-',
-            tanggalPengajuan: targetSubmission.tanggalPengajuan || new Date().toLocaleDateString('id-ID'),
+            tanggalPengajuan: targetSubmission.tanggalPengajuan || '-',
             tanggalPengajuanRaw: targetSubmission.tanggalPengajuanRaw,
             status: formattedStatus,
             stepNumber: step,
             totalDokumen: realDocCount,
+            kelengkapanPersen: targetSubmission.kelengkapanPersen ?? 0,
+            kelengkapanCompleted: targetSubmission.kelengkapanCompleted ?? 0,
+            kelengkapanTotal: targetSubmission.kelengkapanTotal ?? 25,
             catatan: targetSubmission.catatan,
             petugasVerifikator: targetSubmission.petugasVerifikator,
             estimasiTerbit: est.estimasiDate,
@@ -307,19 +240,6 @@ export default function OrmasBerandaPage() {
         }
 
         if (isMounted) {
-          setSubmission({
-            namaOrmas: activeUser?.ormasNama || '',
-            singkatan: activeUser?.singkatan || '',
-            jenisOrmas: 'Organisasi Belum Didaftarkan',
-            nomorTiket: '-',
-            tanggalPengajuan: '-',
-            status: 'Belum Diajukan',
-            stepNumber: 0,
-            totalDokumen: 0,
-            estimasiTerbit: '± 5-7 Hari Kerja',
-            estimasiHariLagi: 'Setelah Berkas Diajukan',
-          });
-          setTotalAnggota(0);
           setHasSubmission(false);
           setIsLoading(false);
         }
@@ -333,18 +253,30 @@ export default function OrmasBerandaPage() {
     }
 
     loadUserAndSubmission();
-
     return () => {
       isMounted = false;
     };
   }, []);
 
   const handleSubmissionSuccess = (newSub: OrmasSubmissionPayload) => {
-    const tiket = newSub.nomorTiket || `TIKET/SKT/${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`;
+    const tiket = newSub.nomorTiket || '-';
     const tglNow = newSub.tanggalPengajuan || new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
     const est = calculateEstimatedCompletion(new Date(), 'Menunggu Verifikasi');
 
+    const progress = calculateUnifiedOrganisasiProgress({
+      namaOrmas: newSub.namaOrganisasi,
+      singkatan: newSub.namaSingkat,
+      jenisOrmas: newSub.jenisOrganisasi,
+      alamatSekretariat: newSub.alamatKantor,
+      kodePos: newSub.kodePos,
+      telepon: newSub.noTelepon || newSub.telepon,
+      hasKetua: Boolean(newSub.ketuaUmum?.trim()),
+      totalPengurus: newSub.ketuaUmum?.trim() ? 1 : 0,
+    });
+
     setSubmission({
+      id: newSub.id,
+      ormasId: newSub.ormasId,
       namaOrmas: newSub.namaOrganisasi,
       singkatan: newSub.namaSingkat || '',
       jenisOrmas: newSub.jenisOrganisasi,
@@ -353,650 +285,359 @@ export default function OrmasBerandaPage() {
       status: 'Menunggu Verifikasi',
       stepNumber: 2,
       totalDokumen: 0,
+      kelengkapanPersen: progress.percentage,
+      kelengkapanCompleted: progress.completed,
+      kelengkapanTotal: progress.total,
       catatan: newSub.catatan,
-      petugasVerifikator: 'Yance Murib, S.STP (Subbid Ormas)',
+      petugasVerifikator: undefined,
       estimasiTerbit: est.estimasiDate,
       estimasiHariLagi: est.estimasiText,
     });
-    setTotalAnggota(0);
+    setTotalAnggota(newSub.ketuaUmum ? 1 : 0);
     setHasSubmission(true);
+    showToast(`Ormas "${newSub.namaOrganisasi}" terdaftar (${tiket}).`);
+  };
 
-    setSubmissionToast({
-      show: true,
-      ticket: tiket,
-      nama: newSub.namaOrganisasi,
-    });
+  const handleCopyTicket = () => {
+    if (!submission.nomorTiket || submission.nomorTiket === '-') return;
+    navigator.clipboard.writeText(submission.nomorTiket);
+    setCopiedTicket(true);
+    setTimeout(() => setCopiedTicket(false), 2000);
+  };
 
-    setTimeout(() => {
-      setSubmissionToast({ show: false, ticket: '', nama: '' });
-    }, 6000);
+  const handleExportCsv = () => {
+    if (!hasSubmission) return;
+    const headers = ['Nomor Tiket', 'Nama Organisasi', 'Singkatan', 'Jenis', 'Tanggal', 'Status', 'Estimasi'];
+    const rows = [[submission.nomorTiket, submission.namaOrmas, submission.singkatan || '-', submission.jenisOrmas, submission.tanggalPengajuan, submission.status, submission.estimasiTerbit]];
+    const safeTicket = submission.nomorTiket.replace(/[^a-zA-Z0-9_-]/g, '_');
+    exportToCsv(`Tanda_Terima_${safeTicket}`, headers, rows);
   };
 
   if (isLoading) {
     return <OrmasDashboardLoading />;
   }
 
-  const getStatusBadgeConfig = () => {
-    const st = submission.status.toLowerCase();
-    if (st.includes('disetujui') || st.includes('resmi') || st.includes('aktif')) {
-      return {
-        bg: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-        dot: 'bg-emerald-500',
-        text: 'SKT Telah Disetujui / Terbit',
-      };
-    }
-    if (st.includes('proses') || st.includes('lapangan')) {
-      return {
-        bg: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-        dot: 'bg-amber-500',
-        text: 'Tahap Verifikasi Lapangan',
-      };
-    }
-    if (st.includes('revisi') || st.includes('perbaikan')) {
-      return {
-        bg: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
-        dot: 'bg-rose-500',
-        text: 'Perlu Perbaikan Dokumen',
-      };
-    }
-    if (st.includes('ditolak')) {
-      return {
-        bg: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
-        dot: 'bg-rose-500',
-        text: 'Pengajuan Ditolak',
-      };
-    }
-    return {
-      bg: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
-      dot: 'bg-blue-500',
-      text: 'Menunggu Verifikasi Administrasi',
-    };
-  };
-
-  const statusConfig = getStatusBadgeConfig();
-
   return (
-    <div className="space-y-5 w-full pb-12 font-sans">
-      {/* Toast Notification Cetak */}
-      {showPrintToast && (
-        <div className="fixed bottom-6 right-6 z-[100] px-4 py-2.5 rounded-lg bg-slate-900 text-white shadow-lg flex items-center gap-2.5 border border-slate-700">
-          <svg className="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-          </svg>
-          <span className="text-xs font-medium">Tanda Terima &amp; Bukti Pengajuan siap dicetak / diunduh (PDF)</span>
+    <div className="space-y-6">
+      {/* Apple Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight truncate">
+            {hasSubmission ? submission.namaOrmas : `Halo, ${currentUser?.nama || 'Pemohon'}`}
+          </h1>
+          <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
+            {hasSubmission
+              ? `${submission.jenisOrmas} · Tiket ${submission.nomorTiket}`
+              : 'Daftarkan organisasi Anda untuk memulai pengajuan SKT di Bakesbangpol Mimika.'}
+          </p>
         </div>
-      )}
 
-      {/* Toast Notification Pengajuan Berhasil */}
-      {submissionToast.show && (
-        <div className="fixed top-20 right-4 sm:right-6 z-[100] p-4 rounded-xl bg-emerald-700 text-white shadow-xl max-w-md border border-emerald-500">
-          <div className="flex items-start gap-3.5">
-            <div className="p-2 bg-white/20 rounded-2xl shrink-0">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <div className="space-y-1.5 flex-1">
-              <p className="text-xs font-black uppercase tracking-wider text-emerald-200">
-                Pendaftaran Berhasil Dikirim!
-              </p>
-              <h4 className="text-sm font-black leading-tight">{submissionToast.nama}</h4>
-              <p className="text-xs text-emerald-100">
-                Nomor Registrasi: <span className="font-mono font-bold bg-white/20 px-2 py-0.5 rounded">{submissionToast.ticket}</span>
-              </p>
-              <div className="pt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsReceiptModalOpen(true)}
-                  className="px-3 py-1.5 bg-white text-emerald-800 text-xs font-bold rounded-xl transition-colors hover:bg-emerald-50 shadow-xs"
-                >
-                  Lihat Tanda Terima
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSubmissionToast({ show: false, ticket: '', nama: '' })}
-                  className="px-2.5 py-1.5 text-xs text-emerald-200 hover:text-white"
-                >
-                  Tutup
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 1. HEADER STATUS UTAMA ORGANISASI */}
-      {/* ========================================================================= */}
-      {hasSubmission ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-5 transition-colors">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="space-y-2 flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-medium text-slate-700 dark:text-slate-300">{submission.jenisOrmas}</span>
-                {currentUser?.email && (
-                  <>
-                    <span>•</span>
-                    <span>{currentUser.email}</span>
-                  </>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-baseline gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  {submission.namaOrmas || 'Organisasi Anda'}
-                </h1>
-                {submission.singkatan && (
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    ({submission.singkatan})
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium ${statusConfig.bg}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dot}`} />
-                  <span>{statusConfig.text}</span>
-                </div>
-
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs">
-                  <span className="text-slate-500 text-[11px]">Tiket:</span>
-                  <span className="font-mono font-medium text-slate-900 dark:text-white">{submission.nomorTiket}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyTicket(submission.nomorTiket)}
-                    className="ml-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
-                    title="Salin nomor tiket"
-                  >
-                    {copiedTicket ? (
-                      <span className="text-[10px] text-emerald-600 font-semibold">Tersalin</span>
-                    ) : (
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-              <Link
-                href="/dashboard-ormas/organisasi"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white transition-colors"
-              >
-                <span>Kelola Berkas ({submission.totalDokumen}/8)</span>
-              </Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {hasSubmission ? (
+            <>
               <button
                 type="button"
                 onClick={() => setIsReceiptModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full text-[13px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors cursor-pointer"
               >
-                <span>Cetak Tanda Terima</span>
+                Tanda Terima
               </button>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-5 transition-colors">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="flex-1 min-w-0 space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Portal Pemohon SI-ORMAS Kabupaten Mimika
-              </p>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Daftarkan Organisasi Kemasyarakatan Anda
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Ajukan permohonan Surat Keterangan Terdaftar (SKT) ke Badan Kesbangpol Kabupaten Mimika tanpa biaya retribusi.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+              <Link
+                href="/dashboard-ormas/organisasi"
+                className="px-4 py-2 rounded-full text-[13px] font-medium bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] text-white transition-colors"
+              >
+                Kelola Berkas
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/dashboard-ormas/panduan"
+                className="px-4 py-2 rounded-full text-[13px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors"
+              >
+                Panduan SKT
+              </Link>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full text-[13px] font-medium bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] text-white transition-colors cursor-pointer"
               >
-                <span>+ Daftarkan Ormas Baru</span>
+                + Daftarkan Ormas
               </button>
-              <Link
-                href="/dashboard-ormas/panduan"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
-              >
-                <span>Panduan &amp; Syarat SKT</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 2. RINGKASAN METRIK TERPADU (Tanpa Kotak Ikon Berlebih) */}
-      {/* ========================================================================= */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-slate-800">
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tahap Permohonan</p>
-            <p className="mt-1.5 text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
-              {submission.status}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              {!hasSubmission ? 'Belum ada pengajuan' : `Tahap ${submission.stepNumber || 1} dari 4`}
-            </p>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Dokumen Persyaratan</p>
-            <p className="mt-1.5 text-base sm:text-lg font-bold text-slate-900 dark:text-white tabular-nums">
-              {submission.totalDokumen} / 8 Berkas
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              {submission.totalDokumen >= 8 ? 'Persyaratan lengkap' : `${Math.max(0, 8 - submission.totalDokumen)} berkas belum diunggah`}
-            </p>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pengurus &amp; Anggota</p>
-            <p className="mt-1.5 text-base sm:text-lg font-bold text-slate-900 dark:text-white tabular-nums">
-              {totalAnggota > 0 ? `${totalAnggota} Orang` : 'Belum Diisi'}
-            </p>
-            <Link
-              href="/dashboard-ormas/organisasi?tab=pengurus"
-              className="mt-1 inline-block text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              Kelola susunan &rarr;
-            </Link>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Estimasi Terbit SKT</p>
-            <p className="mt-1.5 text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
-              {submission.estimasiTerbit}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              {submission.estimasiHariLagi}
-            </p>
-          </div>
+            </>
+          )}
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 3. ALUR TAHAPAN VERIFIKASI */}
-      {/* ========================================================================= */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4 transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-          <div>
-            <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
-              Progres Penerbitan SKT Ormas
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Status pemrosesan berkas oleh Badan Kesbangpol Kabupaten Mimika.
-            </p>
+      {/* 4 Compact Apple KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] flex flex-col justify-between">
+          <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+            Status Pengajuan
+          </span>
+          <div className="mt-2.5">
+            {hasSubmission ? (
+              <TableBadge status={submission.status} />
+            ) : (
+              <p className="text-[20px] font-semibold text-[#1D1D1F] dark:text-white leading-none">
+                Belum Diajukan
+              </p>
+            )}
           </div>
-
-          {hasSubmission && (
-            <button
-              type="button"
-              onClick={handlePrintSubmissionPdf}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors border border-slate-200/80 dark:border-slate-700 self-start sm:self-auto"
-            >
-              <span>Unduh PDF</span>
-            </button>
-          )}
+          <p className="mt-2.5 text-[11px] text-[#86868B] dark:text-[#8E8E93] flex items-center gap-1.5">
+            <span className="truncate">{hasSubmission ? `Tahap ${submission.stepNumber || 1} dari 4` : 'Siap diajukan'}</span>
+            {hasSubmission && (
+              <button
+                type="button"
+                onClick={handleCopyTicket}
+                className="text-[#0071E3] dark:text-[#0A84FF] hover:underline shrink-0 cursor-pointer"
+              >
+                {copiedTicket ? 'Disalin' : 'Salin Tiket'}
+              </button>
+            )}
+          </p>
         </div>
 
-        {/* 4 Kolom Stepper Alur */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+        <Link
+          href="/dashboard-ormas/organisasi?tab=dokumen"
+          className="p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+              Progres Kelengkapan
+            </span>
+            <span className="text-[11px] font-semibold text-[#0071E3] dark:text-[#0A84FF] tabular-nums">
+              {submission.totalDokumen}/8 Dok
+            </span>
+          </div>
+          <p className="mt-2.5 text-[28px] sm:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">
+            {submission.kelengkapanPersen}%
+          </p>
+          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93] tabular-nums">
+            {submission.kelengkapanCompleted}/{submission.kelengkapanTotal} komponen lengkap
+          </p>
+        </Link>
+
+        <Link
+          href="/dashboard-ormas/organisasi?tab=pengurus"
+          className="p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
+        >
+          <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+            Pengurus &amp; Anggota
+          </span>
+          <p className="mt-2.5 text-[28px] sm:text-[32px] font-semibold text-[#0071E3] dark:text-[#0A84FF] tracking-[-0.03em] tabular-nums leading-none">
+            {totalAnggota}
+          </p>
+          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">
+            {totalAnggota > 0 ? 'Terdaftar di struktur' : 'Tambahkan pengurus'}
+          </p>
+        </Link>
+
+        <Link
+          href="/dashboard-ormas/kalender"
+          className="p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
+        >
+          <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+            Estimasi SKT
+          </span>
+          <p className="mt-2.5 text-[20px] sm:text-[22px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.02em] leading-tight truncate">
+            {submission.estimasiTerbit}
+          </p>
+          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93] truncate">
+            {submission.estimasiHariLagi}
+          </p>
+        </Link>
+      </div>
+
+      {/* Tahapan Verifikasi Card */}
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
+              Progres Penerbitan SKT
+            </h2>
+            <p className="text-[12px] text-[#86868B] mt-0.5">
+              Alur verifikasi Badan Kesbangpol Kabupaten Mimika.
+            </p>
+          </div>
+          <Link
+            href="/dashboard-ormas/layanan"
+            className="text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline self-start sm:self-auto"
+          >
+            Kartu QR &amp; Konsultasi &rarr;
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {INITIAL_TIMELINE_STEPS.map((step) => {
             const stepNum = step.stepNumber;
             let isDone = false;
             let isCurrent = false;
             let isAlert = false;
             let statusText = 'Menunggu';
-            let dateText = '';
 
             if (!hasSubmission) {
               if (stepNum === 1) {
                 isCurrent = true;
                 statusText = 'Siap Diisi';
               }
-            } else {
-              if (submission.status === 'Disetujui') {
-                isDone = true;
-                statusText = 'Selesai';
-                if (stepNum === 1) dateText = submission.tanggalPengajuan;
-                if (stepNum === 4) dateText = 'SKT Terbit';
-              } else if (submission.status === 'Ditolak') {
-                if (stepNum === 1) isDone = true;
-                if (stepNum === 2) {
-                  isAlert = true;
-                  statusText = 'Ditolak';
-                }
-              } else if (submission.status === 'Perlu Perbaikan Berkas') {
-                if (stepNum === 1) {
-                  isAlert = true;
-                  statusText = 'Perlu Revisi';
-                  dateText = 'Unggah Ulang';
-                }
-              } else if (submission.stepNumber === 3) {
-                if (stepNum < 3) {
-                  isDone = true;
-                  statusText = 'Selesai';
-                } else if (stepNum === 3) {
-                  isCurrent = true;
-                  statusText = 'Sedang Berjalan';
-                  dateText = 'Jadwal Peninjauan';
-                }
-              } else {
-                if (stepNum === 1) {
-                  isDone = true;
-                  statusText = 'Selesai';
-                  dateText = submission.tanggalPengajuan;
-                } else if (stepNum === 2) {
-                  isCurrent = true;
-                  statusText = 'Sedang Berjalan';
-                  dateText = 'Pemeriksaan Berkas';
-                }
+            } else if (submission.status === 'Disetujui') {
+              isDone = true;
+              statusText = 'Selesai';
+            } else if (submission.status === 'Ditolak' || submission.status === 'Perlu Perbaikan') {
+              if (stepNum === 1) {
+                isAlert = true;
+                statusText = submission.status;
               }
+            } else if (stepNum < submission.stepNumber) {
+              isDone = true;
+              statusText = 'Selesai';
+            } else if (stepNum === submission.stepNumber) {
+              isCurrent = true;
+              statusText = 'Berjalan';
             }
 
             return (
               <div
                 key={step.stepNumber}
-                className={`p-3.5 rounded-lg border transition-colors ${
+                className={`p-4 rounded-xl border transition-colors ${
                   isDone
-                    ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/60'
+                    ? 'bg-[#34C759]/[0.06] border-[#34C759]/25'
                     : isAlert
-                    ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800'
+                    ? 'bg-[#FF3B30]/[0.06] border-[#FF3B30]/25'
                     : isCurrent
-                    ? 'bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800'
-                    : 'bg-slate-50/50 dark:bg-slate-800/20 border-slate-200/60 dark:border-slate-800/60 opacity-75'
+                    ? 'bg-[#0071E3]/[0.06] border-[#0071E3]/30'
+                    : 'bg-[#F5F5F7]/70 dark:bg-white/[0.03] border-black/[0.04] dark:border-white/[0.05]'
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-2.5">
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold ${
                       isDone
-                        ? 'bg-emerald-600 text-white'
+                        ? 'bg-[#34C759] text-white'
                         : isAlert
-                        ? 'bg-rose-600 text-white'
+                        ? 'bg-[#FF3B30] text-white'
                         : isCurrent
-                        ? 'bg-slate-900 dark:bg-blue-600 text-white'
-                        : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        ? 'bg-[#0071E3] text-white'
+                        : 'bg-black/[0.08] dark:bg-white/[0.1] text-[#6E6E73] dark:text-[#98989D]'
                     }`}
                   >
-                    {isDone ? '✓' : isAlert ? '!' : step.stepNumber}
+                    {isDone ? '✓' : step.stepNumber}
                   </span>
-
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
-                      isDone
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : isAlert
-                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                        : isCurrent
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
+                  <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">
                     {statusText}
                   </span>
                 </div>
 
-                <h3 className="text-xs font-semibold text-slate-900 dark:text-white leading-snug">
+                <h3 className="text-[13px] font-semibold text-[#1D1D1F] dark:text-white leading-snug">
                   {step.title}
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                <p className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] mt-1 leading-relaxed">
                   {step.description}
                 </p>
-
-                {dateText && (
-                  <p className="mt-2 pt-2 border-t border-slate-200/50 dark:border-slate-700/50 text-[10px] font-medium text-slate-500">
-                    {dateText}
-                  </p>
-                )}
               </div>
             );
           })}
         </div>
 
-        {/* Catatan Verifikator */}
-        <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <p className="text-xs font-semibold text-slate-900 dark:text-white">
-              Catatan Verifikator <span className="font-normal text-slate-500">({submission.petugasVerifikator || 'Yance Murib, S.STP'})</span>
-            </p>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              {submission.catatan && submission.catatan.trim()
-                ? submission.catatan
-                : submission.status === 'Disetujui'
-                ? 'Berkas dan legalitas organisasi Anda telah dinyatakan lengkap dan sah. SKT resmi telah diterbitkan.'
-                : hasSubmission
-                ? 'Berkas pendaftaran telah diterima secara online dan sedang diperiksa oleh tim verifikator.'
-                : 'Silakan isi formulir pendaftaran ormas dan lengkapi 8 berkas persyaratan untuk diproses.'}
-            </p>
-          </div>
-
-          <a
-            href="https://wa.me/6281240998877"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shrink-0"
-          >
-            <span>Hubungi Petugas (WA)</span>
-          </a>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 4. CHECKLIST RINGKAS 8 PERSYARATAN WAJIB SKT */}
-      {/* ========================================================================= */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4 transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
-              Checklist 8 Berkas Wajib SKT
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Unggah berkas dalam format PDF atau gambar yang terbaca jelas.
-            </p>
-          </div>
+        {/* Concise Verifier Note Strip */}
+        <div className="p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.05] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]">
+          <p className="text-[#424245] dark:text-[#E5E5EA]">
+            <strong className="font-medium text-[#1D1D1F] dark:text-white">Catatan Petugas:</strong>{' '}
+            {submission.catatan && submission.catatan.trim()
+              ? submission.catatan
+              : hasSubmission
+              ? 'Berkas pengajuan telah diterima dan sedang ditinjau oleh tim verifikator Bakesbangpol Mimika.'
+              : 'Klik "Daftarkan Ormas" untuk mulai mengisi data organisasi Anda.'}
+          </p>
           <Link
             href="/dashboard-ormas/organisasi"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors shrink-0 self-start sm:self-auto"
+            className="font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline shrink-0"
           >
-            <span>Unggah Berkas &rarr;</span>
+            Buka Organisasi &rarr;
           </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {INITIAL_DOKUMEN_PERSYARATAN.map((doc, idx) => {
-            const isUploaded = submission.totalDokumen > idx;
-
-            return (
-              <div
-                key={doc.id}
-                className="p-3 rounded-lg bg-slate-50/80 dark:bg-slate-800/30 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-3 text-xs"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-6 h-6 rounded-md flex items-center justify-center font-medium text-xs shrink-0 ${
-                      isUploaded
-                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-400'
-                    }`}
-                  >
-                    {isUploaded ? '✓' : idx + 1}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-medium text-slate-900 dark:text-white truncate">
-                      {doc.namaDokumen}
-                    </p>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      Format: {doc.format} • Maks: {doc.ukuranMaks}
-                    </p>
-                  </div>
-                </div>
-
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
-                    isUploaded
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
-                      : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
-                  }`}
-                >
-                  {isUploaded ? 'Terunggah' : 'Belum Unggah'}
-                </span>
-              </div>
-            );
-          })}
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 6. MODAL TANDA TERIMA PENDAFTARAN RESMI */}
-      {/* ========================================================================= */}
-      {isReceiptModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/60 overflow-y-auto modal-backdrop">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden text-slate-900 dark:text-slate-100 flex flex-col my-auto max-h-[92vh]">
-            {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/50 shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300 flex items-center justify-center shrink-0">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-semibold">Bukti Tanda Terima Pendaftaran SKT</h3>
-                  <p className="text-xs text-slate-500">Badan Kesatuan Bangsa dan Politik Kabupaten Mimika</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsReceiptModalOpen(false)}
-                className="w-8 h-8 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 transition-colors text-lg"
-              >
-                &times;
-              </button>
+      {/* Receipt Preview Modal (AppleModal) */}
+      <AppleModal
+        isOpen={isReceiptModalOpen}
+        onClose={() => setIsReceiptModalOpen(false)}
+        title="Bukti Tanda Terima SKT"
+        subtitle="Badan Kesatuan Bangsa dan Politik Kabupaten Mimika"
+        maxWidth="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className={APPLE_MODAL_BTN_SECONDARY}
+            >
+              Unduh CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => printBuktiTandaTerimaPdf(submission)}
+              className={APPLE_MODAL_BTN_PRIMARY}
+            >
+              Cetak / PDF
+            </button>
+          </>
+        }
+      >
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.05] space-y-4">
+          <div className="flex items-center gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <Image
+              src="/assets/pic/logo_kabupatenmimika_removebg.png"
+              alt="Logo Mimika"
+              width={44}
+              height={44}
+              className="h-11 w-auto object-contain shrink-0"
+            />
+            <div>
+              <p className="text-[11px] font-medium text-[#86868B]">Pemerintah Kabupaten Mimika</p>
+              <p className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white">
+                Badan Kesatuan Bangsa dan Politik
+              </p>
+              <p className="text-[11px] font-mono text-[#0071E3] dark:text-[#0A84FF] mt-0.5">
+                Tiket: {submission.nomorTiket}
+              </p>
             </div>
+          </div>
 
-            {/* Modal Content / Printable Box */}
-            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
-              <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 sm:p-6 bg-slate-50/50 dark:bg-slate-950/40 space-y-4">
-                {/* Kop Surat */}
-                <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-3.5 border-b border-slate-300 dark:border-slate-700 pb-4">
-                  <Image
-                    src="/assets/pic/logo_kabupatenmimika_removebg.png"
-                    alt="Lambang Mimika"
-                    width={56}
-                    height={56}
-                    className="h-12 w-auto sm:h-14 object-contain shrink-0"
-                  />
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                      Pemerintah Kabupaten Mimika
-                    </p>
-                    <h2 className="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-900 dark:text-white">
-                      Badan Kesatuan Bangsa dan Politik
-                    </h2>
-                    <p className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-400">
-                      Pusat Pemerintahan Kab. Mimika SP3 Kuala Kencana - Timika, Papua Tengah 99910
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-center py-1">
-                  <h1 className="text-sm sm:text-base font-bold tracking-tight uppercase text-slate-900 dark:text-white">
-                    Tanda Terima Pendaftaran SKT Ormas
-                  </h1>
-                  <p className="text-xs font-mono font-medium text-blue-600 dark:text-sky-400 mt-0.5">
-                    Nomor Tiket: {submission.nomorTiket || 'TIKET/SKT/2026/001'}
-                  </p>
-                </div>
-
-                {/* Grid Detail */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="text-[10px] text-slate-400 font-medium uppercase block">Nama Organisasi</span>
-                    <p className="font-semibold text-slate-900 dark:text-white">
-                      {submission.namaOrmas || 'Organisasi Kemasyarakatan'}
-                    </p>
-                    {submission.singkatan && <p className="text-[11px] text-slate-500">Singkatan: {submission.singkatan}</p>}
-                  </div>
-
-                  <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="text-[10px] text-slate-400 font-medium uppercase block">Jenis Ormas</span>
-                    <p className="font-semibold text-slate-900 dark:text-white">{submission.jenisOrmas}</p>
-                    <p className="text-[11px] text-slate-500">Pendaftaran Mandiri Online</p>
-                  </div>
-
-                  <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="text-[10px] text-slate-400 font-medium uppercase block">Tanggal Pengajuan</span>
-                    <p className="font-semibold text-slate-900 dark:text-white">{submission.tanggalPengajuan}</p>
-                    <p className="text-[11px] text-emerald-600 font-medium">Tercatat di Database SI-ORMAS</p>
-                  </div>
-
-                  <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Status Verifikasi</span>
-                    <p className="font-bold text-blue-600 dark:text-sky-400">{submission.status}</p>
-                    <p className="text-[11px] text-slate-500">Tahap {submission.stepNumber || 1} dari 4 Alur Pelayanan</p>
-                  </div>
-                </div>
-
-                {/* Stempel & Petugas */}
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                  <div>
-                    <p className="text-[11px] text-slate-500">Petugas Penerima / Verifikator:</p>
-                    <p className="font-bold text-slate-800 dark:text-slate-200">
-                      {submission.petugasVerifikator || 'Yance Murib, S.STP'}
-                    </p>
-                    <p className="text-[10px] text-slate-400">Subbid Ormas Bakesbangpol Kab. Mimika</p>
-                  </div>
-                  <div className="sm:text-right">
-                    <div className="inline-block border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 font-black text-[10px] uppercase px-3 py-1 rounded-lg tracking-widest">
-                      RESMI TERDAFTAR ONLINE
-                    </div>
-                  </div>
-                </div>
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
+            <div className="p-3 rounded-xl bg-white dark:bg-[#1C1C1E]">
+              <span className="text-[11px] text-[#86868B] block">Nama Organisasi</span>
+              <p className="font-semibold text-[#1D1D1F] dark:text-white mt-0.5">{submission.namaOrmas}</p>
             </div>
-
-            {/* Modal Actions */}
-            <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 bg-slate-50 dark:bg-slate-950/50 shrink-0">
-              <button
-                type="button"
-                onClick={handleExportSubmissionCsv}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 transition-colors"
-              >
-                Unduh CSV / Excel
-              </button>
-              <button
-                type="button"
-                onClick={handlePrintSubmissionPdf}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-colors"
-              >
-                Cetak / Unduh Bukti PDF
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsReceiptModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors text-center"
-              >
-                Tutup
-              </button>
+            <div className="p-3 rounded-xl bg-white dark:bg-[#1C1C1E]">
+              <span className="text-[11px] text-[#86868B] block">Jenis Organisasi</span>
+              <p className="font-semibold text-[#1D1D1F] dark:text-white mt-0.5">{submission.jenisOrmas}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-white dark:bg-[#1C1C1E]">
+              <span className="text-[11px] text-[#86868B] block">Tanggal Pengajuan</span>
+              <p className="font-semibold text-[#1D1D1F] dark:text-white mt-0.5">{submission.tanggalPengajuan}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-white dark:bg-[#1C1C1E]">
+              <span className="text-[11px] text-[#86868B] block">Status Verifikasi</span>
+              <p className="font-semibold text-[#0071E3] dark:text-[#0A84FF] mt-0.5">{submission.status}</p>
             </div>
           </div>
         </div>
-      )}
+      </AppleModal>
 
-      {/* Modal Pendaftaran Ormas Baru */}
       <OrmasSubmissionModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleSubmissionSuccess}
       />
+
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[120] px-4 py-2.5 rounded-full bg-[#1D1D1F] text-white text-xs font-medium shadow-lg flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#34C759]" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
     </div>
   );
 }

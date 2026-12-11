@@ -5,11 +5,32 @@ import Link from 'next/link';
 import TableBadge from '@/components/dashboard/TableBadge';
 import DocumentChecklistCard from '@/components/dashboard/DocumentChecklistCard';
 import DetailPengajuanLoading from '@/app/dashboard/pengajuan/[id]/loading';
-import { StatusPengajuan } from '@/types/dashboard';
-import { getSubmissionById, syncSubmissionsFromApi, updateSubmissionStatus } from '@/services/submissionStorage';
+import {
+  AppleModal,
+  APPLE_MODAL_BTN_PRIMARY,
+  APPLE_MODAL_BTN_SECONDARY,
+} from '@/components/dashboard/AppleModal';
+import { StatusPengajuan, OrmasSubmission } from '@/types/dashboard';
+import { fetchSubmissionByIdFromApi, updateSubmissionStatus } from '@/services/submissionStorage';
 import { compressDocument } from '@/utils/fileCompression';
+import {
+  calculateUnifiedOrganisasiProgress,
+  getDokumenStatusMeta,
+  isImageDocument,
+  resolveDokumenKey,
+} from '@/lib/menosidak';
 import { exportToCsv, printReportPdf } from '@/utils/exportUtils';
 import { createNotification } from '@/services/notificationService';
+
+const METADATA_MEDIA_ITEMS = [
+  { id: 'logo', title: 'Logo Organisasi', desc: 'Logo resmi organisasi dari pemohon (PDF, JPG, atau PNG).' },
+  { id: 'foto', title: 'Foto Kantor', desc: 'Foto kantor atau sekretariat tampak depan dengan papan nama.' },
+  {
+    id: 'profil_metadata',
+    title: 'Lampiran Metadata Organisasi',
+    desc: 'Berkas profil singkat, struktur, atau lampiran metadata organisasi dari pemohon.',
+  },
+] as const;
 
 const DOKUMEN_ITEMS = [
   { id: 'logo', title: 'Logo Organisasi', desc: 'Logo ormas dalam format dokumen/gambar, PDF atau JPG Max 5 Mb' },
@@ -72,11 +93,25 @@ export interface UploadedDocDetail {
   namaDokumen: string;
   namaFile: string;
   fileUrl: string;
+  format?: string;
+  statusUnggah?: string;
+  catatanVerifikator?: string | null;
   originalSizeFormatted?: string;
   compressedSizeFormatted?: string;
   ratio?: string;
   tanggalUnggah?: string;
   inDatabase?: boolean;
+}
+
+function parseCompressionInfo(deskripsi?: string | null) {
+  if (!deskripsi) return {};
+  const match = deskripsi.match(/Dikompresi dari (.+?) menjadi (.+?) \(Hemat (.+?)\)/i);
+  if (!match) return {};
+  return {
+    originalSizeFormatted: match[1],
+    compressedSizeFormatted: match[2],
+    ratio: match[3],
+  };
 }
 
 export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: string }> }) {
@@ -113,6 +148,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     kodePos: '',
     telepon: '',
   });
+  const [ormasId, setOrmasId] = useState('');
   const [pendaftarEmail, setPendaftarEmail] = useState('');
   const [pendaftarNama, setPendaftarNama] = useState('');
 
@@ -148,62 +184,171 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     kemenkumham: false,
   });
 
-  // Dokumen details state
+  // Dokumen details & in-page preview state
   const [docDetails, setDocDetails] = useState<Record<string, UploadedDocDetail>>({});
   const [uploadingDocId, setUploadingDocId] = useState<string | null>(null);
+  const [verifyingDocId, setVerifyingDocId] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{
+    key: string;
+    title: string;
+    isSurat: boolean;
+    detail: UploadedDocDetail;
+  } | null>(null);
+  const [verifyNote, setVerifyNote] = useState('');
+
+  const openDocPreview = (
+    key: string,
+    title: string,
+    detail: UploadedDocDetail,
+    isSurat: boolean
+  ) => {
+    setVerifyNote(detail.catatanVerifikator || '');
+    setPreviewDoc({ key, title, isSurat, detail });
+  };
+
+  const handleVerifyDocument = async (
+    key: string,
+    title: string,
+    nextStatus: 'terverifikasi' | 'perlu_revisi' | 'sudah_unggah',
+    isSurat: boolean,
+    note?: string
+  ) => {
+    const existingDetail = docDetails[key];
+    if (!existingDetail?.id && !ormasId) {
+      if (isSurat) {
+        setUploadedSurat((prev) => ({ ...prev, [key]: nextStatus === 'terverifikasi' }));
+      } else {
+        setUploadedDocs((prev) => ({ ...prev, [key]: nextStatus === 'terverifikasi' }));
+      }
+      showToast(
+        nextStatus === 'terverifikasi'
+          ? `Dokumen ${title} ditandai valid ✓`
+          : `Status ${title} diperbarui.`
+      );
+      return;
+    }
+
+    setVerifyingDocId(key);
+    try {
+      const res = await fetch('/api/dokumen', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          docId: existingDetail?.id,
+          ormasId: ormasId || undefined,
+          pengajuanId: id,
+          namaDokumen: title,
+          statusUnggah: nextStatus,
+          catatanVerifikator: note !== undefined ? note.trim() : undefined,
+          actorName: 'Verifikator Kesbangpol Mimika',
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json.message || 'Gagal menyimpan verifikasi berkas.');
+        return;
+      }
+
+      const updatedStatus = json.data?.statusUnggah || nextStatus;
+      const updatedNote =
+        json.data?.catatanVerifikator !== undefined
+          ? json.data.catatanVerifikator
+          : note?.trim() || null;
+
+      setDocDetails((prev) => {
+        const cur = prev[key];
+        if (!cur) return prev;
+        return {
+          ...prev,
+          [key]: {
+            ...cur,
+            statusUnggah: updatedStatus,
+            catatanVerifikator: updatedNote,
+          },
+        };
+      });
+
+      if (isSurat) {
+        setUploadedSurat((prev) => ({
+          ...prev,
+          [key]: updatedStatus !== 'perlu_revisi',
+        }));
+      } else {
+        setUploadedDocs((prev) => ({
+          ...prev,
+          [key]: updatedStatus !== 'perlu_revisi',
+        }));
+      }
+
+      const now = new Date();
+      const logItem: LogItem = {
+        timestamp: `${now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-')} ${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`,
+        aktivitas: `Verifikasi Berkas: ${title}`,
+        pesan:
+          updatedStatus === 'terverifikasi'
+            ? `Berkas "${title}" diverifikasi oleh Kesbangpol.${updatedNote ? ` Catatan: ${updatedNote}` : ''}`
+            : updatedStatus === 'perlu_revisi'
+            ? `Berkas "${title}" diminta revisi.${updatedNote ? ` Catatan: ${updatedNote}` : ''}`
+            : `Status verifikasi "${title}" diubah ke menunggu.`,
+        oleh: 'Verifikator Kesbangpol Mimika',
+      };
+      setLogs((prev) => [logItem, ...prev]);
+
+      if (previewDoc?.key === key) {
+        setPreviewDoc(null);
+      }
+
+      showToast(json.message || `Status ${title} disimpan ke database.`);
+    } catch {
+      showToast('Terjadi kesalahan jaringan saat memverifikasi berkas.');
+    } finally {
+      setVerifyingDocId(null);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
 
-    const applySubmission = (sub: NonNullable<ReturnType<typeof getSubmissionById>>) => {
+    const applySubmission = (sub: OrmasSubmission) => {
       if (!isMounted) return;
 
+      const resolvedOrmasId = sub.ormasId || '';
+      setOrmasId(resolvedOrmasId);
       setPendaftarEmail(sub.email || sub.pendaftarEmail || '');
       setPendaftarNama(sub.pendaftar || sub.ketuaUmum || '');
       setMetadata({
         namaOrmas: sub.namaOrmas || '',
         namaSingkat: sub.singkatan || '',
         jenisOrganisasi: sub.jenisOrmas || 'ORMAS',
-        alamat: sub.alamat || '',
+        alamat: sub.alamatSekretariat ?? sub.alamat ?? '',
         kodePos: sub.kodePos || '99910',
         telepon: sub.telepon || '',
       });
-      setKetuaNama(sub.ketuaUmum || sub.pendaftar || '');
+      setKetuaNama(sub.ketuaUmum && sub.ketuaUmum !== '-' ? sub.ketuaUmum : '');
+      setApprovalPesan(sub.catatan || '');
 
-      setCurrentStatus(sub.status || 'diajukan');
-      setApprovalStatus(sub.status || 'diajukan');
+      setCurrentStatus(sub.status || 'menunggu');
+      setApprovalStatus(sub.status || 'menunggu');
 
-      setLogs([
-        {
-          timestamp: `${sub.tanggalPengajuan} 08:30:00`,
-          aktivitas: `Pengajuan disiapkan dan didaftarkan oleh ${sub.namaOrmas}`,
-          pesan: sub.catatan || `Pendaftaran diajukan secara daring melalui portal Ormas Mimika (No: ${sub.nomorRegistrasi || sub.id})`,
-          oleh: sub.namaOrmas,
-        },
-        {
-          timestamp: `${sub.tanggalPengajuan} 09:00:00`,
-          aktivitas: `Berkas permohonan masuk ke sistem verifikasi Bakesbangpol Mimika`,
-          pesan: 'Menunggu pemeriksaan berkas dan administrasi oleh petugas verifikator',
-          oleh: 'Sistem SI-ORMAS',
-        },
-      ]);
-
-      // Ambil riwayat log aktivitas tambahan dari API jika ada
-      if (sub.namaOrmas) {
-        fetch(`/api/aktivitas?namaOrmas=${encodeURIComponent(sub.namaOrmas)}`)
+      const actParams = new URLSearchParams();
+      if (resolvedOrmasId) actParams.set('ormasId', resolvedOrmasId);
+      else if (sub.namaOrmas) actParams.set('namaOrmas', sub.namaOrmas);
+      if (actParams.toString()) {
+        fetch(`/api/aktivitas?${actParams.toString()}`, { cache: 'no-store' })
           .then((res) => res.json())
           .then((json) => {
-            if (isMounted && json.success && Array.isArray(json.data) && json.data.length > 0) {
+            if (isMounted && json.success && Array.isArray(json.data)) {
               setLogs(json.data);
             }
           })
           .catch(() => {});
       }
 
-      // Ambil dokumen tambahan dari API jika ada
-      const ormasQuery = sub.namaOrmas ? encodeURIComponent(sub.namaOrmas) : '';
-      if (ormasQuery) {
-        fetch(`/api/dokumen?namaOrmas=${ormasQuery}`)
+      const docParams = new URLSearchParams();
+      if (resolvedOrmasId) docParams.set('ormasId', resolvedOrmasId);
+      else if (sub.namaOrmas) docParams.set('namaOrmas', sub.namaOrmas);
+      if (docParams.toString()) {
+        fetch(`/api/dokumen?${docParams.toString()}`, { cache: 'no-store' })
           .then((res) => res.json())
           .then((json) => {
             if (!isMounted) return;
@@ -212,50 +357,32 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               const upDocs: Record<string, boolean> = {};
               const upSurat: Record<string, boolean> = {};
 
-              const titleToKey: Record<string, { key: string; isSurat: boolean }> = {
-                'logo organisasi': { key: 'logo', isSurat: false },
-                'foto kantor': { key: 'foto', isSurat: false },
-                'akta notaris': { key: 'akta', isSurat: false },
-                'npwp': { key: 'npwp', isSurat: false },
-                'ad / art': { key: 'adart', isSurat: false },
-                'dokumen program kerja': { key: 'program', isSurat: false },
-                'dokumen bukti kepemilikan': { key: 'kepemilikan', isSurat: false },
-                'dokumen susunan pengurus': { key: 'susunan', isSurat: false },
-                'surat permohonan pendaftaran': { key: 'permohonan', isSurat: true },
-                'surat permohonan': { key: 'permohonan', isSurat: true },
-                'surat keterangan domisili': { key: 'domisili', isSurat: true },
-                'scan formulir': { key: 'formulir', isSurat: true },
-                'surat pernyataan': { key: 'pernyataan', isSurat: true },
-                'surat keabsahan': { key: 'keabsahan', isSurat: true },
-                'surat pengantar keabsahan': { key: 'pengantar', isSurat: true },
-                'surat pengesahan kemenkumham / kemendagri': { key: 'kemenkumham', isSurat: true },
-              };
+              json.data.forEach((item: { id?: string; namaDokumen?: string; namaFile?: string; fileUrl?: string; format?: string; statusUnggah?: string; catatanVerifikator?: string | null; deskripsi?: string; tanggalUnggah?: string }) => {
+                if (!item.statusUnggah || item.statusUnggah === 'belum_unggah') return;
+                const { key, isSurat } = resolveDokumenKey(item.namaDokumen);
 
-              json.data.forEach((item: any) => {
-                const lowerTitle = (item.namaDokumen || '').toLowerCase();
-                let matched = titleToKey[lowerTitle];
-                if (!matched) {
-                  const foundKey = Object.keys(titleToKey).find((k) => lowerTitle.includes(k));
-                  if (foundKey) matched = titleToKey[foundKey];
+                if (item.statusUnggah !== 'perlu_revisi') {
+                  if (isSurat) {
+                    upSurat[key] = true;
+                  } else {
+                    upDocs[key] = true;
+                  }
                 }
 
-                const key = matched ? matched.key : lowerTitle.replace(/[^a-z0-9]/g, '_');
-                const isSurat = matched ? matched.isSurat : false;
-
-                if (isSurat) {
-                  upSurat[key] = true;
-                } else {
-                  upDocs[key] = true;
-                }
+                const docName = item.namaDokumen || key || 'Dokumen';
+                const compInfo = parseCompressionInfo(item.deskripsi);
 
                 docMap[key] = {
                   id: item.id,
-                  namaDokumen: item.namaDokumen,
-                  namaFile: item.namaFile || `${item.namaDokumen}.pdf`,
-                  fileUrl: item.fileUrl || '/uploads/dokumen/sample_dokumen.pdf',
-                  originalSizeFormatted: '2.4 MB',
-                  compressedSizeFormatted: '512 KB',
-                  ratio: '78%',
+                  namaDokumen: docName,
+                  namaFile: item.namaFile || `${docName}.pdf`,
+                  fileUrl: item.fileUrl || '',
+                  format: item.format,
+                  statusUnggah: item.statusUnggah,
+                  catatanVerifikator: item.catatanVerifikator || null,
+                  originalSizeFormatted: compInfo.originalSizeFormatted,
+                  compressedSizeFormatted: compInfo.compressedSizeFormatted,
+                  ratio: compInfo.ratio,
                   tanggalUnggah: item.tanggalUnggah
                     ? new Date(item.tanggalUnggah).toLocaleDateString('id-ID', {
                         day: 'numeric',
@@ -277,17 +404,19 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
           .catch(() => {});
       }
 
-      // Ambil anggota tambahan dari API jika ada
-      if (sub.namaOrmas) {
-        fetch(`/api/pengurus?namaOrmas=${encodeURIComponent(sub.namaOrmas)}`)
+      const memParams = new URLSearchParams();
+      if (resolvedOrmasId) memParams.set('ormasId', resolvedOrmasId);
+      else if (sub.namaOrmas) memParams.set('namaOrmas', sub.namaOrmas);
+      if (memParams.toString()) {
+        fetch(`/api/pengurus?${memParams.toString()}`, { cache: 'no-store' })
           .then((res) => res.json())
           .then((json) => {
             if (isMounted && json.success && Array.isArray(json.data) && json.data.length > 0) {
-              const mapped: MemberItem[] = json.data.map((item: any, idx: number) => ({
+              const mapped: MemberItem[] = json.data.map((item: { id?: string | number; nama?: string; nik?: string; jk?: string; tempatLahir?: string; tanggalLahir?: string; alamat?: string; golDarah?: string; telepon?: string; pekerjaan?: string; jabatan?: string }, idx: number) => ({
                 id: item.id || idx + 1,
-                nama: item.nama,
+                nama: item.nama || '',
                 nik: item.nik,
-                jk: item.jk || 'Laki-laki',
+                jk: item.jk === 'Perempuan' ? 'Perempuan' : 'Laki-laki',
                 tempatLahir: item.tempatLahir || '',
                 tanggalLahir: item.tanggalLahir || '-',
                 alamatDomisili: item.alamat || '',
@@ -298,11 +427,11 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               }));
               setMembers(mapped);
 
-              const ketua = json.data.find((p: any) => p.jabatan === 'Ketua' || p.jabatan === 'Ketua Umum');
+              const ketua = mapped.find((p) => p.jabatan === 'Ketua' || p.jabatan === 'Ketua Umum');
               if (ketua && ketua.nama) setKetuaNama(ketua.nama);
-              const sek = json.data.find((p: any) => p.jabatan === 'Sekretaris' || p.jabatan === 'Sekretaris Umum');
+              const sek = mapped.find((p) => p.jabatan === 'Sekretaris' || p.jabatan === 'Sekretaris Umum');
               if (sek && sek.nama) setSekretarisNama(sek.nama);
-              const ben = json.data.find((p: any) => p.jabatan === 'Bendahara' || p.jabatan === 'Bendahara Umum');
+              const ben = mapped.find((p) => p.jabatan === 'Bendahara' || p.jabatan === 'Bendahara Umum');
               if (ben && ben.nama) setBendaharaNama(ben.nama);
             }
           })
@@ -311,20 +440,13 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     };
 
     const loadCurrent = () => {
-      const cachedSub = getSubmissionById(id);
-      if (cachedSub) {
-        applySubmission(cachedSub);
-        setIsLoading(false);
-      } else {
-        syncSubmissionsFromApi()
-          .then((list) => {
-            const found = list.find((s) => s.id === id || s.nomorRegistrasi === id);
-            if (found) applySubmission(found);
-          })
-          .finally(() => {
-            if (isMounted) setIsLoading(false);
-          });
-      }
+      fetchSubmissionByIdFromApi(id)
+        .then((found) => {
+          if (found) applySubmission(found);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoading(false);
+        });
     };
 
     loadCurrent();
@@ -334,8 +456,14 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     };
   }, [id]);
 
-  const handleSaveApproval = (e: React.FormEvent) => {
+  const handleSaveApproval = async (e: React.FormEvent) => {
     e.preventDefault();
+    const res = await updateSubmissionStatus(id, approvalStatus, approvalPesan);
+    if (!res.success) {
+      showToast(res.message || 'Gagal memperbarui status pengajuan ke database.');
+      return;
+    }
+
     const now = new Date();
     const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -347,7 +475,6 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     };
     setLogs([newLog, ...logs]);
     setCurrentStatus(approvalStatus);
-    updateSubmissionStatus(id, approvalStatus, approvalPesan);
 
     // Kirim notifikasi sistem resmi ke pihak Ormas pemohon
     const statusLower = String(approvalStatus).toLowerCase();
@@ -397,19 +524,6 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
       showToast(`Mengompresi ${title}...`);
 
       const compResult = await compressDocument(rawFile);
-      let fileUrl = '/uploads/dokumen/sample_dokumen.pdf';
-      if (compResult.file.size <= 120 * 1024) {
-        try {
-          fileUrl = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '/uploads/dokumen/sample_dokumen.pdf');
-            reader.onerror = () => resolve('/uploads/dokumen/sample_dokumen.pdf');
-            reader.readAsDataURL(compResult.file);
-          });
-        } catch {
-          // fallback
-        }
-      }
 
       const nowStr = new Date().toLocaleDateString('id-ID', {
         day: 'numeric',
@@ -420,10 +534,10 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
       });
 
       const nextDocDetail: UploadedDocDetail = {
-        id: `DOC-${Date.now().toString().slice(-6)}`,
+        id: docId,
         namaDokumen: title,
         namaFile: compResult.file.name,
-        fileUrl,
+        fileUrl: '',
         originalSizeFormatted: compResult.originalSizeFormatted,
         compressedSizeFormatted: compResult.compressedSizeFormatted,
         ratio: `${compResult.ratio}%`,
@@ -435,6 +549,8 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
       formData.append('file', compResult.file);
       formData.append('docId', docId);
       formData.append('title', title);
+      formData.append('originalSize', String(compResult.originalSize));
+      if (ormasId) formData.append('ormasId', ormasId);
       formData.append('namaOrmas', metadata.namaOrmas || 'Ormas Mimika');
       formData.append('actorName', 'Verifikator Kesbangpol Mimika');
       formData.append('pengajuanId', id);
@@ -448,6 +564,12 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
           id: resJson.data?.id || nextDocDetail.id,
           namaFile: resJson.data?.namaFile || nextDocDetail.namaFile,
           fileUrl: resJson.data?.fileUrl || nextDocDetail.fileUrl,
+          format: resJson.data?.format || compResult.file.name.split('.').pop()?.toUpperCase(),
+          statusUnggah: 'sudah_unggah',
+          catatanVerifikator: null,
+          originalSizeFormatted: resJson.data?.originalSizeFormatted || nextDocDetail.originalSizeFormatted,
+          compressedSizeFormatted: resJson.data?.compressedSizeFormatted || nextDocDetail.compressedSizeFormatted,
+          ratio: resJson.data?.ratio || nextDocDetail.ratio,
         };
 
         if (isSurat) setUploadedSurat((prev) => ({ ...prev, [docId]: true }));
@@ -479,7 +601,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
       } else {
         showToast(`Gagal mengunggah: ${resJson.error || 'Kesalahan server'}`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error uploading file:', err);
       showToast('Terjadi kesalahan saat mengompresi/mengunggah dokumen');
     } finally {
@@ -498,6 +620,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ormasId: ormasId || undefined,
           namaDokumen: title,
           namaOrmas: metadata.namaOrmas,
           actorName: 'Verifikator Kesbangpol Mimika',
@@ -523,51 +646,25 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     }
   };
 
-  // Calculate completeness percentage dynamically
-  const calculateCompleteness = () => {
-    let completed = 0;
-    let total = 0;
-
-    // 1. Metadata fields (6 items)
-    const metaKeys = ['namaOrmas', 'namaSingkat', 'jenisOrganisasi', 'alamat', 'kodePos', 'telepon'] as const;
-    metaKeys.forEach((key) => {
-      total += 1;
-      if (metadata[key] && metadata[key].trim() !== '') completed += 1;
-    });
-
-    // 2. Dokumen items (8 items)
-    const docKeys = Object.keys(uploadedDocs);
-    total += docKeys.length;
-    docKeys.forEach((key) => {
-      if (uploadedDocs[key]) completed += 1;
-    });
-
-    // 3. Surat items (7 items)
-    const suratKeys = Object.keys(uploadedSurat);
-    total += suratKeys.length;
-    suratKeys.forEach((key) => {
-      if (uploadedSurat[key]) completed += 1;
-    });
-
-    // 4. Pengurus (3 items)
-    total += 3;
-    if (ketuaNama.trim() !== '') completed += 1;
-    if (sekretarisNama.trim() !== '') completed += 1;
-    if (bendaharaNama.trim() !== '') completed += 1;
-
-    // 5. Anggota (1 item)
-    total += 1;
-    if (members.length > 0) completed += 1;
-
-    return {
-      percentage: Math.round((completed / total) * 100),
-      completed,
-      total,
-      remaining: total - completed,
-    };
-  };
-
-  const completeness = calculateCompleteness();
+  // Sinkronkan progres kelengkapan menggunakan single source of truth (25 item checklist)
+  const completeness = calculateUnifiedOrganisasiProgress({
+    namaOrmas: metadata.namaOrmas,
+    singkatan: metadata.namaSingkat,
+    jenisOrmas: metadata.jenisOrganisasi,
+    alamatSekretariat: metadata.alamat,
+    kodePos: metadata.kodePos,
+    telepon: metadata.telepon,
+    activeDocKeys: Object.entries(uploadedDocs)
+      .filter(([, ok]) => Boolean(ok))
+      .map(([k]) => k),
+    activeSuratKeys: Object.entries(uploadedSurat)
+      .filter(([, ok]) => Boolean(ok))
+      .map(([k]) => k),
+    hasKetua: Boolean(ketuaNama.trim()),
+    hasSekretaris: Boolean(sekretarisNama.trim()),
+    hasBendahara: Boolean(bendaharaNama.trim()),
+    totalPengurus: members.length,
+  });
   const currentCompleteness = completeness.percentage;
 
   const handleSaveMetadata = async (e: React.FormEvent) => {
@@ -577,6 +674,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ormasId: ormasId || undefined,
           userEmail: pendaftarEmail || undefined,
           namaOrmas: metadata.namaOrmas,
           namaSingkat: metadata.namaSingkat,
@@ -625,6 +723,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ormasId: ormasId || undefined,
           namaOrmas: metadata.namaOrmas,
           nama: newMember.nama.trim(),
           nik: newMember.nik.trim(),
@@ -1007,7 +1106,11 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() =>
+                setActiveTab(
+                  tab.id as 'status' | 'metadata' | 'dokumen' | 'surat' | 'pengurus' | 'anggota'
+                )
+              }
               className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[12px] font-medium transition-colors text-center cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] font-semibold'
@@ -1023,7 +1126,8 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
       {/* TAB 1: STATUS & APPROVAL */}
       {activeTab === 'status' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Card Status Organisasi */}
           <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-4">
             <div className="flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.06] pb-3">
@@ -1159,6 +1263,148 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </button>
             </div>
           </form>
+          </div>
+
+          {/* Ringkasan Gambar & Berkas Dikirim Pemohon (Lihat Dulu & Verifikasi) */}
+          <div className={APPLE_CARD_CLASS}>
+            <div className="border-b border-black/[0.05] dark:border-white/[0.06] pb-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.015em]">
+                  Gambar &amp; Berkas Dikirim Pemohon
+                </h2>
+                <p className="text-[12px] text-[#86868B] mt-0.5">
+                  Periksa pratinjau gambar/dokumen terkompresi dari pemohon sebelum memverifikasi pengajuan.
+                </p>
+              </div>
+              <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.08] px-3 py-1 rounded-full self-start sm:self-auto tabular-nums">
+                {Object.keys(docDetails).length} berkas terunggah
+              </span>
+            </div>
+
+            {Object.keys(docDetails).length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {Object.entries(docDetails).map(([key, detail]) => {
+                  const isSurat = ['permohonan', ...SURAT_ITEMS.map((s) => s.id)].includes(key);
+                  const isImg = Boolean(
+                    detail.fileUrl && isImageDocument(detail.format, detail.namaFile)
+                  );
+                  const stMeta = getDokumenStatusMeta(detail.statusUnggah);
+                  const isVerifiedDoc = stMeta.status === 'terverifikasi';
+
+                  return (
+                    <div
+                      key={key}
+                      className="rounded-2xl bg-[#F5F5F7]/75 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/[0.08] p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-[13px] font-semibold text-[#1D1D1F] dark:text-white leading-snug">
+                            {detail.namaDokumen}
+                          </h3>
+                          <span
+                            className={`px-2 py-0.5 text-[10px] font-medium rounded-full shrink-0 ${
+                              stMeta.status === 'terverifikasi'
+                                ? 'bg-[#34C759]/12 text-[#1D8A38] dark:text-[#30D158]'
+                                : stMeta.status === 'perlu_revisi'
+                                ? 'bg-[#FF3B30]/12 text-[#D70015] dark:text-[#FF6961]'
+                                : 'bg-[#FF9F0A]/14 text-[#B26A00] dark:text-[#FFB340]'
+                            }`}
+                          >
+                            {stMeta.label}
+                          </span>
+                        </div>
+
+                        {isImg && detail.fileUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => openDocPreview(key, detail.namaDokumen, detail, isSurat)}
+                            className="w-full h-36 rounded-xl overflow-hidden bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.08] block cursor-pointer group"
+                            title="Klik untuk memperbesar & verifikasi"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={detail.fileUrl}
+                              alt={detail.namaDokumen}
+                              className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform"
+                            />
+                          </button>
+                        ) : (
+                          <div className="h-20 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.08] px-3.5 flex items-center gap-3">
+                            <span className="w-9 h-9 rounded-lg bg-[#0071E3]/10 text-[#0071E3] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                              {detail.format || 'PDF'}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-[12px] font-medium text-[#1D1D1F] dark:text-white truncate">
+                                {detail.namaFile}
+                              </p>
+                              <p className="text-[11px] text-[#86868B] tabular-nums">
+                                {detail.compressedSizeFormatted
+                                  ? `${detail.originalSizeFormatted} → ${detail.compressedSizeFormatted}`
+                                  : detail.tanggalUnggah || 'Tersimpan di database'}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+                        <button
+                          type="button"
+                          onClick={() => openDocPreview(key, detail.namaDokumen, detail, isSurat)}
+                          className="flex-1 px-3 py-1.5 text-[11.5px] font-medium rounded-full bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] text-[#1D1D1F] dark:text-white hover:bg-black/[0.03] transition-colors cursor-pointer"
+                        >
+                          Lihat Dulu
+                        </button>
+                        <button
+                          type="button"
+                          disabled={verifyingDocId === key}
+                          onClick={() =>
+                            void handleVerifyDocument(
+                              key,
+                              detail.namaDokumen,
+                              isVerifiedDoc ? 'sudah_unggah' : 'terverifikasi',
+                              isSurat
+                            )
+                          }
+                          className={`flex-1 px-3 py-1.5 text-[11.5px] font-medium rounded-full text-white transition-colors cursor-pointer disabled:opacity-50 ${
+                            isVerifiedDoc
+                              ? 'bg-[#34C759] hover:bg-[#2EB850]'
+                              : 'bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF]'
+                          }`}
+                        >
+                          {verifyingDocId === key
+                            ? 'Menyimpan...'
+                            : isVerifiedDoc
+                            ? 'Terverifikasi ✓'
+                            : 'Verifikasi'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="p-5 rounded-xl bg-[#F5F5F7]/75 dark:bg-white/[0.04] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12px] text-[#6E6E73] dark:text-[#98989D]">
+                <span>Pemohon belum mengunggah berkas atau gambar lampiran.</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('metadata')}
+                    className="px-3 py-1.5 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/[0.08] text-[#1D1D1F] dark:text-white font-medium cursor-pointer"
+                  >
+                    Cek Tab Metadata
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('dokumen')}
+                    className="px-3 py-1.5 rounded-full bg-[#0071E3] text-white font-medium cursor-pointer"
+                  >
+                    Cek Tab Dokumen
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1246,6 +1492,59 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
             </div>
           </div>
 
+          {/* Berkas & Media Metadata Organisasi dari Pemohon */}
+          <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.01em]">
+                  Media &amp; Lampiran Metadata dari Pemohon
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-0.5">
+                  Berkas terkompresi yang diunggah pemohon pada bagian Metadata tersimpan langsung di database MySQL.
+                </p>
+              </div>
+              <span className="text-[11px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/15 px-3 py-1 rounded-full self-start sm:self-auto shrink-0">
+                Terkompresi &bull; Database
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {METADATA_MEDIA_ITEMS.map((doc) => {
+                const detail = docDetails[doc.id];
+                const isUploaded = Boolean(uploadedDocs[doc.id] || detail);
+                const isVerifiedDoc = detail?.statusUnggah === 'terverifikasi' || (!detail && Boolean(uploadedDocs[doc.id]));
+                return (
+                  <DocumentChecklistCard
+                    key={doc.id}
+                    docId={doc.id}
+                    title={doc.title}
+                    description={doc.desc}
+                    formatLabel="PDF / JPG"
+                    isMainSpan={doc.id === 'profil_metadata'}
+                    isUploaded={isUploaded}
+                    isUploading={uploadingDocId === doc.id}
+                    isVerifying={verifyingDocId === doc.id}
+                    detail={detail}
+                    verifyLabel="Verifikasi"
+                    openLabel="Lihat Dulu"
+                    uploadPlaceholder="Unggah PDF/JPG..."
+                    onPreview={(d) => openDocPreview(doc.id, doc.title, d, false)}
+                    onUpload={(file) => handleAdminFileUpload(doc.id, doc.title, file, false)}
+                    onDelete={() => handleAdminDeleteDocument(doc.id, doc.title, false)}
+                    onToggleVerify={() =>
+                      void handleVerifyDocument(
+                        doc.id,
+                        doc.title,
+                        isVerifiedDoc ? 'sudah_unggah' : 'terverifikasi',
+                        false
+                      )
+                    }
+                  />
+                );
+              })}
+            </div>
+          </div>
+
           <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col-reverse sm:flex-row justify-end gap-2.5">
             <button type="submit" className={APPLE_SECONDARY_BTN_CLASS}>
               Simpan Perubahan
@@ -1288,7 +1587,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {DOKUMEN_ITEMS.map((doc) => {
-              const isUploaded = Boolean(uploadedDocs[doc.id]);
+              const detail = docDetails[doc.id];
+              const isUploaded = Boolean(uploadedDocs[doc.id] || detail);
+              const isVerifiedDoc = detail?.statusUnggah === 'terverifikasi' || (!detail && Boolean(uploadedDocs[doc.id]));
               return (
                 <DocumentChecklistCard
                   key={doc.id}
@@ -1298,17 +1599,22 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   formatLabel="PDF / JPG"
                   isUploaded={isUploaded}
                   isUploading={uploadingDocId === doc.id}
-                  detail={docDetails[doc.id]}
+                  isVerifying={verifyingDocId === doc.id}
+                  detail={detail}
                   verifyLabel="Verifikasi"
-                  openLabel="Pratinjau"
+                  openLabel="Lihat Dulu"
                   uploadPlaceholder="Unggah PDF/JPG..."
+                  onPreview={(d) => openDocPreview(doc.id, doc.title, d, false)}
                   onUpload={(file) => handleAdminFileUpload(doc.id, doc.title, file, false)}
                   onDelete={() => handleAdminDeleteDocument(doc.id, doc.title, false)}
-                  onToggleVerify={() => {
-                    const nextState = !isUploaded;
-                    setUploadedDocs((prev) => ({ ...prev, [doc.id]: nextState }));
-                    showToast(nextState ? `Dokumen ${doc.title} diverifikasi ✓` : `Dokumen ${doc.title} dibatalkan`);
-                  }}
+                  onToggleVerify={() =>
+                    void handleVerifyDocument(
+                      doc.id,
+                      doc.title,
+                      isVerifiedDoc ? 'sudah_unggah' : 'terverifikasi',
+                      false
+                    )
+                  }
                 />
               );
             })}
@@ -1365,11 +1671,12 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               description="Scan Surat Permohonan resmi ditandatangani pengurus dengan ekstensi PDF Max 5 Mb"
               formatLabel="Dokumen Utama"
               isMainSpan
-              isUploaded={Boolean(uploadedSurat.permohonan)}
+              isUploaded={Boolean(uploadedSurat.permohonan || docDetails.permohonan)}
               isUploading={uploadingDocId === 'permohonan'}
+              isVerifying={verifyingDocId === 'permohonan'}
               detail={docDetails.permohonan}
               verifyLabel="Verifikasi Surat"
-              openLabel="Pratinjau"
+              openLabel="Lihat Dulu"
               uploadPlaceholder="Pilih file PDF..."
               extraFields={
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -1377,7 +1684,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                     <label className={APPLE_LABEL_CLASS}>Nomor Surat</label>
                     <input
                       type="text"
-                      defaultValue="01/IWAPI/MMK/X/2022"
+                      placeholder="Nomor surat permohonan"
                       className="w-full px-3.5 py-2 bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white outline-none focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all"
                     />
                   </div>
@@ -1385,12 +1692,12 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                     <label className={APPLE_LABEL_CLASS}>Tanggal Surat</label>
                     <input
                       type="date"
-                      defaultValue="2022-10-15"
-                      className="w-full px-3.5 py-2 bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white outline-none focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all"
+                      className="w-full px-3.5 py-2 bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white outline-none focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all dark:[color-scheme:dark]"
                     />
                   </div>
                 </div>
               }
+              onPreview={(d) => openDocPreview('permohonan', 'Surat Permohonan Pendaftaran', d, true)}
               onUpload={(file) =>
                 handleAdminFileUpload('permohonan', 'Surat Permohonan Pendaftaran', file, true)
               }
@@ -1398,14 +1705,21 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 handleAdminDeleteDocument('permohonan', 'Surat Permohonan Pendaftaran', true)
               }
               onToggleVerify={() => {
-                const nextState = !uploadedSurat.permohonan;
-                setUploadedSurat((prev) => ({ ...prev, permohonan: nextState }));
-                showToast(nextState ? 'Surat Permohonan diverifikasi ✓' : 'Surat Permohonan dibatalkan');
+                const cur = docDetails.permohonan;
+                const isVerified = cur?.statusUnggah === 'terverifikasi' || (!cur && Boolean(uploadedSurat.permohonan));
+                void handleVerifyDocument(
+                  'permohonan',
+                  'Surat Permohonan Pendaftaran',
+                  isVerified ? 'sudah_unggah' : 'terverifikasi',
+                  true
+                );
               }}
             />
 
             {SURAT_ITEMS.map((surat) => {
-              const isUploaded = Boolean(uploadedSurat[surat.id]);
+              const detail = docDetails[surat.id];
+              const isUploaded = Boolean(uploadedSurat[surat.id] || detail);
+              const isVerifiedDoc = detail?.statusUnggah === 'terverifikasi' || (!detail && Boolean(uploadedSurat[surat.id]));
               return (
                 <DocumentChecklistCard
                   key={surat.id}
@@ -1415,17 +1729,22 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   formatLabel="PDF (5MB)"
                   isUploaded={isUploaded}
                   isUploading={uploadingDocId === surat.id}
-                  detail={docDetails[surat.id]}
+                  isVerifying={verifyingDocId === surat.id}
+                  detail={detail}
                   verifyLabel="Verifikasi"
-                  openLabel="Pratinjau"
+                  openLabel="Lihat Dulu"
                   uploadPlaceholder="Pilih file PDF..."
+                  onPreview={(d) => openDocPreview(surat.id, surat.title, d, true)}
                   onUpload={(file) => handleAdminFileUpload(surat.id, surat.title, file, true)}
                   onDelete={() => handleAdminDeleteDocument(surat.id, surat.title, true)}
-                  onToggleVerify={() => {
-                    const nextState = !isUploaded;
-                    setUploadedSurat((prev) => ({ ...prev, [surat.id]: nextState }));
-                    showToast(nextState ? `Surat ${surat.title} diverifikasi ✓` : `Surat ${surat.title} dibatalkan`);
-                  }}
+                  onToggleVerify={() =>
+                    void handleVerifyDocument(
+                      surat.id,
+                      surat.title,
+                      isVerifiedDoc ? 'sudah_unggah' : 'terverifikasi',
+                      true
+                    )
+                  }
                 />
               );
             })}
@@ -2086,6 +2405,139 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
           </div>
         </div>
       )}
+
+      {/* Modal Pratinjau & Verifikasi Berkas Langsung (Lihat Dulu & Verifikasi) */}
+      <AppleModal
+        isOpen={Boolean(previewDoc)}
+        onClose={() => setPreviewDoc(null)}
+        maxWidth="2xl"
+        title={previewDoc?.title || 'Pratinjau Berkas'}
+        subtitle={
+          previewDoc
+            ? `${previewDoc.detail.namaFile}${
+                previewDoc.detail.compressedSizeFormatted
+                  ? ` · ${previewDoc.detail.originalSizeFormatted} → ${previewDoc.detail.compressedSizeFormatted}`
+                  : ''
+              }`
+            : undefined
+        }
+        headerMeta={
+          previewDoc ? (
+            <span
+              className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full ${
+                previewDoc.detail.statusUnggah === 'terverifikasi'
+                  ? 'bg-[#34C759]/12 text-[#1D8A38] dark:text-[#30D158]'
+                  : previewDoc.detail.statusUnggah === 'perlu_revisi'
+                  ? 'bg-[#FF3B30]/12 text-[#D70015] dark:text-[#FF6961]'
+                  : 'bg-[#FF9F0A]/14 text-[#B26A00] dark:text-[#FFB340]'
+              }`}
+            >
+              {getDokumenStatusMeta(previewDoc.detail.statusUnggah).label}
+            </span>
+          ) : undefined
+        }
+        footer={
+          previewDoc ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                className={APPLE_MODAL_BTN_SECONDARY}
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                disabled={verifyingDocId === previewDoc.key}
+                onClick={() =>
+                  void handleVerifyDocument(
+                    previewDoc.key,
+                    previewDoc.title,
+                    'perlu_revisi',
+                    previewDoc.isSurat,
+                    verifyNote
+                  )
+                }
+                className="px-4 py-2 text-[12px] font-medium text-[#D70015] dark:text-[#FF6961] bg-[#FF3B30]/10 hover:bg-[#FF3B30]/15 rounded-full transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Minta Revisi
+              </button>
+              <button
+                type="button"
+                disabled={verifyingDocId === previewDoc.key}
+                onClick={() =>
+                  void handleVerifyDocument(
+                    previewDoc.key,
+                    previewDoc.title,
+                    'terverifikasi',
+                    previewDoc.isSurat,
+                    verifyNote
+                  )
+                }
+                className={APPLE_MODAL_BTN_PRIMARY}
+              >
+                {verifyingDocId === previewDoc.key ? 'Menyimpan...' : 'Setujui & Verifikasi ✓'}
+              </button>
+            </>
+          ) : undefined
+        }
+      >
+        {previewDoc && (
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] p-3 flex items-center justify-center min-h-[260px]">
+              {isImageDocument(previewDoc.detail.format, previewDoc.detail.namaFile) ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={previewDoc.detail.fileUrl}
+                  alt={previewDoc.title}
+                  className="max-h-[55vh] w-auto rounded-xl object-contain"
+                />
+              ) : (
+                <iframe
+                  src={previewDoc.detail.fileUrl}
+                  title={previewDoc.title}
+                  className="w-full h-[55vh] rounded-xl bg-white"
+                />
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+              <span className="text-[#86868B]">
+                Diunggah: {previewDoc.detail.tanggalUnggah || 'Tersimpan di database MySQL'}
+              </span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewDoc.detail.fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white font-medium hover:bg-black/[0.05]"
+                >
+                  Buka di Tab Baru &nearr;
+                </a>
+                <a
+                  href={`${previewDoc.detail.fileUrl}?download=1`}
+                  className="px-3 py-1.5 rounded-full bg-[#0071E3]/10 text-[#0071E3] dark:text-[#0A84FF] font-medium hover:bg-[#0071E3]/15"
+                >
+                  Unduh Berkas
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <label className={APPLE_LABEL_CLASS}>
+                Catatan Verifikator untuk Berkas Ini (Opsional)
+              </label>
+              <input
+                type="text"
+                value={verifyNote}
+                onChange={(e) => setVerifyNote(e.target.value)}
+                placeholder="Misal: Foto jelas & sesuai, atau Mohon unggah ulang resolusi lebih jelas..."
+                className={APPLE_INPUT_CLASS}
+              />
+            </div>
+          </div>
+        )}
+      </AppleModal>
     </div>
   );
 }

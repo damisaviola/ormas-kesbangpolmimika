@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
+import {
+  readJsonBody,
+  validateCreateAktivitasInput,
+  validationErrorResponse,
+} from '@/lib/validation';
 
 export interface LogAktivitasRow {
   id: string;
@@ -17,6 +23,7 @@ export interface LogAktivitasRow {
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    const session = await getServerSession();
     const namaOrmas = searchParams.get('namaOrmas')?.trim();
     const userEmail = searchParams.get('userEmail')?.trim().toLowerCase();
     const pengajuanId = searchParams.get('pengajuanId')?.trim();
@@ -25,23 +32,32 @@ export async function GET(req: NextRequest) {
     let query = `SELECT id, nama_ormas, ormas_id, pengajuan_id, user_email, aktivitas, pesan, oleh, created_at 
                  FROM log_aktivitas`;
     const conditions: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
-    if (namaOrmas) {
-      conditions.push(`(nama_ormas = ? OR nama_ormas LIKE ?)`);
-      params.push(namaOrmas, `%${namaOrmas}%`);
-    }
-    if (userEmail) {
-      conditions.push(`user_email = ?`);
-      params.push(userEmail);
+    if (ormasId) {
+      conditions.push(`ormas_id = ?`);
+      params.push(ormasId);
     }
     if (pengajuanId) {
       conditions.push(`pengajuan_id = ?`);
       params.push(pengajuanId);
     }
-    if (ormasId) {
-      conditions.push(`ormas_id = ?`);
-      params.push(ormasId);
+    if (namaOrmas) {
+      conditions.push(`nama_ormas = ?`);
+      params.push(namaOrmas);
+    }
+    if (userEmail && !ormasId && !pengajuanId && !namaOrmas) {
+      conditions.push(`user_email = ?`);
+      params.push(userEmail);
+    } else if (
+      session?.userType === 'ormas' &&
+      !ormasId &&
+      !pengajuanId &&
+      !namaOrmas &&
+      !userEmail
+    ) {
+      conditions.push(`user_email = ?`);
+      params.push(session.email.toLowerCase().trim());
     }
 
     if (conditions.length > 0) {
@@ -80,10 +96,11 @@ export async function GET(req: NextRequest) {
       success: true,
       data: formatted,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error fetching log aktivitas:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal mengambil data log aktivitas', error: error?.message },
+      { success: false, message: 'Gagal mengambil data log aktivitas', error: message },
       { status: 500 }
     );
   }
@@ -92,29 +109,29 @@ export async function GET(req: NextRequest) {
 // POST: Mencatat riwayat log aktivitas baru ke database MySQL
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { namaOrmas, userEmail, pengajuanId, ormasId, aktivitas, pesan, oleh } = body;
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
 
-    if (!aktivitas || !pesan) {
-      return NextResponse.json(
-        { success: false, message: 'Kolom aktivitas dan pesan wajib diisi.' },
-        { status: 400 }
-      );
+    const validated = validateCreateAktivitasInput(parsed.data);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
     }
 
+    const { namaOrmas, userEmail, pengajuanId, ormasId, aktivitas, pesan, oleh: cleanOleh } =
+      validated.data;
+
     const logId = `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const cleanOleh = oleh?.trim() || namaOrmas?.trim() || 'Pemohon Ormas';
 
     await prisma.$executeRawUnsafe(
       `INSERT INTO log_aktivitas (id, nama_ormas, ormas_id, pengajuan_id, user_email, aktivitas, pesan, oleh, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
       logId,
-      namaOrmas?.trim() || null,
-      ormasId?.trim() || null,
-      pengajuanId?.trim() || null,
-      userEmail?.trim().toLowerCase() || null,
-      aktivitas.trim(),
-      pesan.trim(),
+      namaOrmas,
+      ormasId,
+      pengajuanId,
+      userEmail,
+      aktivitas,
+      pesan,
       cleanOleh
     );
 
@@ -133,10 +150,10 @@ export async function POST(req: NextRequest) {
     const newLogItem = {
       id: logId,
       timestamp: `${dateStr} ${timeStr}`,
-      aktivitas: aktivitas.trim(),
-      pesan: pesan.trim(),
+      aktivitas,
+      pesan,
       oleh: cleanOleh,
-      namaOrmas: namaOrmas?.trim() || null,
+      namaOrmas,
       createdAt: now.toISOString(),
     };
 
@@ -145,10 +162,11 @@ export async function POST(req: NextRequest) {
       message: 'Log aktivitas berhasil dicatat ke database.',
       data: newLogItem,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('Error recording log aktivitas:', error);
     return NextResponse.json(
-      { success: false, message: 'Gagal mencatat log aktivitas', error: error?.message },
+      { success: false, message: 'Gagal mencatat log aktivitas', error: message },
       { status: 500 }
     );
   }

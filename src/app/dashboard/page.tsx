@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import TableBadge from '@/components/dashboard/TableBadge';
-import { OrmasSubmission } from '@/types/dashboard';
-import { getSubmissions, syncSubmissionsFromApi, subscribeToSubmissions } from '@/services/submissionStorage';
+import { OrmasSubmission, RegisteredOrmas } from '@/types/dashboard';
+import { syncSubmissionsFromApi, subscribeToSubmissions } from '@/services/submissionStorage';
+import { evaluatePemutakhiranStatus } from '@/lib/menosidak';
 
 const PAGE_SIZE = 8;
 
@@ -17,8 +18,10 @@ const STATUS_TABS = [
 ] as const;
 
 export default function DashboardBerandaPage() {
-  const [submissions, setSubmissions] = useState<OrmasSubmission[]>(() => getSubmissions());
-  const [totalOrmasCount, setTotalOrmasCount] = useState<number>(0);
+  const [submissions, setSubmissions] = useState<OrmasSubmission[]>([]);
+  const [ormasList, setOrmasList] = useState<RegisteredOrmas[]>([]);
+  const [reminderDays, setReminderDays] = useState<number>(60);
+  const [staleDays, setStaleDays] = useState<number>(180);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -27,7 +30,7 @@ export default function DashboardBerandaPage() {
     let isMounted = true;
 
     syncSubmissionsFromApi().then((fresh) => {
-      if (isMounted && fresh && fresh.length > 0) {
+      if (isMounted) {
         setSubmissions(fresh);
       }
     });
@@ -36,7 +39,17 @@ export default function DashboardBerandaPage() {
       .then((res) => res.json())
       .then((json) => {
         if (isMounted && json.success && Array.isArray(json.data)) {
-          setTotalOrmasCount(json.data.length);
+          setOrmasList(json.data as RegisteredOrmas[]);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/pengaturan', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (isMounted && json.success && json.data) {
+          setReminderDays(Number(json.data.batasPengingatHari || 60));
+          setStaleDays(Number(json.data.batasPemutakhiranHari || 180));
         }
       })
       .catch(() => {});
@@ -74,8 +87,67 @@ export default function DashboardBerandaPage() {
     const masuk = menunggu + proses;
     const totalSub = submissions.length;
 
+    let totalKelengkapan = 0;
+    let verifiedOrmas = 0;
+    let unverifiedOrmas = 0;
+    let incompleteOrmas = 0;
+    const bidangMap = new Map<string, number>();
+    const distrikMap = new Map<string, number>();
+    let needsUpdateCount = 0;
+
+    for (const o of ormasList) {
+      const skor = o.kelengkapanPersen ?? 0;
+      totalKelengkapan += skor;
+      if (skor < 80) incompleteOrmas++;
+
+      const stSkt = String(o.statusSkt || o.statusSk || '').toLowerCase();
+      if (o.status === 'Resmi' || stSkt === 'aktif' || stSkt === 'resmi') {
+        verifiedOrmas++;
+      } else {
+        unverifiedOrmas++;
+      }
+
+      const bidang = o.jenisOrmas || 'Lainnya';
+      bidangMap.set(bidang, (bidangMap.get(bidang) || 0) + 1);
+
+      const distrik = o.distrik || 'Mimika Baru';
+      distrikMap.set(distrik, (distrikMap.get(distrik) || 0) + 1);
+
+      const evalRes = evaluatePemutakhiranStatus({
+        statusSkt: o.statusSkt || o.statusSk,
+        masaBerlakuSkt: o.masaBerlakuSkt || o.tanggalBerlaku,
+        alamatSekretariat: o.alamatSekretariatMurni || o.alamat,
+        kelengkapanPersen: skor,
+        updatedAt: o.updatedAt,
+        batasPengingatHari: reminderDays,
+        batasPemutakhiranHari: staleDays,
+      });
+
+      if (evalRes.needsAction) {
+        needsUpdateCount++;
+      }
+    }
+
+    const totalOrmas = ormasList.length;
+    const avgKelengkapan = totalOrmas > 0 ? Math.round(totalKelengkapan / totalOrmas) : 0;
+    const bidangBreakdown = Array.from(bidangMap.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+    const distrikBreakdown = Array.from(distrikMap.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+
     return {
-      totalOrmas: totalOrmasCount,
+      totalOrmas,
+      verifiedOrmas,
+      unverifiedOrmas,
+      incompleteOrmas,
+      needsUpdateCount,
+      avgKelengkapan,
+      bidangBreakdown,
+      distrikBreakdown,
       masuk,
       menunggu,
       proses,
@@ -83,7 +155,7 @@ export default function DashboardBerandaPage() {
       ditolak,
       totalSub,
     };
-  }, [submissions, totalOrmasCount]);
+  }, [submissions, ormasList, reminderDays, staleDays]);
 
   const filteredSubmissions = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -140,33 +212,31 @@ export default function DashboardBerandaPage() {
     setCurrentPage(1);
   };
 
-  const totalSafe = summary.totalSub > 0 ? summary.totalSub : 1;
-
   return (
     <div className="space-y-6">
       {/* Editorial Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
-            Beranda Administrator
+            Beranda
           </h1>
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-            Ringkasan layanan registrasi SKT dan direktori Ormas Badan Kesbangpol Mimika.
+            Ringkasan data Ormas dan pengajuan pendaftaran Bakesbangpol Kabupaten Mimika.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <Link
-            href="/dashboard/organisasi"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors"
+            href="/dashboard/peta"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors"
           >
-            Direktori Ormas
+            Peta Sebaran
           </Link>
           <Link
             href="/dashboard/pengajuan"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] text-white transition-colors"
           >
-            <span>Verifikasi Pengajuan</span>
+            <span>Verifikasi</span>
             {summary.masuk > 0 && (
               <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-white/20 text-white tabular-nums leading-none">
                 {summary.masuk}
@@ -176,178 +246,106 @@ export default function DashboardBerandaPage() {
         </div>
       </div>
 
-      {/* 4 Bento Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        {/* Card 1: Total Ormas */}
+      {/* 4 Compact KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <Link
           href="/dashboard/organisasi"
-          className="group p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors flex flex-col justify-between"
+          className="group p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-              Total Ormas
-            </span>
-            <span className="w-7 h-7 rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] flex items-center justify-center shrink-0">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </span>
-          </div>
-          <p className="mt-3 text-[28px] sm:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">
+          <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+            Total Ormas
+          </span>
+          <p className="mt-2.5 text-[28px] sm:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">
             {summary.totalOrmas}
           </p>
-          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93] flex items-center justify-between">
-            <span>Terdaftar di Kesbangpol</span>
-            <span className="text-[#0071E3] dark:text-[#0A84FF] opacity-0 group-hover:opacity-100 transition-opacity">Lihat →</span>
+          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">
+            Rata-rata kelengkapan {summary.avgKelengkapan}%
           </p>
         </Link>
 
-        {/* Card 2: Pengajuan Masuk */}
-        <button
-          type="button"
-          onClick={() => handleStatusChange(selectedStatus === 'menunggu' ? 'all' : 'menunggu')}
-          className={`text-left p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between cursor-pointer ${
-            selectedStatus === 'menunggu'
-              ? 'border-[#FF9F0A]/60 ring-1 ring-[#FF9F0A]/30'
-              : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16]'
-          }`}
+        <Link
+          href="/dashboard/organisasi"
+          className="group p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-              Pengajuan Masuk
-            </span>
-            <span className="w-7 h-7 rounded-full bg-[#FF9F0A]/12 text-[#B26A00] dark:text-[#FFB340] flex items-center justify-center shrink-0">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </span>
-          </div>
-          <p className="mt-3 text-[28px] sm:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">
+          <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+            Terverifikasi (SKT Aktif)
+          </span>
+          <p className="mt-2.5 text-[28px] sm:text-[32px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.03em] tabular-nums leading-none">
+            {summary.verifiedOrmas}
+          </p>
+          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">
+            {summary.unverifiedOrmas} masih dalam proses
+          </p>
+        </Link>
+
+        <Link
+          href="/dashboard/pemutakhiran"
+          className="group p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
+        >
+          <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+            Perlu Pemutakhiran
+          </span>
+          <p className="mt-2.5 text-[28px] sm:text-[32px] font-semibold text-[#B26A00] dark:text-[#FFB340] tracking-[-0.03em] tabular-nums leading-none">
+            {summary.needsUpdateCount}
+          </p>
+          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">
+            {summary.incompleteOrmas} berkas belum lengkap
+          </p>
+        </Link>
+
+        <Link
+          href="/dashboard/pengajuan"
+          className="group p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
+        >
+          <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+            Pengajuan Masuk
+          </span>
+          <p className="mt-2.5 text-[28px] sm:text-[32px] font-semibold text-[#0071E3] dark:text-[#0A84FF] tracking-[-0.03em] tabular-nums leading-none">
             {summary.masuk}
           </p>
           <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">
-            Menunggu &amp; sedang diproses
+            {summary.menunggu} menunggu · {summary.proses} diproses
           </p>
-        </button>
-
-        {/* Card 3: Disetujui */}
-        <button
-          type="button"
-          onClick={() => handleStatusChange(selectedStatus === 'disetujui' ? 'all' : 'disetujui')}
-          className={`text-left p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between cursor-pointer ${
-            selectedStatus === 'disetujui'
-              ? 'border-[#34C759]/60 ring-1 ring-[#34C759]/30'
-              : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16]'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-              Disetujui
-            </span>
-            <span className="w-7 h-7 rounded-full bg-[#34C759]/12 text-[#1D8A38] dark:text-[#30D158] flex items-center justify-center shrink-0">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M5 13l4 4L19 7" />
-              </svg>
-            </span>
-          </div>
-          <p className="mt-3 text-[28px] sm:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">
-            {summary.disetujui}
-          </p>
-          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">
-            SKT aktif &amp; terverifikasi
-          </p>
-        </button>
-
-        {/* Card 4: Revisi / Ditolak */}
-        <button
-          type="button"
-          onClick={() => handleStatusChange(selectedStatus === 'ditolak' ? 'all' : 'ditolak')}
-          className={`text-left p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between cursor-pointer ${
-            selectedStatus === 'ditolak'
-              ? 'border-[#FF3B30]/60 ring-1 ring-[#FF3B30]/30'
-              : 'border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16]'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-              Revisi / Ditolak
-            </span>
-            <span className="w-7 h-7 rounded-full bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961] flex items-center justify-center shrink-0">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            </span>
-          </div>
-          <p className="mt-3 text-[28px] sm:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">
-            {summary.ditolak}
-          </p>
-          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">
-            Perlu perbaikan berkas
-          </p>
-        </button>
+        </Link>
       </div>
 
-      {/* Apple Storage-style Lightweight Distribution Bar */}
-      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] px-5 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-semibold text-[#1D1D1F] dark:text-white">
-              Distribusi Status Verifikasi
-            </span>
-            <span className="text-[11px] text-[#86868B] tabular-nums">
-              ({summary.totalSub} pengajuan)
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#34C759]" />
-              Disetujui ({summary.disetujui})
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF]" />
-              Menunggu ({summary.menunggu})
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#FF9F0A]" />
-              Proses ({summary.proses})
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#FF3B30]" />
-              Revisi/Ditolak ({summary.ditolak})
-            </span>
-          </div>
+      {/* Compact Summary Strip (Distrik, Bidang & Cetak) */}
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[#6E6E73] dark:text-[#98989D]">
+          <span>
+            Bidang terbanyak:{' '}
+            <strong className="font-medium text-[#1D1D1F] dark:text-white">
+              {summary.bidangBreakdown[0]?.label || '-'}
+            </strong>
+          </span>
+          <span>
+            Konsentrasi distrik:{' '}
+            <strong className="font-medium text-[#1D1D1F] dark:text-white">
+              {summary.distrikBreakdown[0] ? `Distrik ${summary.distrikBreakdown[0].label}` : '-'}
+            </strong>
+          </span>
+          <span>
+            Verifikasi pengajuan:{' '}
+            <strong className="font-medium text-[#1D1D1F] dark:text-white tabular-nums">
+              {summary.disetujui} disetujui · {summary.ditolak} revisi
+            </strong>
+          </span>
         </div>
 
-        <div className="w-full h-2 rounded-full bg-black/[0.05] dark:bg-white/[0.08] overflow-hidden flex gap-0.5">
-          {summary.totalSub > 0 ? (
-            <>
-              {summary.disetujui > 0 && (
-                <div
-                  className="h-full bg-[#34C759] dark:bg-[#30D158] first:rounded-l-full last:rounded-r-full"
-                  style={{ width: `${(summary.disetujui / totalSafe) * 100}%` }}
-                />
-              )}
-              {summary.menunggu > 0 && (
-                <div
-                  className="h-full bg-[#0071E3] dark:bg-[#0A84FF] first:rounded-l-full last:rounded-r-full"
-                  style={{ width: `${(summary.menunggu / totalSafe) * 100}%` }}
-                />
-              )}
-              {summary.proses > 0 && (
-                <div
-                  className="h-full bg-[#FF9F0A] first:rounded-l-full last:rounded-r-full"
-                  style={{ width: `${(summary.proses / totalSafe) * 100}%` }}
-                />
-              )}
-              {summary.ditolak > 0 && (
-                <div
-                  className="h-full bg-[#FF3B30] dark:bg-[#FF453A] first:rounded-l-full last:rounded-r-full"
-                  style={{ width: `${(summary.ditolak / totalSafe) * 100}%` }}
-                />
-              )}
-            </>
-          ) : null}
+        <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard/pemutakhiran"
+            className="font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline"
+          >
+            Tinjau Pengingat
+          </Link>
+          <span className="text-black/15 dark:text-white/15">&bull;</span>
+          <Link
+            href="/dashboard/cetak"
+            className="font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline"
+          >
+            Cetak Laporan
+          </Link>
         </div>
       </div>
 

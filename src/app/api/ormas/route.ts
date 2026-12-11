@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { calculateKelengkapanOrmas, resolveDistrictInfo } from '@/lib/menosidak';
+import {
+  readJsonBody,
+  validateCreateOrmasInput,
+  validateUpdateOrmasInput,
+  validationErrorResponse,
+} from '@/lib/validation';
 
 function formatOrmasRecord(
   item: {
@@ -37,7 +44,19 @@ function formatOrmasRecord(
     status?: string | null;
     nomorRegistrasi?: string | null;
     nomorTiket?: string | null;
-  } | null
+  } | null,
+  extra?: {
+    sekretaris?: string;
+    bendahara?: string;
+    pengurusCount?: number;
+    dokumenCount?: number;
+    dokumenTerunggahCount?: number;
+    dokumen?: Array<{ namaDokumen?: string | null; statusUnggah?: string | null }>;
+    pengurus?: Array<{ jabatan?: string | null }>;
+    latitude?: number | null;
+    longitude?: number | null;
+    updatedAt?: Date;
+  }
 ) {
   const cleanDistrik = item.distrik || 'Mimika Baru';
   const fullAddress = item.alamatSekretariat
@@ -71,6 +90,32 @@ function formatOrmasRecord(
       year: 'numeric',
     });
 
+  const resolvedTelepon = item.teleponKantor || teleponUser || '-';
+  const resolvedEmail = item.emailResmi || emailUser || '-';
+  const districtGeo = resolveDistrictInfo(cleanDistrik);
+  const kelengkapan = calculateKelengkapanOrmas({
+    namaOrmas: item.namaOrmas,
+    singkatan: item.singkatan,
+    jenisOrmas: item.jenisOrmas,
+    alamatSekretariat: item.alamatSekretariat,
+    distrik: cleanDistrik,
+    kodePos: item.kodePos,
+    telepon: item.teleponKantor,
+    email: resolvedEmail,
+    nomorAktaNotaris: item.nomorAktaNotaris,
+    namaNotaris: item.namaNotaris,
+    npwpOrmas: item.npwpOrmas,
+    visiMisi: item.visiMisi,
+    tujuanOrganisasi: item.tujuanOrganisasi,
+    nomorSkt: item.nomorSkt,
+    statusSkt: item.statusSkt,
+    pengurusCount: extra?.pengurusCount ?? (ketua && ketua !== '-' ? 1 : 0),
+    dokumenCount: extra?.dokumenCount ?? 0,
+    dokumenTerunggahCount: extra?.dokumenTerunggahCount ?? 0,
+    dokumen: extra?.dokumen,
+    pengurus: extra?.pengurus,
+  });
+
   return {
     id: item.id,
     userId: item.userId,
@@ -82,12 +127,14 @@ function formatOrmasRecord(
     kategori: item.kategori || item.jenisOrmas || 'Lembaga Swadaya Masyarakat',
     ketuaUmum: ketua,
     ketua: ketua,
+    sekretaris: extra?.sekretaris || '-',
+    bendahara: extra?.bendahara || '-',
     alamat: fullAddress,
     alamatSekretariat: item.alamatSekretariat,
     distrik: cleanDistrik,
     kodePos: item.kodePos || '99910',
-    telepon: item.teleponKantor || teleponUser || '-',
-    email: item.emailResmi || emailUser || '-',
+    telepon: resolvedTelepon,
+    email: resolvedEmail,
     statusSk,
     status: statusPublik,
     nomorSk: nomorSkt,
@@ -108,6 +155,15 @@ function formatOrmasRecord(
     visiMisi: item.visiMisi || '-',
     tujuanOrganisasi: item.tujuanOrganisasi || '-',
     tanggalPendirian: item.tanggalPendirian || tglDaftar,
+    kelengkapanPersen: kelengkapan.skor,
+    kelengkapanKategori: kelengkapan.kategori,
+    missingItems: kelengkapan.missingItems,
+    pengurusCount: extra?.pengurusCount ?? 0,
+    dokumenCount: extra?.dokumenCount ?? 0,
+    dokumenTerunggahCount: extra?.dokumenTerunggahCount ?? 0,
+    latitude: extra?.latitude ?? districtGeo.lat,
+    longitude: extra?.longitude ?? districtGeo.lng,
+    updatedAt: (extra?.updatedAt ?? item.createdAt).toISOString(),
   };
 }
 
@@ -143,6 +199,13 @@ export async function GET(req: NextRequest) {
       include: {
         user: true,
         pengurus: true,
+        dokumen: {
+          select: {
+            id: true,
+            namaDokumen: true,
+            statusUnggah: true,
+          },
+        },
         pengajuan: {
           orderBy: { createdAt: 'desc' },
           take: 1,
@@ -151,18 +214,49 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
+    let geoMap = new Map<string, { latitude: number | null; longitude: number | null }>();
+    try {
+      const geoRows = await prisma.$queryRaw<
+        Array<{ id: string; latitude: number | null; longitude: number | null }>
+      >`SELECT id, latitude, longitude FROM ormas`;
+      geoMap = new Map(geoRows.map((g) => [g.id, { latitude: g.latitude, longitude: g.longitude }]));
+    } catch {
+      // Abaikan bila kolom koordinat belum ada
+    }
+
     const formatted = list.map((item) => {
       const ketua =
-        item.pengurus.find((p) => p.jabatan === 'Ketua Umum')?.nama ||
+        item.pengurus.find((p) => p.jabatan.toLowerCase().includes('ketua'))?.nama ||
         item.pengurus[0]?.nama ||
         item.user?.nama ||
         '-';
+      const sekretaris =
+        item.pengurus.find((p) => p.jabatan.toLowerCase().includes('sekretaris'))?.nama || '-';
+      const bendahara =
+        item.pengurus.find((p) => p.jabatan.toLowerCase().includes('bendahara'))?.nama || '-';
+      const uploadedDocs = item.dokumen.filter(
+        (d) => d.statusUnggah && d.statusUnggah !== 'belum_unggah'
+      ).length;
+      const geo = geoMap.get(item.id);
+
       return formatOrmasRecord(
         item,
         ketua,
         item.user?.telepon,
         item.user?.email,
-        item.pengajuan[0] || null
+        item.pengajuan[0] || null,
+        {
+          sekretaris,
+          bendahara,
+          pengurusCount: item.pengurus.length,
+          dokumenCount: item.dokumen.length,
+          dokumenTerunggahCount: uploadedDocs,
+          dokumen: item.dokumen,
+          pengurus: item.pengurus,
+          latitude: geo?.latitude ?? null,
+          longitude: geo?.longitude ?? null,
+          updatedAt: item.updatedAt,
+        }
       );
     });
 
@@ -179,50 +273,62 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const namaOrmas = (body.namaOrmas || body.nama || '').trim();
-    if (!namaOrmas) {
-      return NextResponse.json(
-        { success: false, message: 'Nama Organisasi wajib diisi' },
-        { status: 400 }
-      );
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
+
+    const validated = validateCreateOrmasInput(parsed.data);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
     }
 
-    const cleanDistrik = body.distrik ? String(body.distrik).replace(/^Distrik\s+/i, '').trim() : 'Mimika Baru';
-    const ketuaUmum = (body.ketuaUmum || body.ketua || '').trim();
-    const statusSkt = body.statusSkt || 'Aktif';
-    const nomorSkt =
-      body.nomorSkt?.trim() ||
-      (statusSkt === 'Aktif'
-        ? `220/${Math.floor(100 + Math.random() * 899)}/KESBANGPOL/${new Date().getFullYear()}`
-        : null);
+    const {
+      userId,
+      namaOrmas,
+      singkatan,
+      jenisOrmas,
+      kategori,
+      ketuaUmum,
+      ketuaNik,
+      nomorAktaNotaris,
+      namaNotaris,
+      tanggalPendirian,
+      npwpOrmas,
+      alamatSekretariat,
+      kelurahanDesa,
+      distrik: cleanDistrik,
+      kodePos,
+      teleponKantor,
+      emailResmi,
+      nomorSkt,
+      masaBerlakuSkt,
+      statusSkt,
+    } = validated.data;
 
     const created = await prisma.ormas.create({
       data: {
-        userId: body.userId || null,
+        userId,
         namaOrmas,
-        singkatan: body.singkatan?.trim() || null,
-        jenisOrmas: body.jenisOrmas || body.jenis || 'ORMAS',
-        kategori: body.kategori || body.jenisOrmas || 'Sosial Kemasyarakatan',
-        nomorAktaNotaris: body.nomorAktaNotaris?.trim() || null,
-        namaNotaris: body.namaNotaris?.trim() || null,
+        singkatan,
+        jenisOrmas,
+        kategori: kategori || jenisOrmas || 'Sosial Kemasyarakatan',
+        nomorAktaNotaris,
+        namaNotaris,
         tanggalPendirian:
-          body.tanggalPendirian?.trim() ||
+          tanggalPendirian ||
           new Date().toLocaleDateString('id-ID', {
             day: 'numeric',
             month: 'long',
             year: 'numeric',
           }),
-        npwpOrmas: body.npwpOrmas?.trim() || null,
-        alamatSekretariat:
-          body.alamatSekretariat?.trim() || body.alamat?.trim() || 'Kabupaten Mimika',
-        kelurahanDesa: body.kelurahanDesa?.trim() || null,
+        npwpOrmas,
+        alamatSekretariat,
+        kelurahanDesa,
         distrik: cleanDistrik,
-        kodePos: body.kodePos?.trim() || '99910',
-        teleponKantor: body.telepon?.trim() || body.teleponKantor?.trim() || null,
-        emailResmi: body.email?.trim() || body.emailResmi?.trim() || null,
+        kodePos,
+        teleponKantor,
+        emailResmi,
         nomorSkt,
-        masaBerlakuSkt: body.masaBerlakuSkt?.trim() || null,
+        masaBerlakuSkt,
         statusSkt,
       },
     });
@@ -232,7 +338,7 @@ export async function POST(req: NextRequest) {
         data: {
           ormasId: created.id,
           nama: ketuaUmum,
-          nik: `910901${Math.floor(1000000000 + Math.random() * 9000000000)}`,
+          nik: ketuaNik || '',
           jabatan: 'Ketua Umum',
           telepon: created.teleponKantor || '-',
           alamat: created.alamatSekretariat,
@@ -260,62 +366,77 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const body = await req.json();
-    const {
-      id,
-      ormasId,
-      userEmail,
-      previousNamaOrmas,
-      namaOrmas,
-      namaSingkat,
-      singkatan,
-      jenisOrganisasi,
-      jenisOrmas,
-      alamat,
-      alamatSekretariat,
-      kodePos,
-      telepon,
-    } = body;
+    const parsed = await readJsonBody(req);
+    if (!parsed.ok) return parsed.response;
 
-    const targetId = ormasId || id;
-    const cleanEmail = userEmail?.toLowerCase().trim();
-    const newNama = namaOrmas?.trim();
-    const newSingkatan = (namaSingkat ?? singkatan)?.trim();
-    const newJenis = (jenisOrganisasi ?? jenisOrmas)?.trim();
-    const newAlamat = (alamatSekretariat ?? alamat)?.trim();
-    const newKodePos = kodePos?.trim();
-    const newTelepon = telepon?.trim();
+    const validated = validateUpdateOrmasInput(parsed.data);
+    if (!validated.ok) {
+      return validationErrorResponse(validated.errors);
+    }
+
+    const {
+      targetId,
+      cleanEmail,
+      previousNamaOrmas,
+      namaOrmas: newNama,
+      singkatan: newSingkatan,
+      jenisOrmas: newJenis,
+      alamatSekretariat: newAlamat,
+      distrik,
+      kodePos: newKodePos,
+      teleponKantor: newTelepon,
+      emailResmi: nextEmail,
+      statusSkt,
+      nomorSkt,
+      masaBerlakuSkt,
+      latitude,
+      longitude,
+    } = validated.data;
 
     const existing = await prisma.ormas.findFirst({
       where: targetId
         ? { id: targetId }
         : cleanEmail
-        ? { emailResmi: cleanEmail }
+        ? { OR: [{ emailResmi: cleanEmail }, { user: { email: cleanEmail } }] }
         : previousNamaOrmas
         ? { namaOrmas: previousNamaOrmas }
         : { namaOrmas: newNama },
     });
 
     if (!existing) {
-      return NextResponse.json({
-        success: true,
-        message: 'Metadata diperbarui secara lokal',
-        data: null,
-      });
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Data organisasi belum ditemukan di database.',
+        },
+        { status: 404 }
+      );
     }
 
     const updated = await prisma.ormas.update({
       where: { id: existing.id },
       data: {
         namaOrmas: newNama || existing.namaOrmas,
-        singkatan: newSingkatan !== undefined ? newSingkatan || null : existing.singkatan,
+        singkatan: newSingkatan !== undefined ? newSingkatan : existing.singkatan,
         jenisOrmas: newJenis || existing.jenisOrmas,
         alamatSekretariat:
           newAlamat !== undefined ? newAlamat || existing.alamatSekretariat : existing.alamatSekretariat,
-        kodePos: newKodePos !== undefined ? newKodePos || existing.kodePos : existing.kodePos,
-        teleponKantor: newTelepon !== undefined ? newTelepon || existing.teleponKantor : existing.teleponKantor,
+        distrik: distrik || existing.distrik,
+        kodePos: newKodePos !== undefined ? newKodePos : existing.kodePos,
+        teleponKantor: newTelepon !== undefined ? newTelepon : existing.teleponKantor,
+        emailResmi: nextEmail !== undefined ? nextEmail : existing.emailResmi,
+        statusSkt: statusSkt || existing.statusSkt,
+        nomorSkt: nomorSkt !== undefined ? nomorSkt : existing.nomorSkt,
+        masaBerlakuSkt:
+          masaBerlakuSkt !== undefined ? masaBerlakuSkt : existing.masaBerlakuSkt,
       },
     });
+
+    if (typeof latitude === 'number' && typeof longitude === 'number') {
+      await prisma.$executeRaw`
+        UPDATE ormas SET latitude = ${latitude}, longitude = ${longitude} WHERE id = ${existing.id}
+      `;
+    }
 
     return NextResponse.json({
       success: true,

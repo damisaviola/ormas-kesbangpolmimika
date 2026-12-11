@@ -9,8 +9,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "SI-ORMAS | Badan Kesatuan Bangsa dan Politik Kabupaten Mimika",
-  description: "Sistem Informasi & Layanan Registrasi Organisasi Kemasyarakatan (SI-ORMAS) Badan Kesatuan Bangsa dan Politik Kabupaten Mimika - MENO SODAK KANDA",
+  title: "MENOSIDAK KANDA | Badan Kesatuan Bangsa dan Politik Kabupaten Mimika",
+  description:
+    "Mengoptimalkan pengelolaan data organisasi kemasyarakatan yang lengkap, akurat, mutakhir, aman, dan akuntabel di wilayah Mimika, Papua Tengah.",
   keywords: ["Kesbangpol", "Mimika", "ORMAS", "Registrasi Ormas", "Papua Tengah", "Kesbangpol Mimika"],
   formatDetection: {
     telephone: false,
