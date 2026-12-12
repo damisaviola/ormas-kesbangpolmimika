@@ -76,7 +76,7 @@ export default function LoginPage() {
         </>
       }
       leftDescription="Pendaftaran dan pengelolaan data organisasi kemasyarakatan Badan Kesbangpol Kabupaten Mimika."
-      maxWidthClass="max-w-[460px] lg:max-w-none"
+      maxWidthClass="max-w-[360px]"
     >
       <div>
         <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.028em] leading-tight text-[#1D1D1F] dark:text-white font-heading">
@@ -89,7 +89,7 @@ export default function LoginPage() {
 
       {errorMessage && <AuthAlert variant="error" message={errorMessage} />}
 
-      <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+      <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
         <div className="space-y-1.5">
           <label htmlFor="login-email" className={AUTH_LABEL_CLASS}>
             Surel atau Nama pengguna
@@ -135,7 +135,7 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-8 pt-6 border-t border-black/[0.06] dark:border-white/[0.08] text-center lg:text-left text-[13px] text-[#6E6E73] dark:text-[#98989D]">
+      <div className="mt-6 pt-5 border-t border-black/[0.06] dark:border-white/[0.08] text-center lg:text-left text-[13px] text-[#6E6E73] dark:text-[#98989D]">
         <span>Belum memiliki akun? </span>
         <Link
           href="/register"

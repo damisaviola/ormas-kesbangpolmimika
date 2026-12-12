@@ -158,12 +158,16 @@ export async function fetchNotifications(
   }
 
   const fetchPromise = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
     try {
       const params = new URLSearchParams();
       params.set('role', role);
       if (ormasName) params.set('namaOrmas', ormasName);
 
-      const res = await fetch(`/api/notifikasi?${params.toString()}`);
+      const res = await fetch(`/api/notifikasi?${params.toString()}`, {
+        signal: controller.signal,
+      });
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
@@ -176,9 +180,10 @@ export async function fetchNotifications(
           return withTimeAgo;
         }
       }
-    } catch (err) {
-      console.warn('Gagal memuat notifikasi dari API:', err);
+    } catch {
+      // Abaikan bila offline atau timeout
     } finally {
+      clearTimeout(timer);
       inFlightRequests.delete(cacheKey);
     }
 

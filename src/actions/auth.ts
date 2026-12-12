@@ -2,6 +2,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { clearServerSession, setServerSession } from '@/lib/session';
+import { matchLocalDemoAccount } from '@/lib/localDemoAuth';
 import { validateLoginInput, validateRegisterInput } from '@/lib/validation';
 
 export interface RegisterResult {
@@ -128,6 +129,16 @@ export async function loginUserAction(payload: {
     }
 
     const { identifier: cleanIdentifier, password } = validated.data;
+
+    // 0. Akun demo lokal dari .env.local (aktif hanya bila LOCAL_DEMO_ENABLED=true)
+    const localDemoMatch = matchLocalDemoAccount(cleanIdentifier, password);
+    if (localDemoMatch) {
+      await setServerSession(localDemoMatch.sessionUser);
+      return {
+        success: true,
+        user: localDemoMatch.user,
+      };
+    }
 
     // 1. Cek di tabel `admin_kesbangpol` (Aparatur / Tim Verifikator)
     const adminUser = await prisma.adminKesbangpol.findUnique({
