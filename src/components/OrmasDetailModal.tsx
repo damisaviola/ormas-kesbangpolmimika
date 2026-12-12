@@ -59,7 +59,7 @@ export default function OrmasDetailModal({ ormas, onClose }: OrmasDetailModalPro
       "Nama Organisasi",
       "Singkatan",
       "Kategori/Jenis",
-      "Nomor SKT",
+      "Nomor Terdaftar",
       "Tanggal Terdaftar",
       "Ketua Umum",
       "Alamat",
@@ -158,7 +158,7 @@ export default function OrmasDetailModal({ ormas, onClose }: OrmasDetailModalPro
             <div className="bg-white p-4 rounded-[14px] border border-black/[0.05] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#86868B] block">
-                  Nomor Surat Keterangan Terdaftar (SKT)
+                  Nomor Surat Tanda Terdaftar
                 </span>
                 <span className="font-mono font-semibold text-[15px] text-[#1D1D1F] mt-1 block select-all break-all">
                   {ormas.noSkt}
@@ -213,7 +213,7 @@ export default function OrmasDetailModal({ ormas, onClose }: OrmasDetailModalPro
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 pt-2.5">
                 <span className="text-[13px] text-[#6E6E73]">Masa Berlaku</span>
                 <span className="sm:col-span-2 text-[#1D1D1F]">
-                  <strong className="font-semibold">5 Tahun</strong> sejak tanggal penerbitan SKT
+                  <strong className="font-semibold">5 Tahun</strong> sejak tanggal terbit surat resmi
                 </span>
               </div>
             </div>

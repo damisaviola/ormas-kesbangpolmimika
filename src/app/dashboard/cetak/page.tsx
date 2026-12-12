@@ -63,7 +63,7 @@ const TEMPLATES: Array<{
   },
   {
     key: 'skt',
-    title: 'Surat Keterangan Terdaftar (SKT)',
+    title: 'Surat Tanda Terdaftar Organisasi',
     desc: 'Pencatatan resmi dengan validasi status terverifikasi & kewenangan.',
     needsSpecificOrmas: true,
     supportsXlsx: false,
@@ -263,17 +263,17 @@ function CetakModuleContent() {
     return parts.join(' · ');
   }, [filterDistrik, filterBidang, filterStatus, filterYear]);
 
-  // Validasi ketatnya template SKT (Spec 4.1 #6)
+  // Validasi ketat template surat terdaftar resmi (Spec 4.1 #6)
   const sktBlockedReason = useMemo(() => {
     if (selectedTemplate !== 'skt') return '';
     if (!canPrintOfficialSkt(currentUser?.role)) {
-      return 'Peran akun Anda tidak berwenang mencetak SKT resmi.';
+      return 'Peran akun Anda tidak berwenang mencetak Surat Tanda Terdaftar resmi.';
     }
     if (!effectiveOrmasDetail) {
-      return 'Pilih organisasi terlebih dahulu untuk menerbitkan SKT.';
+      return 'Pilih organisasi terlebih dahulu untuk menerbitkan Surat Tanda Terdaftar.';
     }
     if (!effectiveOrmasDetail.isVerified) {
-      return 'SKT diblokir oleh aturan validasi: status verifikasi Ormas ini belum disetujui / syarat legalitas belum terpenuhi.';
+      return 'Cetak surat resmi diblokir oleh aturan validasi: status verifikasi Ormas ini belum disetujui / syarat legalitas belum terpenuhi.';
     }
     return '';
   }, [selectedTemplate, currentUser?.role, effectiveOrmasDetail]);

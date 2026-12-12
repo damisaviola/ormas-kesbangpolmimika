@@ -212,7 +212,7 @@ export async function POST(req: NextRequest) {
 
     const yearNow = new Date().getFullYear();
     const uniqueSuffix = `${Math.floor(100 + Math.random() * 900)}${Date.now().toString().slice(-3)}`;
-    const tiket = nomorTiketInput || `TIKET/SKT/${yearNow}/${uniqueSuffix}`;
+    const tiket = nomorTiketInput || `TIKET/ORMAS/${yearNow}/${uniqueSuffix}`;
 
     const result = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       // 1. Resolusi akun pendaftar (`user_pengajuan`) dari sesi server terlebih dahulu, lalu payload
@@ -236,7 +236,7 @@ export async function POST(req: NextRequest) {
       // Pastikan nomor tiket tidak bentrok
       const ticketExists = await tx.pengajuan.findUnique({ where: { nomorTiket: tiket } });
       const finalTicket = ticketExists
-        ? `TIKET/SKT/${yearNow}/${Date.now().toString().slice(-6)}`
+        ? `TIKET/ORMAS/${yearNow}/${Date.now().toString().slice(-6)}`
         : tiket;
 
       // 2. Buat data Ormas yang terhubung dengan akun pendaftar
@@ -352,7 +352,7 @@ export async function POST(req: NextRequest) {
            VALUES (?, ?, ?, 'info', 'pengajuan', ?, 'admin', ?, ?, ?, FALSE, NOW())`,
           notifId,
           `Pengajuan Ormas Baru: ${ormas.namaOrmas}`,
-          `Akun ${targetUser?.nama || resolvedEmail || ormas.namaOrmas} mengajukan pendaftaran SKT (${finalTicket}).`,
+          `Akun ${targetUser?.nama || resolvedEmail || ormas.namaOrmas} mengajukan pendaftaran organisasi (${finalTicket}).`,
           targetUser?.nama || ormas.namaOrmas,
           ormas.namaOrmas,
           resolvedEmail,
@@ -505,7 +505,7 @@ export async function PATCH(req: NextRequest) {
       await tx.riwayatVerifikasi.create({
         data: {
           pengajuanId: existing.id,
-          tahap: tahapan === 4 ? 'Penerbitan SKT' : tahapan === 2 ? 'Verifikasi Lapangan' : 'Pemeriksaan Berkas',
+          tahap: tahapan === 4 ? 'Penerbitan Surat Terdaftar' : tahapan === 2 ? 'Verifikasi Lapangan' : 'Pemeriksaan Berkas',
           status: nextStatus,
           catatan: nextCatatan || `Status pengajuan diubah menjadi ${nextStatus}`,
         },

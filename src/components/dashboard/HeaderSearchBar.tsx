@@ -134,7 +134,7 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
         {
           id: 'm-panduan',
           category: 'Menu',
-          title: 'Panduan & Persyaratan SKT',
+          title: 'Panduan & Syarat Pendaftaran',
           subtitle: 'SOP dan format berkas pendaftaran',
           url: '/dashboard-ormas/panduan',
         },
@@ -152,14 +152,14 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
         id: 'm-pengajuan',
         category: 'Menu',
         title: 'Verifikasi Pengajuan Ormas',
-        subtitle: 'Pemeriksaan berkas pendaftaran SKT',
+        subtitle: 'Pemeriksaan berkas pendaftaran organisasi',
         url: '/dashboard/pengajuan',
       },
       {
         id: 'm-organisasi',
         category: 'Menu',
         title: 'Direktori Ormas Terdaftar',
-        subtitle: 'Basis data organisasi resmi ber-SKT',
+        subtitle: 'Basis data organisasi resmi terdaftar',
         url: '/dashboard/organisasi',
       },
       {
@@ -172,8 +172,8 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
       {
         id: 'm-kalender',
         category: 'Menu',
-        title: 'Kalender & Agenda SKT',
-        subtitle: 'Pemantauan masa berlaku SKT Ormas',
+        title: 'Jadwal & Masa Berlaku',
+        subtitle: 'Pemantauan masa berlaku izin Ormas',
         url: '/dashboard/kalender',
       },
     ];
@@ -251,8 +251,8 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
           id: `ormas-${o.id || idx}`,
           category: 'Ormas' as const,
           title: ormasName,
-          subtitle: `${o.singkatan ? `(${o.singkatan}) ` : ''}SKT: ${o.nomorSk || '-'} • Distrik ${o.distrik || 'Mimika Baru'}`,
-          badge: o.statusSk === 'Aktif' ? 'SKT AKTIF' : 'TERDAFTAR',
+          subtitle: `${o.singkatan ? `(${o.singkatan}) ` : ''}No. Terdaftar: ${o.nomorSk || '-'} • Distrik ${o.distrik || 'Mimika Baru'}`,
+          badge: o.statusSk === 'Aktif' ? 'TERDAFTAR AKTIF' : 'TERDAFTAR',
           badgeStyle:
             o.statusSk === 'Aktif'
               ? 'bg-[#34C759]/12 text-[#1D8A38] dark:text-[#30D158]'

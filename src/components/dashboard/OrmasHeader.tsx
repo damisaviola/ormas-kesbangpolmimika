@@ -135,7 +135,7 @@ export default function OrmasHeader() {
 
       let label = seg;
       if (seg === 'organisasi') label = 'Organisasi';
-      if (seg === 'kalender') label = 'Kalender SKT';
+      if (seg === 'kalender') label = 'Jadwal Masa Berlaku';
       if (seg === 'layanan') label = 'Layanan';
       if (seg === 'panduan') label = 'Panduan';
       if (seg === 'profil') label = 'Profil';

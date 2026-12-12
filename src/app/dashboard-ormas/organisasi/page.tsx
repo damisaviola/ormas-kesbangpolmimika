@@ -1367,7 +1367,7 @@ export default function OrmasOrganisasiPage() {
                 Belum Ada Pengajuan Organisasi
               </h2>
               <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] max-w-xl leading-relaxed">
-                Lengkapi profil singkat organisasi Anda untuk memulai pengunggahan berkas dan pencatatan SKT di Bakesbangpol Mimika.
+                Lengkapi profil singkat organisasi Anda untuk memulai pengunggahan berkas dan pendaftaran resmi di Bakesbangpol Mimika.
               </p>
             </div>
             <button
@@ -1665,7 +1665,7 @@ export default function OrmasOrganisasiPage() {
               <div className="p-4 rounded-2xl bg-[#0071E3]/[0.06] dark:bg-[#0A84FF]/10 text-[12px] text-[#1D1D1F] dark:text-[#F5F5F7] space-y-1">
                 <p className="font-semibold text-[#0071E3] dark:text-[#0A84FF]">Langkah Selanjutnya</p>
                 <p className="text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
-                  Lengkapi tab Metadata, Dokumen, Surat, Pengurus, dan Anggota untuk mempercepat penerbitan SKT.
+                  Lengkapi tab Metadata, Dokumen, Surat, Pengurus, dan Anggota untuk mempercepat penerbitan surat tanda terdaftar.
                 </p>
               </div>
             </div>

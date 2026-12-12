@@ -255,7 +255,7 @@ export default function OrmasLayananPengaduanPage() {
               required
               value={form.judulKegiatan}
               onChange={(e) => setForm({ ...form, judulKegiatan: e.target.value })}
-              placeholder="Contoh: Konsultasi perpanjangan SKT / pembaruan pengurus"
+              placeholder="Contoh: Konsultasi perpanjangan masa berlaku / pembaruan pengurus"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.07] text-[13px] outline-none"
             />
           </div>

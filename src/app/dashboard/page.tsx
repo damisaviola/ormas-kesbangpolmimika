@@ -268,7 +268,7 @@ export default function DashboardBerandaPage() {
           className="group p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
         >
           <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-            Terverifikasi (SKT Aktif)
+            Terverifikasi (Aktif)
           </span>
           <p className="mt-2.5 text-[28px] sm:text-[32px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.03em] tabular-nums leading-none">
             {summary.verifiedOrmas}
@@ -358,7 +358,7 @@ export default function DashboardBerandaPage() {
               Pengajuan Pendaftaran Terbaru
             </h2>
             <p className="text-[12px] text-[#86868B] mt-0.5">
-              Daftar Ormas yang mengajukan pendaftaran SKT di Kesbangpol Mimika.
+              Daftar Ormas yang mengajukan pendaftaran di Kesbangpol Mimika.
             </p>
           </div>
 

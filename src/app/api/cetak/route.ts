@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json(
             {
               success: false,
-              message: 'Kewenangan akun Anda tidak diizinkan menerbitkan/mencetak SKT resmi.',
+              message: 'Kewenangan akun Anda tidak diizinkan menerbitkan/mencetak Surat Tanda Terdaftar resmi.',
             },
             { status: 403 }
           );
@@ -170,7 +170,7 @@ export async function POST(req: NextRequest) {
             {
               success: false,
               message:
-                'SKT tidak dapat dicetak: status verifikasi Ormas belum disetujui / syarat legalitas belum terpenuhi.',
+                'Surat Tanda Terdaftar tidak dapat dicetak: status verifikasi Ormas belum disetujui / syarat legalitas belum terpenuhi.',
             },
             { status: 422 }
           );
@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
       }
     } else if (jenisDokumen === 'skt') {
       return NextResponse.json(
-        { success: false, message: 'Pilih Ormas resmi terverifikasi untuk mencetak SKT.' },
+        { success: false, message: 'Pilih Ormas resmi terverifikasi untuk mencetak Surat Tanda Terdaftar.' },
         { status: 400 }
       );
     }

@@ -97,7 +97,7 @@ export default function DashboardHeader() {
       if (seg === 'pembinaan') label = 'Pembinaan';
       if (seg === 'cetak') label = 'Cetak';
       if (seg === 'pengaturan') label = 'Pengaturan';
-      if (seg === 'kalender') label = 'Kalender SKT';
+      if (seg === 'kalender') label = 'Jadwal Masa Berlaku';
       if (seg === 'profil') label = 'Profil';
       if (seg === 'database') label = 'Master Data';
       if (seg === 'pengguna') label = 'Pengguna';

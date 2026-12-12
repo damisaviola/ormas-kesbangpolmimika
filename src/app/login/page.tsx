@@ -75,7 +75,7 @@ export default function LoginPage() {
           <span className="block">Ormas Mimika.</span>
         </>
       }
-      leftDescription="Pengajuan SKT dan pengelolaan data organisasi kemasyarakatan Badan Kesbangpol Kabupaten Mimika."
+      leftDescription="Pendaftaran dan pengelolaan data organisasi kemasyarakatan Badan Kesbangpol Kabupaten Mimika."
       maxWidthClass="max-w-[460px] lg:max-w-none"
     >
       <div>

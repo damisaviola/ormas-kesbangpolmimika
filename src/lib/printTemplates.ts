@@ -318,7 +318,7 @@ export async function buildPrintHtmlForTemplate(ctx: PrintBuildContext): Promise
         <tr><td class="k">Ketua / Pimpinan</td><td><strong>${escapeHtml(ormas.ketuaUmum)}</strong></td></tr>
         <tr><td class="k">Sekretaris</td><td>${escapeHtml(ormas.sekretaris || '-')}</td></tr>
         <tr><td class="k">Akta Notaris / NPWP</td><td>${escapeHtml(ormas.nomorAktaNotaris || '-')} (${escapeHtml(ormas.namaNotaris || '-')}) &middot; NPWP: ${escapeHtml(ormas.npwpOrmas || '-')}</td></tr>
-        <tr><td class="k">Nomor SKT &amp; Berlaku</td><td><strong>${escapeHtml(ormas.nomorSkt || '-')}</strong> (${escapeHtml(ormas.masaBerlakuSkt || '-')})</td></tr>
+        <tr><td class="k">Nomor Terdaftar &amp; Berlaku</td><td><strong>${escapeHtml(ormas.nomorSkt || '-')}</strong> (${escapeHtml(ormas.masaBerlakuSkt || '-')})</td></tr>
       </table>
       ${
         docsRows
@@ -365,7 +365,7 @@ export async function buildPrintHtmlForTemplate(ctx: PrintBuildContext): Promise
           </div>
         </div>
         <div class="idcard-note">
-          <strong>Catatan Sistem:</strong> Kartu ini merupakan kartu identitas internal sistem MENOSIDAK KANDA, <strong>bukan pengganti Surat Keterangan Terdaftar (SKT)</strong> atau dokumen legalitas resmi negara.
+          <strong>Catatan Sistem:</strong> Kartu ini merupakan kartu identitas internal sistem MENOSIDAK KANDA, <strong>bukan pengganti Surat Tanda Terdaftar resmi</strong> atau dokumen legalitas negara.
         </div>
       </div>
     `;
@@ -430,7 +430,7 @@ export async function buildPrintHtmlForTemplate(ctx: PrintBuildContext): Promise
     const bodyHtml = `
       ${buildKopHtml(settings)}
       <div class="doc-title-block">
-        <div class="doc-title">SURAT KETERANGAN TERDAFTAR (PENCATATAN ORMAS)</div>
+        <div class="doc-title">SURAT TANDA TERDAFTAR ORGANISASI</div>
         <div class="doc-nomor">Nomor: ${escapeHtml(nomorDokumen)}</div>
       </div>
       <p style="margin: 12px 0; text-align: justify;">
@@ -439,7 +439,7 @@ export async function buildPrintHtmlForTemplate(ctx: PrintBuildContext): Promise
       <table class="kv" style="margin: 12px 0;">
         <tr><td class="k">Nama Organisasi</td><td><strong>${escapeHtml(ormas.namaOrmas)}</strong> ${ormas.singkatan ? `(${escapeHtml(ormas.singkatan)})` : ''}</td></tr>
         <tr><td class="k">Bidang / Jenis Kegiatan</td><td>${escapeHtml(ormas.jenisOrmas)}</td></tr>
-        <tr><td class="k">Nomor Registrasi / SKT</td><td><strong>${escapeHtml(ormas.nomorSkt || nomorDokumen)}</strong></td></tr>
+        <tr><td class="k">Nomor Terdaftar</td><td><strong>${escapeHtml(ormas.nomorSkt || nomorDokumen)}</strong></td></tr>
         <tr><td class="k">Alamat Sekretariat</td><td>${escapeHtml(ormas.alamatSekretariat)}, Distrik ${escapeHtml(ormas.distrik)}, Kabupaten Mimika, Papua Tengah</td></tr>
         <tr><td class="k">Ketua / Pimpinan</td><td>${escapeHtml(ormas.ketuaUmum)}</td></tr>
         <tr><td class="k">Sekretaris</td><td>${escapeHtml(ormas.sekretaris || '-')}</td></tr>
@@ -455,7 +455,7 @@ export async function buildPrintHtmlForTemplate(ctx: PrintBuildContext): Promise
       </div>
     `;
     return wrapHtmlShell({
-      title: `SKT - ${ormas.namaOrmas}`,
+      title: `Surat Tanda Terdaftar - ${ormas.namaOrmas}`,
       showWatermark: !ormas.isVerified,
       bodyHtml,
     });
@@ -707,7 +707,7 @@ export function exportTemplateToXlsx(ctx: PrintBuildContext) {
       [],
       ['Indikator', 'Nilai', 'Keterangan'],
       ['Total Ormas Terdata', total, 'Seluruh data dalam basis data MENOSIDAK KANDA'],
-      ['Ormas Resmi / Aktif', aktif, 'Memiliki SKT aktif / terverifikasi'],
+      ['Ormas Resmi / Aktif', aktif, 'Terdaftar aktif / terverifikasi resmi'],
       ['Ormas Dalam Proses / Belum Aktif', total - aktif, 'Menunggu verifikasi atau perpanjangan'],
       ['Data Lengkap (>= 80%)', lengkap, 'Memenuhi ambang kelengkapan dokumen'],
     ];
@@ -782,7 +782,7 @@ export function exportTemplateToXlsx(ctx: PrintBuildContext) {
     ['REKAPITULASI DATA ORGANISASI KEMASYARAKATAN KABUPATEN MIMIKA'],
     [`Nomor Dokumen: ${ctx.nomorDokumen}`, `Filter: ${ctx.filterSummary || 'Seluruh Kabupaten Mimika'}`],
     [],
-    ['No', 'Nama Ormas', 'Singkatan', 'Bidang / Jenis', 'Ketua Umum', 'Distrik', 'Alamat Sekretariat', 'No. SKT / Registrasi', 'Status', 'Skor Kelengkapan (%)', 'Telepon', 'Email'],
+    ['No', 'Nama Ormas', 'Singkatan', 'Bidang / Jenis', 'Ketua Umum', 'Distrik', 'Alamat Sekretariat', 'No. Terdaftar', 'Status', 'Skor Kelengkapan (%)', 'Telepon', 'Email'],
     ...ctx.ormasList.map((o, idx) => [
       idx + 1,
       o.namaOrmas,

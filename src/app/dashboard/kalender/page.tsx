@@ -253,8 +253,8 @@ export default function KalenderPage() {
     setNotificationSentOrmas(ormas.namaOrmas);
 
     createNotification({
-      title: `Pemberitahuan Jatuh Tempo SKT: ${ormas.namaOrmas}`,
-      message: `Masa berlaku Surat Keterangan Terdaftar (SKT) organisasi Anda berakhir pada ${ormas.tanggalKadaluarsa}. Mohon segera mengajukan perpanjangan berkas ke Badan Kesbangpol Mimika.`,
+      title: `Pemberitahuan Batas Akhir Masa Berlaku: ${ormas.namaOrmas}`,
+      message: `Masa berlaku tanda terdaftar organisasi Anda berakhir pada ${ormas.tanggalKadaluarsa}. Mohon segera mengajukan perpanjangan berkas ke Badan Kesbangpol Mimika.`,
       type: 'warning',
       category: 'skt',
       sender: 'Bakesbangpol Kabupaten Mimika',
@@ -274,10 +274,10 @@ export default function KalenderPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
-            Kalender SKT Ormas
+            Jadwal Masa Berlaku Ormas
           </h1>
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-            Pemantauan tanggal terbit dan jatuh tempo perpanjangan masa berlaku SKT di Kabupaten Mimika.
+            Pemantauan tanggal terbit dan batas akhir perpanjangan masa berlaku organisasi di Kabupaten Mimika.
           </p>
         </div>
 
@@ -312,7 +312,7 @@ export default function KalenderPage() {
             <div>
               <p className="text-[12.5px] font-semibold">Surat Peringatan Perpanjangan Terkirim</p>
               <p className="text-[11.5px] opacity-90">
-                Pemberitahuan jatuh tempo SKT telah dikirim ke <strong>{notificationSentOrmas}</strong>.
+                Pemberitahuan perpanjangan masa berlaku telah dikirim ke <strong>{notificationSentOrmas}</strong>.
               </p>
             </div>
           </div>
@@ -404,7 +404,7 @@ export default function KalenderPage() {
           <p className="mt-2.5 text-[28px] sm:text-[30px] font-semibold text-[#D70015] dark:text-[#FF6961] tracking-[-0.03em] tabular-nums leading-none">
             {metrics.kadaluarsa}
           </p>
-          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">Wajib perpanjangan SKT</p>
+          <p className="mt-2 text-[11px] text-[#86868B] dark:text-[#8E8E93]">Wajib perpanjang masa berlaku</p>
         </button>
       </div>
 
@@ -439,7 +439,7 @@ export default function KalenderPage() {
             <div className="hidden md:flex items-center gap-3.5 text-[11.5px] text-[#6E6E73] dark:text-[#98989D]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF]" />
-                Terbit SKT
+                Terbit Surat
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-[#FF3B30] dark:bg-[#FF453A]" />
@@ -559,7 +559,7 @@ export default function KalenderPage() {
                   {hasMulai && dayEvents && (
                     <div
                       className="text-[10.5px] font-medium px-1.5 py-0.5 rounded-md bg-[#0071E3]/10 dark:bg-[#0A84FF]/18 text-[#0071E3] dark:text-[#64B5FF] truncate flex items-center gap-1"
-                      title={`${dayEvents.mulai.length} Ormas Terbit SKT`}
+                      title={`${dayEvents.mulai.length} Ormas Terbit Surat Resmi`}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] shrink-0" />
                       <span className="truncate hidden sm:inline">
@@ -605,8 +605,8 @@ export default function KalenderPage() {
                 </strong>
                 :{' '}
                 {selectedDayEvents
-                  ? `${selectedDayEvents.mulai.length} terbit SKT, ${selectedDayEvents.kadaluarsa.length} kadaluarsa`
-                  : 'Tidak ada jadwal terbit atau jatuh tempo SKT.'}
+                  ? `${selectedDayEvents.mulai.length} terbit surat resmi, ${selectedDayEvents.kadaluarsa.length} kadaluarsa`
+                  : 'Tidak ada jadwal terbit atau batas akhir masa berlaku.'}
               </span>
             </div>
             <button
@@ -626,12 +626,12 @@ export default function KalenderPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-[16px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.015em]">
-                Daftar Masa Berlaku SKT
+                Daftar Masa Berlaku Organisasi
               </h2>
               <p className="text-[12px] text-[#86868B] mt-0.5">
                 {selectedDay !== null
                   ? `Menampilkan agenda pada ${selectedDay} ${MONTH_NAMES[month]} ${year}`
-                  : 'Deteksi otomatis tanggal terbit, sisa masa berlaku, dan jatuh tempo SKT'}
+                  : 'Deteksi otomatis tanggal terbit, sisa masa berlaku, dan batas akhir'}
               </p>
             </div>
 
@@ -666,7 +666,7 @@ export default function KalenderPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama ormas, nomor SKT, atau ketua..."
+                placeholder="Cari nama ormas, nomor terdaftar, atau ketua..."
                 className="w-full pl-9 pr-8 py-2 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full text-[12px] text-[#1D1D1F] dark:text-white placeholder-[#86868B] border border-transparent focus:border-[#0071E3] dark:focus:border-[#0A84FF] focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all"
               />
               {searchQuery && (
@@ -716,7 +716,7 @@ export default function KalenderPage() {
             <thead>
               <tr className="text-[#86868B] dark:text-[#8E8E93] font-medium uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06] bg-[#FBFBFD] dark:bg-white/[0.02] select-none">
                 <th className="py-3 px-4 text-center w-12 font-medium">No</th>
-                <th className="py-3 px-4 font-medium">Nama Organisasi &amp; SKT</th>
+                <th className="py-3 px-4 font-medium">Nama Organisasi &amp; No. Terdaftar</th>
                 <th className="py-3 px-4 font-medium">Tanggal Mulai</th>
                 <th className="py-3 px-4 font-medium">Tanggal Kadaluarsa</th>
                 <th className="py-3 px-4 font-medium">Masa Berlaku</th>
@@ -741,12 +741,12 @@ export default function KalenderPage() {
                       </div>
                       <p className="text-[13px] font-medium text-[#1D1D1F] dark:text-white">
                         {calendarItems.length === 0
-                          ? 'Belum ada jadwal masa berlaku SKT'
+                          ? 'Belum ada jadwal masa berlaku organisasi'
                           : 'Tidak ada ormas yang sesuai filter'}
                       </p>
                       <p className="text-[12px] text-[#86868B]">
                         {calendarItems.length === 0
-                          ? 'Data tanggal terbit dan jatuh tempo SKT organisasi akan muncul di sini.'
+                          ? 'Data tanggal terbit dan batas akhir masa berlaku organisasi akan muncul di sini.'
                           : 'Coba ubah tanggal terpilih atau bersihkan kata kunci pencarian.'}
                       </p>
                       {hasActiveFilters && (
@@ -876,7 +876,7 @@ export default function KalenderPage() {
         isOpen={Boolean(selectedOrmas)}
         onClose={() => setSelectedOrmas(null)}
         maxWidth="xl"
-        ariaLabel={selectedOrmas?.namaOrmas || 'Detail Masa Berlaku SKT'}
+        ariaLabel={selectedOrmas?.namaOrmas || 'Detail Masa Berlaku Organisasi'}
         headerMeta={
           selectedOrmas ? (
             <>
@@ -944,7 +944,7 @@ export default function KalenderPage() {
 
             <dl className={APPLE_MODAL_GROUP}>
               <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                <dt className="text-[#86868B]">Nomor SKT</dt>
+                <dt className="text-[#86868B]">Nomor Terdaftar</dt>
                 <dd className="font-mono font-medium text-[#1D1D1F] dark:text-white break-all sm:text-right">
                   {selectedOrmas.nomorSk}
                 </dd>

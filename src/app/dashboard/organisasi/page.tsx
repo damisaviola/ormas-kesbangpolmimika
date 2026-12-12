@@ -252,9 +252,9 @@ export default function OrganisasiPage() {
       'Singkatan',
       'Jenis/Bidang',
       'Ketua Umum',
-      'Nomor SKT',
+      'Nomor Terdaftar',
       'Masa Berlaku',
-      'Status SKT',
+      'Status Terdaftar',
       'Alamat Sekretariat',
       'Telepon',
       'Email',
@@ -278,7 +278,7 @@ export default function OrganisasiPage() {
   };
 
   const handlePrintPdf = () => {
-    const headers = ['Nama Organisasi', 'Jenis / Bidang', 'Ketua Umum', 'Nomor SKT', 'Masa Berlaku', 'Status'];
+    const headers = ['Nama Organisasi', 'Jenis / Bidang', 'Ketua Umum', 'Nomor Terdaftar', 'Masa Berlaku', 'Status'];
     const rows = sorted.map((item) => [
       item.singkatan ? `${item.namaOrmas} (${item.singkatan})` : item.namaOrmas,
       item.jenisOrmas,
@@ -453,7 +453,7 @@ export default function OrganisasiPage() {
           </svg>
           <input
             type="text"
-            placeholder="Cari nama Ormas, SKT, Ketua..."
+            placeholder="Cari nama Ormas, nomor terdaftar, Ketua..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-8 py-2 text-[12px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full border border-transparent focus:bg-white dark:focus:bg-[#2C2C2E] focus:border-[#0071E3]/50 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/15 text-[#1D1D1F] dark:text-white placeholder-[#86868B] transition-colors"
@@ -515,7 +515,7 @@ export default function OrganisasiPage() {
                   className="py-3 px-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/40 transition-colors group font-medium"
                 >
                   <div className="flex items-center gap-1">
-                    <span>No. SKT / SK</span>
+                    <span>No. Terdaftar</span>
                     <span className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300">
                       {sortField === 'nomorSk' ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'}
                     </span>
@@ -704,7 +704,7 @@ export default function OrganisasiPage() {
             <div className="bg-[#F5F5F7] dark:bg-white/[0.06] p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div>
                 <span className="text-[11px] font-medium text-[#86868B] block">
-                  Nomor SKT / SK Kesbangpol
+                  Nomor Terdaftar Resmi Kesbangpol
                 </span>
                 <span className="font-mono font-medium text-[13px] text-[#1D1D1F] dark:text-white mt-0.5 block select-all break-all">
                   {selectedOrmasForDetail.nomorSk}
@@ -719,7 +719,7 @@ export default function OrganisasiPage() {
                     : 'bg-white dark:bg-[#2C2C2E] hover:bg-black/[0.03] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1]'
                 }`}
               >
-                {copiedText === 'skt' ? 'Tersalin!' : 'Salin SK'}
+                {copiedText === 'skt' ? 'Tersalin!' : 'Salin Nomor'}
               </button>
             </div>
 
@@ -732,7 +732,7 @@ export default function OrganisasiPage() {
                 </dd>
               </div>
               <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                <dt className="text-[#86868B]">Masa Berlaku SKT</dt>
+                <dt className="text-[#86868B]">Masa Berlaku</dt>
                 <dd className="font-mono font-medium text-[#1D1D1F] dark:text-white sm:text-right">
                   {selectedOrmasForDetail.tanggalBerlaku}
                 </dd>
@@ -1023,7 +1023,7 @@ export default function OrganisasiPage() {
             </select>
           </div>
           <div>
-            <label className={APPLE_MODAL_LABEL}>Status SKT</label>
+            <label className={APPLE_MODAL_LABEL}>Status Terdaftar</label>
             <select
               value={newOrmasForm.statusSkt}
               onChange={(e) => setNewOrmasForm({ ...newOrmasForm, statusSkt: e.target.value })}
@@ -1069,7 +1069,7 @@ export default function OrganisasiPage() {
             />
           </div>
           <div>
-            <label className={APPLE_MODAL_LABEL}>Nomor SKT (Opsional)</label>
+            <label className={APPLE_MODAL_LABEL}>Nomor Terdaftar (Opsional)</label>
             <input
               type="text"
               value={newOrmasForm.nomorSkt}

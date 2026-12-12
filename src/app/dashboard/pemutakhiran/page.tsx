@@ -228,7 +228,7 @@ export default function PemutakhiranDataPage() {
             Pemutakhiran Data
           </h1>
           <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-            Pantau SKT kedaluwarsa ({reminderDays} hari) dan kelengkapan berkas Ormas.
+            Pantau izin terdaftar yang kedaluwarsa ({reminderDays} hari) dan kelengkapan berkas Ormas.
           </p>
         </div>
 
@@ -282,7 +282,7 @@ export default function PemutakhiranDataPage() {
             <thead className="text-[#86868B] uppercase tracking-wider text-[11px] border-b border-black/[0.05] dark:border-white/[0.06]">
               <tr>
                 <th className="py-3 px-5 font-medium">Organisasi</th>
-                <th className="py-3 px-4 font-medium">Status SKT</th>
+                <th className="py-3 px-4 font-medium">Status Terdaftar</th>
                 <th className="py-3 px-4 font-medium">Skor Data</th>
                 <th className="py-3 px-4 font-medium">Peringatan / Keterangan</th>
                 <th className="py-3 px-5 text-right font-medium">Tindak Lanjut</th>
@@ -433,7 +433,7 @@ export default function PemutakhiranDataPage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className={APPLE_MODAL_LABEL}>Masa Berlaku SKT</label>
+            <label className={APPLE_MODAL_LABEL}>Masa Berlaku</label>
             <input
               type="text"
               placeholder="Contoh: 31 Desember 2028"
@@ -443,7 +443,7 @@ export default function PemutakhiranDataPage() {
             />
           </div>
           <div>
-            <label className={APPLE_MODAL_LABEL}>Status SKT</label>
+            <label className={APPLE_MODAL_LABEL}>Status Terdaftar</label>
             <select
               value={editForm.statusSkt}
               onChange={(e) => setEditForm({ ...editForm, statusSkt: e.target.value })}

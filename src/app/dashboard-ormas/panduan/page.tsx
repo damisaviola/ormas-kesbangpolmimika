@@ -52,10 +52,10 @@ export default function OrmasPanduanPage() {
     },
     {
       stepNumber: 6,
-      title: 'Penerbitan SKT & QR Profil Digital',
+      title: 'Penerbitan Surat Terdaftar & QR Profil Digital',
       badge: 'Selesai',
-      description: 'Setelah disetujui Kepala Badan, organisasi tercatat resmi dengan masa berlaku SKT 5 tahun.',
-      items: ['Penerbitan SKT Kabupaten Mimika', 'QR Profil Digital aktif untuk verifikasi keabsahan'],
+      description: 'Setelah disetujui Kepala Badan, organisasi tercatat resmi dengan masa berlaku 5 tahun.',
+      items: ['Penerbitan Surat Tanda Terdaftar Kabupaten Mimika', 'QR Profil Digital aktif untuk verifikasi keabsahan'],
     },
   ];
 
@@ -64,10 +64,10 @@ export default function OrmasPanduanPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
-            Panduan Pengajuan SKT
+            Panduan Pendaftaran Organisasi
           </h1>
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-            6 tahapan pengurusan Surat Keterangan Terdaftar di Bakesbangpol Mimika (Bebas Biaya).
+            6 tahapan pengurusan tanda terdaftar organisasi di Bakesbangpol Mimika (Bebas Biaya).
           </p>
         </div>
 

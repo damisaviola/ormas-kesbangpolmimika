@@ -252,7 +252,7 @@ export default function PengaturanDanBackupPage() {
                 </div>
                 <div>
                   <label className="block text-[12px] font-medium text-[#6E6E73] mb-1">
-                    Ambang Pengingat SKT (Hari sebelum kedaluwarsa)
+                    Ambang Pengingat Masa Berlaku (Hari sebelum kedaluwarsa)
                   </label>
                   <input
                     type="number"
@@ -345,7 +345,7 @@ export default function PengaturanDanBackupPage() {
               Pencadangan Data Basis Data (Full Snapshot)
             </h2>
             <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1 leading-relaxed">
-              Unduh salinan lengkap seluruh data Ormas, pengurus, dokumen persyaratan, pengajuan SKT, monitoring lapangan, riwayat pembinaan, log cetak, dan konfigurasi sistem dalam format JSON terstruktur.
+              Unduh salinan lengkap seluruh data Ormas, pengurus, dokumen persyaratan, pengajuan pendaftaran, monitoring lapangan, riwayat pembinaan, log cetak, dan konfigurasi sistem dalam format JSON terstruktur.
             </p>
           </div>
 

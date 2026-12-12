@@ -234,7 +234,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
       "Kategori Legalitas",
       "Jenis Organisasi",
       "Bidang / Kategori",
-      "Nomor SKT",
+      "Nomor Terdaftar",
       "Ketua Umum",
       "Telepon",
       "Email",
@@ -263,7 +263,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
 
   const handlePrintPdf = () => {
     setShowExportMenu(false);
-    const headers = ["No", "Nama Organisasi", "Kategori", "No. SKT", "Distrik", "Status"];
+    const headers = ["No", "Nama Organisasi", "Kategori", "No. Terdaftar", "Distrik", "Status"];
     const rows = filteredAndSortedOrmas.map((item, idx) => [
       idx + 1,
       item.singkatan ? `${item.nama} (${item.singkatan})` : item.nama,
@@ -275,7 +275,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
 
     printReportPdf({
       title: "DIREKTORI ORGANISASI KEMASYARAKATAN RESMI KABUPATEN MIMIKA",
-      subtitle: "Basis Data Pelayanan Surat Keterangan Terdaftar (SKT) Bakesbangpol",
+      subtitle: "Basis Data Pelayanan Surat Tanda Terdaftar Bakesbangpol",
       keteranganFilter: `Filter: [${selectedStatus.toUpperCase()}] | Kategori: [${selectedCategory.toUpperCase()}] | Data: Database Terverifikasi`,
       headers,
       rows,
@@ -387,7 +387,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Cari nama ormas, singkatan, atau nomor SKT..."
+                placeholder="Cari nama organisasi, singkatan, atau nomor terdaftar..."
                 className="w-full pl-9 pr-8 py-2 bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#0071E3] rounded-xl text-[13px] text-[#1D1D1F] placeholder-[#86868B] focus:outline-none"
               />
               {searchQuery && (
@@ -465,7 +465,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
                   >
                     Kategori
                   </th>
-                  <th className="py-3 px-4">Nomor SKT</th>
+                  <th className="py-3 px-4">Nomor Terdaftar</th>
                   <th
                     onClick={() => handleSort("status")}
                     className="py-3 px-4 cursor-pointer hover:text-[#1D1D1F]"

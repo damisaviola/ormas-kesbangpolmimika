@@ -177,7 +177,7 @@ export default function DatabasePenggunaPage() {
       ]);
       exportToCsv(`Data_Admin_Kesbangpol_Mimika_${timestamp}`, headers, rows);
     } else if (activeTab === 'ormas') {
-      const headers = ['No', 'ID', 'Penanggung Jawab', 'Nama Ormas', 'Singkatan', 'Email Ormas', 'Telepon / WA', 'Status SKT', 'Nomor Tiket', 'Status Akun', 'Terakhir Login'];
+      const headers = ['No', 'ID', 'Penanggung Jawab', 'Nama Ormas', 'Singkatan', 'Email Ormas', 'Telepon / WA', 'Status Terdaftar', 'Nomor Tiket', 'Status Akun', 'Terakhir Login'];
       const rows = filteredOrmasUsers.map((u, i) => [
         i + 1,
         u.id,
@@ -239,7 +239,7 @@ export default function DatabasePenggunaPage() {
         keteranganFilter: `Total: ${filteredAdminUsers.length} Petugas Terdata`,
       });
     } else if (activeTab === 'ormas') {
-      const headers = ['Penanggung Jawab', 'Organisasi / Ormas', 'Email Pengajuan', 'Status SKT', 'Nomor Tiket', 'Status Akun'];
+      const headers = ['Penanggung Jawab', 'Organisasi / Ormas', 'Email Pengajuan', 'Status Terdaftar', 'Nomor Tiket', 'Status Akun'];
       const rows = filteredOrmasUsers.map((u) => [
         u.nama,
         u.ormasNama || u.instansi || '-',
@@ -249,7 +249,7 @@ export default function DatabasePenggunaPage() {
         u.status,
       ]);
       printReportPdf({
-        title: 'LAPORAN DATA USER PENGAJUAN ORMAS (PEMOHON SKT)',
+        title: 'LAPORAN DATA USER PENGAJUAN ORMAS (PEMOHON PENDAFTARAN)',
         subtitle: 'Daftar Akun Pemohon dan Organisasi Kemasyarakatan Terdaftar di Mimika',
         headers,
         rows,
@@ -538,7 +538,7 @@ export default function DatabasePenggunaPage() {
         >
           <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Admin Kesbangpol</p>
           <p className="mt-2 text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">{adminCount}</p>
-          <p className="mt-2 text-[11px] text-[#86868B]">Petugas &amp; Verifikator SKT</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Petugas &amp; Verifikator Pendaftaran</p>
         </button>
 
         <button
@@ -833,14 +833,14 @@ export default function DatabasePenggunaPage() {
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2.5">
               <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                Akun Pengurus Ormas (Pemohon SKT)
+                Akun Pengurus Ormas (Pemohon Pendaftaran)
               </h2>
               <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-black/[0.05] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
                 {filteredOrmasUsers.length}
               </span>
             </div>
             <p className="text-[12px] text-[#86868B] hidden sm:block">
-              Organisasi Kemasyarakatan Terdaftar & Pemohon SKT
+              Organisasi Kemasyarakatan Terdaftar &amp; Pemohon Pendaftaran
             </p>
           </div>
 
@@ -922,7 +922,7 @@ export default function DatabasePenggunaPage() {
                               >
                                 <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
                                 {u.statusSkt === 'resmi' || u.statusSkt === 'Aktif'
-                                  ? 'SKT Resmi Terbit'
+                                  ? 'Resmi Terdaftar'
                                   : u.statusSkt === 'menunggu' || u.statusSkt === 'diajukan'
                                   ? 'Menunggu Verifikasi'
                                   : u.statusSkt || 'Belum Ada Pengajuan'}

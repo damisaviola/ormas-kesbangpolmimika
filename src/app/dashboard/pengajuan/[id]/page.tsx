@@ -480,7 +480,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     const statusLower = String(approvalStatus).toLowerCase();
     const statusLabel =
       statusLower === 'disetujui' || statusLower === 'resmi'
-        ? 'Disetujui (SKT Terbit)'
+        ? 'Disetujui (Resmi Terdaftar)'
         : statusLower === 'proses'
         ? 'Sedang Diproses / Verifikasi Lapangan'
         : statusLower === 'ditangguhkan' || statusLower === 'revisi'
@@ -490,10 +490,10 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
         : approvalStatus;
 
     createNotification({
-      title: `Status Permohonan SKT: ${statusLabel}`,
+      title: `Status Permohonan Pendaftaran: ${statusLabel}`,
       message: approvalPesan
-        ? `Bakesbangpol Kabupaten Mimika memperbarui status permohonan SKT ${metadata.namaOrmas || 'organisasi Anda'} menjadi "${statusLabel}". Catatan Verifikator: "${approvalPesan}"`
-        : `Bakesbangpol Kabupaten Mimika memperbarui status permohonan SKT ${metadata.namaOrmas || 'organisasi Anda'} menjadi "${statusLabel}".`,
+        ? `Bakesbangpol Kabupaten Mimika memperbarui status permohonan pendaftaran ${metadata.namaOrmas || 'organisasi Anda'} menjadi "${statusLabel}". Catatan Verifikator: "${approvalPesan}"`
+        : `Bakesbangpol Kabupaten Mimika memperbarui status permohonan pendaftaran ${metadata.namaOrmas || 'organisasi Anda'} menjadi "${statusLabel}".`,
       type:
         statusLower === 'disetujui' || statusLower === 'resmi'
           ? 'success'

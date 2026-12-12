@@ -15,7 +15,7 @@ function calculateEstimatedCompletion(dateStr?: string | Date, currentStatus?: s
   const isDone = currentStatus === 'Disetujui' || currentStatus === 'disetujui' || currentStatus === 'resmi';
   if (isDone) {
     return {
-      estimasiDate: 'SKT Terbit',
+      estimasiDate: 'Resmi Terbit',
       estimasiText: 'Selesai diverifikasi',
     };
   }
@@ -328,7 +328,7 @@ export default function OrmasBerandaPage() {
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
             {hasSubmission
               ? `${submission.jenisOrmas} · Tiket ${submission.nomorTiket}`
-              : 'Daftarkan organisasi Anda untuk memulai pengajuan SKT di Bakesbangpol Mimika.'}
+              : 'Daftarkan organisasi Anda untuk memulai pengajuan pendaftaran di Bakesbangpol Mimika.'}
           </p>
         </div>
 
@@ -355,7 +355,7 @@ export default function OrmasBerandaPage() {
                 href="/dashboard-ormas/panduan"
                 className="px-4 py-2 rounded-full text-[13px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors"
               >
-                Panduan SKT
+                Panduan Pendaftaran
               </Link>
               <button
                 type="button"
@@ -438,7 +438,7 @@ export default function OrmasBerandaPage() {
           className="p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between"
         >
           <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-            Estimasi SKT
+            Perkiraan Selesai
           </span>
           <p className="mt-2.5 text-[20px] sm:text-[22px] font-semibold text-[#1D8A38] dark:text-[#30D158] tracking-[-0.02em] leading-tight truncate">
             {submission.estimasiTerbit}
@@ -454,7 +454,7 @@ export default function OrmasBerandaPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-              Progres Penerbitan SKT
+              Tahapan Pendaftaran Organisasi
             </h2>
             <p className="text-[12px] text-[#86868B] mt-0.5">
               Alur verifikasi Badan Kesbangpol Kabupaten Mimika.
@@ -563,7 +563,7 @@ export default function OrmasBerandaPage() {
       <AppleModal
         isOpen={isReceiptModalOpen}
         onClose={() => setIsReceiptModalOpen(false)}
-        title="Bukti Tanda Terima SKT"
+        title="Bukti Tanda Terima Pendaftaran"
         subtitle="Badan Kesatuan Bangsa dan Politik Kabupaten Mimika"
         maxWidth="lg"
         footer={

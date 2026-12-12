@@ -61,7 +61,13 @@ export interface OrmasDetailProfile {
 export interface RiwayatPengajuanOrmas {
   id: string;
   nomorTiket: string;
-  jenisPengajuan: 'Pendaftaran Baru SKT' | 'Perpanjangan SKT' | 'Perubahan Susunan Pengurus' | 'Pelaporan Kegiatan';
+  jenisPengajuan:
+    | 'Pendaftaran Baru'
+    | 'Perpanjangan Masa Berlaku'
+    | 'Pendaftaran Baru SKT'
+    | 'Perpanjangan SKT'
+    | 'Perubahan Susunan Pengurus'
+    | 'Pelaporan Kegiatan';
   tanggalPengajuan: string;
   status: OrmasSubmissionStatus;
   tahapanAktif: number; // 1 to 4

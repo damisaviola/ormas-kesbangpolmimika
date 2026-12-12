@@ -1,128 +1,23 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
+import React from 'react';
 import { usePathname } from 'next/navigation';
 import { useDashboard } from '@/context/DashboardContext';
-
-type SidebarItem = {
-  label: string;
-  href: string;
-  icon: React.ReactNode;
-};
-
-function SidebarLink({
-  item,
-  active,
-  collapsed,
-  mobile = false,
-  onNavigate,
-}: {
-  item: SidebarItem;
-  active: boolean;
-  collapsed: boolean;
-  mobile?: boolean;
-  onNavigate: () => void;
-}) {
-  return (
-    <Link
-      href={item.href}
-      onClick={onNavigate}
-      title={collapsed ? item.label : undefined}
-      aria-current={active ? 'page' : undefined}
-      className={[
-        'group flex items-center rounded-[10px] transition-colors duration-150',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]/35 dark:focus-visible:ring-[#0A84FF]/40',
-        collapsed
-          ? 'mx-auto h-9 w-9 justify-center text-[13px]'
-          : mobile
-            ? 'h-11 gap-3 px-3 text-[14px]'
-            : 'h-9 gap-2.5 px-2.5 text-[13px]',
-        active
-          ? 'bg-[#EFEFF2] font-medium text-[#1D1D1F] dark:bg-white/[0.09] dark:text-white'
-          : 'font-normal text-[#4B4B4F] hover:bg-[#F1F1F4] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:bg-white/[0.05] dark:hover:text-white',
-      ].join(' ')}
-    >
-      <span
-        className={[
-          'flex shrink-0 items-center justify-center transition-colors',
-          mobile ? '[&_svg]:h-5 [&_svg]:w-5' : '',
-          active
-            ? 'text-[#0071E3] dark:text-[#0A84FF]'
-            : 'text-[#86868B] group-hover:text-[#6E6E73] dark:text-[#8E8E93] dark:group-hover:text-[#C7C7CC]',
-        ].join(' ')}
-      >
-        {item.icon}
-      </span>
-      {!collapsed && <span className="truncate">{item.label}</span>}
-    </Link>
-  );
-}
+import {
+  SidebarItem,
+  SidebarLink,
+  SidebarSectionLabel,
+  SidebarBrandHeader,
+  SidebarShell,
+  useSidebarDrawer,
+  SIDEBAR_CONTAINER_BASE,
+  SIDEBAR_FOOTER_BORDER,
+} from '@/components/dashboard/SidebarPrimitives';
 
 export default function OrmasSidebar() {
   const pathname = usePathname();
   const { isCollapsed, mobileOpen, setMobileOpen } = useDashboard();
-  const drawerRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname, setMobileOpen]);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 0);
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileOpen(false);
-        return;
-      }
-
-      if (event.key !== 'Tab' || !drawerRef.current) return;
-
-      const focusable = Array.from(
-        drawerRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      ).filter((element) => !element.closest('[inert]'));
-
-      if (focusable.length === 0) return;
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    const desktopQuery = window.matchMedia('(min-width: 1024px)');
-    const handleDesktop = (event: MediaQueryListEvent) => {
-      if (event.matches) setMobileOpen(false);
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    desktopQuery.addEventListener('change', handleDesktop);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-      desktopQuery.removeEventListener('change', handleDesktop);
-      window.clearTimeout(focusTimer);
-      previouslyFocused?.focus?.();
-    };
-  }, [mobileOpen, setMobileOpen]);
+  const { drawerRef, closeButtonRef } = useSidebarDrawer(pathname, mobileOpen, setMobileOpen);
 
   const isActive = (path: string) => {
     if (path === '/dashboard-ormas') {
@@ -161,7 +56,7 @@ export default function OrmasSidebar() {
       ),
     },
     {
-      label: 'Kalender SKT',
+      label: 'Jadwal Masa Berlaku',
       href: '/dashboard-ormas/kalender',
       icon: (
         <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -240,8 +135,7 @@ export default function OrmasSidebar() {
     <div
       style={mobile ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
       className={[
-        'flex select-none flex-col border-r border-black/[0.06] bg-[#FBFBFD] text-[#1D1D1F]',
-        'dark:border-white/[0.08] dark:bg-[#111113] dark:text-[#F5F5F7]',
+        SIDEBAR_CONTAINER_BASE,
         mobile
           ? 'h-[100dvh] w-[86vw] max-w-[320px] overflow-hidden rounded-r-[20px]'
           : 'h-full transition-[width] duration-200 ease-out',
@@ -249,54 +143,13 @@ export default function OrmasSidebar() {
       ].join(' ')}
     >
       {/* Brand */}
-      <div
-        className={[
-          'flex shrink-0 items-center',
-          mobile ? 'h-16 gap-3 px-4' : 'h-14',
-          collapsed ? 'justify-center px-2' : mobile ? '' : 'gap-2.5 px-4',
-        ].join(' ')}
-      >
-        <Image
-          src="/assets/pic/logo_kabupatenmimika_removebg.png"
-          alt="Logo Kabupaten Mimika"
-          width={32}
-          height={32}
-          className="h-8 w-8 shrink-0 object-contain"
-        />
-        {!collapsed && (
-          <div className="flex min-w-0 flex-col">
-            <span
-              className={[
-                'truncate font-semibold leading-tight tracking-[-0.01em]',
-                mobile ? 'text-[14px]' : 'text-[13px]',
-              ].join(' ')}
-            >
-              Portal Ormas
-            </span>
-            <span
-              className={[
-                'truncate font-normal leading-tight text-[#86868B] dark:text-[#8E8E93]',
-                mobile ? 'text-[12px]' : 'text-[11px]',
-              ].join(' ')}
-            >
-              MENOSIDAK KANDA
-            </span>
-          </div>
-        )}
-        {mobile && (
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={closeMobile}
-            aria-label="Tutup menu navigasi"
-            className="ml-auto flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6E6E73] transition-colors hover:bg-black/[0.05] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]/35 dark:text-[#98989D] dark:hover:bg-white/[0.07] dark:hover:text-white dark:focus-visible:ring-[#0A84FF]/40"
-          >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        )}
-      </div>
+      <SidebarBrandHeader
+        title="Portal Ormas"
+        collapsed={collapsed}
+        mobile={mobile}
+        closeButtonRef={closeButtonRef}
+        onCloseMobile={closeMobile}
+      />
 
       {/* Navigation */}
       <nav
@@ -305,11 +158,7 @@ export default function OrmasSidebar() {
           mobile ? 'overscroll-contain' : '',
         ].join(' ')}
       >
-        {!collapsed && (
-          <div className="px-2.5 pb-1.5 text-[11px] font-medium tracking-[-0.005em] text-[#86868B] dark:text-[#8E8E93]">
-            Menu utama
-          </div>
-        )}
+        {!collapsed && <SidebarSectionLabel>Menu utama</SidebarSectionLabel>}
 
         <div className="space-y-0.5">
           {navItems.map((item) => (
@@ -328,10 +177,7 @@ export default function OrmasSidebar() {
       {/* Footer */}
       <div
         style={mobile ? { paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' } : undefined}
-        className={[
-          'border-t border-black/[0.06] px-3 dark:border-white/[0.08]',
-          mobile ? 'pt-3' : 'py-3',
-        ].join(' ')}
+        className={[SIDEBAR_FOOTER_BORDER, mobile ? 'pt-3' : 'py-3'].join(' ')}
       >
         <div className="space-y-0.5">
           <SidebarLink
@@ -354,30 +200,12 @@ export default function OrmasSidebar() {
   );
 
   return (
-    <>
-      <aside className="relative z-30 hidden h-full shrink-0 lg:flex">
-        {renderSidebar(isCollapsed)}
-      </aside>
-
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="drawer-backdrop absolute inset-0 touch-none bg-[#1D1D1F]/30"
-            onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            id="mobile-sidebar"
-            ref={drawerRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu navigasi"
-            className="drawer-enter relative z-10 h-full w-[86vw] max-w-[320px] shadow-[0_0_40px_rgba(0,0,0,0.16)]"
-          >
-            {renderSidebar(false, true)}
-          </div>
-        </div>
-      )}
-    </>
+    <SidebarShell
+      isCollapsed={isCollapsed}
+      mobileOpen={mobileOpen}
+      setMobileOpen={setMobileOpen}
+      drawerRef={drawerRef}
+      renderContent={renderSidebar}
+    />
   );
 }

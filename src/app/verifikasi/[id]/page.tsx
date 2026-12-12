@@ -143,7 +143,7 @@ export default async function VerifikasiQrOrmasPage({
               <dd className="font-medium text-[#1D1D1F] sm:text-right">{ormas.jenisOrmas}</dd>
             </div>
             <div className="py-3.5 border-b border-black/[0.06] flex flex-col sm:flex-row sm:justify-between gap-1">
-              <dt className="text-[#86868B]">Nomor Registrasi / SKT</dt>
+              <dt className="text-[#86868B]">Nomor Terdaftar</dt>
               <dd className="font-mono font-medium text-[#1D1D1F] sm:text-right">
                 {ormas.nomorSkt || latestPengajuan?.nomorRegistrasi || 'Dalam Verifikasi'}
               </dd>
@@ -163,7 +163,7 @@ export default async function VerifikasiQrOrmasPage({
               <dd className="text-[#1D1D1F] sm:text-right">{sekretaris}</dd>
             </div>
             <div className="py-3.5 border-b border-black/[0.06] flex flex-col sm:flex-row sm:justify-between gap-1">
-              <dt className="text-[#86868B]">Masa Berlaku SKT</dt>
+              <dt className="text-[#86868B]">Masa Berlaku</dt>
               <dd className="font-mono text-[#1D1D1F] sm:text-right">{ormas.masaBerlakuSkt || '-'}</dd>
             </div>
             <div className="py-3.5 border-b border-black/[0.06] lg:border-b-0 flex flex-col sm:flex-row sm:justify-between gap-1">

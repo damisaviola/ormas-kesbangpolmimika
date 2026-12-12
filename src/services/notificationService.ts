@@ -420,6 +420,7 @@ export function resolveNotificationLink(
     }
     if (
       category === 'skt' ||
+      titleLower.includes('tanda terdaftar') ||
       titleLower.includes('masa berlaku') ||
       titleLower.includes('kalender') ||
       msgLower.includes('kedaluwarsa')
@@ -451,6 +452,7 @@ export function resolveNotificationLink(
     }
     if (
       category === 'skt' ||
+      titleLower.includes('tanda terdaftar') ||
       titleLower.includes('masa berlaku') ||
       titleLower.includes('kalender') ||
       msgLower.includes('kedaluwarsa')

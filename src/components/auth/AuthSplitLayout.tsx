@@ -47,7 +47,7 @@ export default function AuthSplitLayout({
             </Link>
           </div>
 
-          <div className="my-auto w-full max-w-[600px] xl:max-w-[680px]">
+          <div className="my-auto w-full">
             <div className="flex items-center gap-3">
               <Image
                 src="/assets/pic/logo_kabupatenmimika_removebg.png"
@@ -71,7 +71,7 @@ export default function AuthSplitLayout({
             <h1 className="mt-7 text-[34px] xl:text-[44px] 2xl:text-[48px] font-semibold tracking-[-0.036em] leading-[1.1] text-white font-heading">
               {leftTitle}
             </h1>
-            <p className="mt-4 text-[15px] xl:text-[16px] text-white/75 leading-[1.55] tracking-[-0.01em] max-w-[540px]">
+            <p className="mt-4 text-[15px] xl:text-[16px] text-white/75 leading-[1.55] tracking-[-0.01em] max-w-2xl">
               {leftDescription}
             </p>
           </div>

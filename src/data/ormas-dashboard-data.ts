@@ -21,8 +21,8 @@ export const INITIAL_TIMELINE_STEPS: OrmasTimelineStep[] = [
   },
   {
     stepNumber: 4,
-    title: 'Penerbitan SKT & Dokumen Sah',
-    description: 'Penandatanganan Surat Keterangan Terdaftar oleh Kepala Badan Kesbangpol.',
+    title: 'Penerbitan Surat Terdaftar & Dokumen Sah',
+    description: 'Penandatanganan Surat Tanda Terdaftar oleh Kepala Badan Kesbangpol.',
     status: 'pending',
   },
 ];

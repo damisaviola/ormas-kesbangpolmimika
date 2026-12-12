@@ -80,7 +80,7 @@ export default function OrmasKalenderPage() {
   if (isLoading) {
     return (
       <div className="p-8 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.08] text-center text-[13px] text-[#86868B]">
-        Memuat kalender masa berlaku SKT...
+        Memuat jadwal masa berlaku organisasi...
       </div>
     );
   }
@@ -92,7 +92,7 @@ export default function OrmasKalenderPage() {
           Belum Ada Organisasi Terdaftar
         </h2>
         <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] max-w-md mx-auto">
-          Kalender masa berlaku SKT otomatis aktif setelah organisasi Anda didaftarkan melalui dashboard.
+          Jadwal masa berlaku otomatis aktif setelah organisasi Anda didaftarkan melalui dashboard.
         </p>
         <div className="pt-1">
           <Link
@@ -118,10 +118,10 @@ export default function OrmasKalenderPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
-            Kalender SKT
+            Jadwal Masa Berlaku
           </h1>
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-            Pemantauan tanggal terbit dan jatuh tempo perpanjangan SKT.
+            Pemantauan tanggal terbit dan batas akhir perpanjangan masa berlaku.
           </p>
         </div>
 
@@ -131,7 +131,7 @@ export default function OrmasKalenderPage() {
             onClick={() => setShowDetailModal(true)}
             className="px-4 py-2 rounded-full text-[12px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors cursor-pointer"
           >
-            Detail SKT
+            Detail Masa Berlaku
           </button>
           <Link
             href="/dashboard-ormas/organisasi"
@@ -282,7 +282,7 @@ export default function OrmasKalenderPage() {
 
                 {(isStartDay || isExpiryDay) && (
                   <span className="text-[10px] font-medium truncate text-[#1D1D1F] dark:text-white">
-                    {isExpiryDay ? 'Jatuh Tempo' : 'Terbit SKT'}
+                    {isExpiryDay ? 'Batas Akhir' : 'Tanggal Terbit'}
                   </span>
                 )}
               </div>

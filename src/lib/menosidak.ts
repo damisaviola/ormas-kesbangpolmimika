@@ -392,20 +392,20 @@ export function evaluatePemutakhiranStatus(params: {
     if (daysUntilExpiry < 0) {
       alerts.push({
         kode: 'skt_kadaluarsa',
-        label: `Masa berlaku SKT lewat ${Math.abs(daysUntilExpiry)} hari`,
+        label: `Masa berlaku lewat ${Math.abs(daysUntilExpiry)} hari`,
         severity: 'critical',
       });
     } else if (daysUntilExpiry <= warnDays) {
       alerts.push({
         kode: 'skt_segera_habis',
-        label: `Masa berlaku SKT berakhir dalam ${daysUntilExpiry} hari`,
+        label: `Masa berlaku berakhir dalam ${daysUntilExpiry} hari`,
         severity: 'warning',
       });
     }
   } else if ((params.statusSkt || '').toLowerCase() === 'kadaluarsa') {
     alerts.push({
       kode: 'skt_kadaluarsa',
-      label: 'Status SKT tercatat kedaluwarsa',
+      label: 'Status terdaftar tercatat kedaluwarsa',
       severity: 'critical',
     });
   }

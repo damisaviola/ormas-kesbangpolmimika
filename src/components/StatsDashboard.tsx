@@ -162,7 +162,7 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
                   style={{ width: `${resmiPct}%` }}
                 />
               </div>
-              <p className="text-[12px] text-[#6E6E73] mt-2.5">Memiliki SKT aktif &amp; sah</p>
+              <p className="text-[12px] text-[#6E6E73] mt-2.5">Memiliki surat resmi aktif &amp; sah</p>
             </div>
             </div>
           </RevealOnScroll>

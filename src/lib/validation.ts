@@ -59,6 +59,8 @@ export const PENGAJUAN_STATUSES = [
 ] as const;
 
 export const JENIS_PENGAJUAN_LIST = [
+  'Pendaftaran Baru',
+  'Perpanjangan Masa Berlaku',
   'Pendaftaran Baru SKT',
   'Perpanjangan SKT',
   'Perubahan Data',
@@ -784,8 +786,8 @@ export function validateCreatePengajuanInput(body: Record<string, unknown>): Val
   const nomorTiket = checkString(v, 'nomorTiket', body.nomorTiket, 'Nomor tiket', { max: 60 });
   const jenisPengajuan =
     checkEnum(v, 'jenisPengajuan', body.jenisPengajuan, 'Jenis pengajuan', JENIS_PENGAJUAN_LIST, {
-      defaultVal: 'Pendaftaran Baru SKT',
-    }) || 'Pendaftaran Baru SKT';
+      defaultVal: 'Pendaftaran Baru',
+    }) || 'Pendaftaran Baru';
   const catatan = checkString(v, 'catatan', body.catatan, 'Catatan', { max: 1000 });
 
   return v.result({
@@ -837,7 +839,7 @@ export function validateUpdatePengajuanStatusInput(body: Record<string, unknown>
       : undefined;
   const nomorRegistrasi =
     body.nomorRegistrasi !== undefined
-      ? checkString(v, 'nomorRegistrasi', body.nomorRegistrasi, 'Nomor registrasi / SKT', {
+      ? checkString(v, 'nomorRegistrasi', body.nomorRegistrasi, 'Nomor registrasi / nomor terdaftar', {
           max: 80,
         })
       : undefined;
@@ -941,7 +943,7 @@ export function validateCreateOrmasInput(body: Record<string, unknown>): Validat
     'Email resmi organisasi',
     { allowDash: true }
   );
-  const nomorSkt = checkString(v, 'nomorSkt', body.nomorSkt, 'Nomor SKT', {
+  const nomorSkt = checkString(v, 'nomorSkt', body.nomorSkt, 'Nomor terdaftar', {
     max: 100,
     allowDash: true,
   });
@@ -949,11 +951,11 @@ export function validateCreateOrmasInput(body: Record<string, unknown>): Validat
     v,
     'masaBerlakuSkt',
     body.masaBerlakuSkt,
-    'Masa berlaku SKT',
+    'Masa berlaku',
     { allowDash: true }
   );
   const statusSkt =
-    checkEnum(v, 'statusSkt', body.statusSkt, 'Status SKT', ORMAS_SKT_STATUSES, {
+    checkEnum(v, 'statusSkt', body.statusSkt, 'Status terdaftar', ORMAS_SKT_STATUSES, {
       defaultVal: 'Aktif',
       caseInsensitive: true,
     }) || 'Aktif';
@@ -1067,19 +1069,19 @@ export function validateUpdateOrmasInput(body: Record<string, unknown>): Validat
 
   const statusSkt =
     body.statusSkt !== undefined && body.statusSkt !== null && String(body.statusSkt).trim() !== ''
-      ? checkEnum(v, 'statusSkt', body.statusSkt, 'Status SKT', ORMAS_SKT_STATUSES, {
+      ? checkEnum(v, 'statusSkt', body.statusSkt, 'Status terdaftar', ORMAS_SKT_STATUSES, {
           caseInsensitive: true,
         })
       : undefined;
 
   const nomorSkt =
     body.nomorSkt !== undefined
-      ? checkString(v, 'nomorSkt', body.nomorSkt, 'Nomor SKT', { max: 100, allowDash: true })
+      ? checkString(v, 'nomorSkt', body.nomorSkt, 'Nomor terdaftar', { max: 100, allowDash: true })
       : undefined;
 
   const masaBerlakuSkt =
     body.masaBerlakuSkt !== undefined
-      ? checkCalendarDate(v, 'masaBerlakuSkt', body.masaBerlakuSkt, 'Masa berlaku SKT', {
+      ? checkCalendarDate(v, 'masaBerlakuSkt', body.masaBerlakuSkt, 'Masa berlaku', {
           allowDash: true,
         })
       : undefined;
@@ -1872,7 +1874,7 @@ export function validatePengaturanInput(body: Record<string, unknown>): Validati
     v,
     'batasPengingatHari',
     body.batasPengingatHari,
-    'Batas pengingat SKT (hari)',
+    'Batas pengingat masa berlaku (hari)',
     { min: 7, max: 365, defaultVal: 60 }
   );
   const batasPemutakhiranHari = checkIntRange(

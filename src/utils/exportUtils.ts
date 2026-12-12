@@ -301,7 +301,7 @@ export function exportMultiSheetExcel(filename: string, sheets: ExcelSheetData[]
    </Row>
    <Row ss:Height="18">
     <Cell ss:MergeAcross="12" ss:StyleID="NoteText">
-     <Data ss:Type="String">3. Keabsahan status terdaftar mengacu pada Surat Keterangan Terdaftar (SKT) resmi yang masih berlaku.</Data>
+     <Data ss:Type="String">3. Keabsahan status terdaftar mengacu pada Surat Tanda Terdaftar resmi yang masih berlaku.</Data>
     </Cell>
    </Row>
    <Row ss:Height="30"/>
@@ -787,10 +787,10 @@ export function exportFullOrmasToExcel(
     { header: 'Kategori Legalitas', width: 130, align: 'Center' },
     { header: 'Jenis Organisasi', width: 115, align: 'Center' },
     { header: 'Bidang / Kategori', width: 165, align: 'Left' },
-    { header: 'Nomor SKT', width: 195, align: 'Center' },
-    { header: 'Tanggal Terbit SKT', width: 125, align: 'Center' },
-    { header: 'Masa Berlaku SKT', width: 120, align: 'Center' },
-    { header: 'Status SKT', width: 130, align: 'Center' },
+    { header: 'Nomor Terdaftar', width: 195, align: 'Center' },
+    { header: 'Tanggal Terbit', width: 125, align: 'Center' },
+    { header: 'Masa Berlaku', width: 120, align: 'Center' },
+    { header: 'Status Terdaftar', width: 130, align: 'Center' },
     { header: 'Ketua Umum', width: 175, align: 'Left' },
     { header: 'Telepon / WhatsApp', width: 135, align: 'Center' },
     { header: 'Email Resmi', width: 195, align: 'Left' },
@@ -869,17 +869,17 @@ export function exportFullOrmasToExcel(
   // Sheet Kategori 1: Ormas Resmi
   if (ormasResmi.length > 0) {
     sheets.push({
-      sheetName: '1. Ormas Resmi (Ber-SKT)',
+      sheetName: '1. Ormas Resmi (Aktif)',
       kopInstansi: true,
-      title: 'DATA LENGKAP ORGANISASI KEMASYARAKATAN RESMI (MEMILIKI SKT AKTIF)',
-      metaInfo: `Status: Terverifikasi Sah & Memiliki SKT | Wilayah: Kabupaten Mimika, Papua Tengah | Tanggal Ekspor: ${dateFormatted} | Total: ${ormasResmi.length} Organisasi`,
+      title: 'DATA LENGKAP ORGANISASI KEMASYARAKATAN RESMI (TERDAFTAR AKTIF)',
+      metaInfo: `Status: Terverifikasi Sah & Resmi Terdaftar | Wilayah: Kabupaten Mimika, Papua Tengah | Tanggal Ekspor: ${dateFormatted} | Total: ${ormasResmi.length} Organisasi`,
       headerTheme: 'emerald',
       headers,
       columnsConfig: FULL_COLUMNS_CONFIG,
       rows: ormasResmi.map((item, idx) => mapOrmasToRow(item, idx)),
       summaryStats: [
         { label: 'Total Ormas Resmi Terdaftar', value: `${ormasResmi.length} Organisasi` },
-        { label: 'SKT Berstatus Aktif', value: `${ormasResmi.filter((i) => i.statusSk === 'Aktif' || i.statusSkt === 'Aktif').length} Organisasi` },
+        { label: 'Berstatus Resmi Aktif', value: `${ormasResmi.filter((i) => i.statusSk === 'Aktif' || i.statusSkt === 'Aktif').length} Organisasi` },
         { label: 'Memiliki Nomor NPWP', value: `${ormasResmi.filter((i) => i.npwpOrmas && i.npwpOrmas !== '-').length} Organisasi` },
         { label: 'Memiliki Akta Notaris', value: `${ormasResmi.filter((i) => i.nomorAktaNotaris && i.nomorAktaNotaris !== '-').length} Organisasi` },
       ],
@@ -920,7 +920,7 @@ export function exportFullOrmasToExcel(
       rows: ormasList.map((item, idx) => mapOrmasToRow(item, idx)),
       summaryStats: [
         { label: 'Total Keseluruhan Organisasi', value: `${ormasList.length} Organisasi` },
-        { label: 'Kategori 1: Ormas Resmi (Ber-SKT)', value: `${ormasResmi.length} Organisasi` },
+        { label: 'Kategori 1: Ormas Resmi (Aktif)', value: `${ormasResmi.length} Organisasi` },
         { label: 'Kategori 2: Ormas Dalam Proses', value: `${ormasProses.length} Organisasi` },
         { label: 'Cakupan Wilayah Layanan', value: 'Kabupaten Mimika, Papua Tengah' },
       ],
@@ -1399,7 +1399,7 @@ export function printOrmasDetailPdf(ormas: {
 
         <div class="doc-header">
           <div class="doc-title">LEMBAR PROFIL &amp; LEGALITAS ORGANISASI</div>
-          <div class="doc-subtitle">Nomor Register SKT: <strong>${noSkt}</strong></div>
+          <div class="doc-subtitle">Nomor Terdaftar: <strong>${noSkt}</strong></div>
         </div>
 
         <div class="doc-meta">
@@ -1423,11 +1423,11 @@ export function printOrmasDetailPdf(ormas: {
             <td class="value">${ormas.jenisOrmas || 'Sosial Kemasyarakatan'}</td>
           </tr>
           <tr>
-            <td class="label">Nomor Surat Keterangan Terdaftar (SKT)</td>
+            <td class="label">Nomor Surat Tanda Terdaftar</td>
             <td class="value"><strong>${noSkt}</strong></td>
           </tr>
           <tr>
-            <td class="label">Masa Berlaku SKT</td>
+            <td class="label">Masa Berlaku</td>
             <td class="value">${ormas.masaBerlaku || '5 (Lima) Tahun sejak diterbitkan'}</td>
           </tr>
           <tr>
@@ -1599,7 +1599,7 @@ export function printBuktiTandaTerimaPdf(submission: {
 
         <div class="doc-header">
           <div class="doc-title">BUKTI TANDA TERIMA PENDAFTARAN ORMAS</div>
-          <div class="doc-subtitle">Pelayanan Pendaftaran &amp; Penerbitan Surat Keterangan Terdaftar (SKT)</div>
+          <div class="doc-subtitle">Pelayanan Pendaftaran &amp; Penerbitan Surat Tanda Terdaftar Organisasi</div>
         </div>
 
         <div class="ticket-box">

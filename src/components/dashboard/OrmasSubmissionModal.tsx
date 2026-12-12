@@ -221,7 +221,7 @@ function OrmasSubmissionModalInner({
             month: 'short',
             year: 'numeric',
           }),
-        jenisPengajuan: dbPengajuan?.jenisPengajuan || 'Pendaftaran Baru SKT',
+        jenisPengajuan: dbPengajuan?.jenisPengajuan || 'Pendaftaran Baru',
         status: dbPengajuan?.status || 'menunggu',
       };
 

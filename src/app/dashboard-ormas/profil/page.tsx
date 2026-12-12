@@ -442,7 +442,7 @@ export default function OrmasProfilPage() {
                 Notifikasi Email
               </p>
               <p className="text-[12px] text-[#86868B] mt-0.5">
-                Salinan bukti pengajuan, jadwal tinjauan, dan SKT ke email Anda.
+                Salinan bukti pengajuan, jadwal tinjauan, dan surat tanda terdaftar ke email Anda.
               </p>
             </div>
             <input

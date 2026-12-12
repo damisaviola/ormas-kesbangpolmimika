@@ -309,7 +309,7 @@ export default function PengajuanPage() {
     const filterDesc = [statusDesc, searchNote].filter(Boolean).join(' | ');
 
     printReportPdf({
-      title: 'LAPORAN REKAPITULASI PENGAJUAN SKT ORMAS',
+      title: 'LAPORAN REKAPITULASI PENGAJUAN PENDAFTARAN ORMAS',
       subtitle: 'Badan Kesatuan Bangsa dan Politik Kabupaten Mimika - Provinsi Papua Tengah',
       headers,
       rows,
@@ -338,7 +338,7 @@ export default function PengajuanPage() {
             Verifikasi Pengajuan
           </h1>
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-            Periksa kelengkapan 8 dokumen persyaratan dan tetapkan status verifikasi SKT.
+            Periksa kelengkapan 8 dokumen persyaratan dan tetapkan status verifikasi organisasi.
           </p>
         </div>
 
@@ -389,7 +389,7 @@ export default function PengajuanPage() {
           { id: 'all', label: 'Semua', count: counts.all },
           { id: 'menunggu', label: 'Menunggu Verifikasi', count: counts.menunggu },
           { id: 'proses', label: 'Sedang Diproses', count: counts.proses },
-          { id: 'disetujui', label: 'Disetujui / SKT Terbit', count: counts.disetujui },
+          { id: 'disetujui', label: 'Disetujui / Resmi Terdaftar', count: counts.disetujui },
           { id: 'ditolak', label: 'Revisi / Ditolak', count: counts.ditolak },
         ].map((tab) => {
           const active = selectedStatus === tab.id;
