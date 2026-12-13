@@ -1,3 +1,9 @@
+# MENOSIDAK KANDA — Kesbangpol Kabupaten Mimika
+
+Sistem Informasi Pengelolaan Data & Pendaftaran Organisasi Kemasyarakatan (Ormas) Badan Kesatuan Bangsa dan Politik Kabupaten Mimika.
+
+- **Website Produksi:** [https://menosidak-kesbangpolmimika.id/](https://menosidak-kesbangpolmimika.id/)
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

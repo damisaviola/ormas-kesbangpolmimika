@@ -8,7 +8,7 @@ export function buildOrmasQrUrl(ormasId: string, origin?: string): string {
     origin ||
     (typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
-      : 'https://menosidakkanda.kesbangpol-mimika.id');
+      : 'https://menosidak-kesbangpolmimika.id');
   return `${baseOrigin}/verifikasi/${encodeURIComponent(ormasId)}`;
 }
 
