@@ -5,6 +5,7 @@ import { OrmasItem } from "@/types/ormas";
 import OrmasDetailModal from "@/components/OrmasDetailModal";
 import { exportToCsv, printReportPdf, exportFullOrmasToExcel } from "@/utils/exportUtils";
 import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
+import RevealOnScroll from "@/components/animations/RevealOnScroll";
 
 interface OrmasDirectoryProps {
   initialData?: OrmasItem[];
@@ -298,6 +299,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
   return (
     <section id="daftar-ormas" className="py-16 sm:py-24 bg-[#F5F5F7] flex-1">
       <div className={`${PUBLIC_CONTAINER_CLASS} space-y-6`}>
+        <RevealOnScroll animation="fade-up" duration={650} className="space-y-6">
         {/* Section Header + Single Lightweight Export Trigger */}
         <div className="relative z-20">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -571,6 +573,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
           )}
           </div>
         </div>
+        </RevealOnScroll>
 
         {!onSelectOrmas && (
           <OrmasDetailModal

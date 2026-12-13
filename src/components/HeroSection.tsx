@@ -21,7 +21,7 @@ export default function HeroSection({ dashboardHref = null }: HeroSectionProps) 
           priority
           sizes="100vw"
           quality={85}
-          className="object-cover object-center blur-[3px] scale-[1.03]"
+          className="object-cover object-center blur-[3px] scale-[1.03] hero-bg-enter"
         />
 
         {/* Smooth Balanced Apple Keynote Scrim */}
@@ -33,7 +33,7 @@ export default function HeroSection({ dashboardHref = null }: HeroSectionProps) 
         {/* Centered Apple Display Typography & Minimalist Merah-Putih CTAs */}
         <div className={`relative z-10 ${PUBLIC_CONTAINER_CLASS} text-center`}>
           <div className="max-w-3xl mx-auto space-y-4">
-            <p className="inline-flex items-center gap-2 text-[13px] sm:text-[14px] font-medium tracking-[-0.005em] text-white/90">
+            <p className="hero-enter hero-enter-1 inline-flex items-center gap-2 text-[13px] sm:text-[14px] font-medium tracking-[-0.005em] text-white/90">
               <span
                 className="inline-flex h-1.5 w-4 rounded-full overflow-hidden border border-white/40 shrink-0"
                 aria-hidden="true"
@@ -44,16 +44,16 @@ export default function HeroSection({ dashboardHref = null }: HeroSectionProps) 
               <span>Badan Kesatuan Bangsa dan Politik Kabupaten Mimika</span>
             </p>
 
-            <h1 className="text-[40px] sm:text-[54px] md:text-[62px] lg:text-[70px] font-semibold tracking-[-0.04em] leading-[1.04] font-heading text-white">
+            <h1 className="hero-enter hero-enter-2 text-[40px] sm:text-[54px] md:text-[62px] lg:text-[70px] font-semibold tracking-[-0.04em] leading-[1.04] font-heading text-white">
               MENOSIDAK KANDA
             </h1>
 
-            <p className="text-[17px] sm:text-[19px] md:text-[21px] font-normal tracking-[-0.016em] leading-[1.45] text-white/88 max-w-2xl mx-auto">
+            <p className="hero-enter hero-enter-3 text-[17px] sm:text-[19px] md:text-[21px] font-normal tracking-[-0.016em] leading-[1.45] text-white/88 max-w-2xl mx-auto">
               Sistem Pengelolaan Data Organisasi Kemasyarakatan Kabupaten Mimika.
             </p>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+          <div className="hero-enter hero-enter-4 mt-8 flex flex-wrap items-center justify-center gap-3.5">
             {dashboardHref ? (
               <Link
                 href={dashboardHref}

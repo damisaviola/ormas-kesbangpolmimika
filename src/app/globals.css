@@ -82,6 +82,53 @@ h1, h2, h3, h4, .font-heading {
   will-change: transform, opacity;
 }
 
+/* Apple Keynote Smooth Landing Hero Entrance */
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroImageSettle {
+  from {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
+.hero-bg-enter {
+  animation: heroImageSettle 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.hero-enter {
+  animation: heroFadeUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.hero-enter-1 { animation-delay: 80ms; }
+.hero-enter-2 { animation-delay: 180ms; }
+.hero-enter-3 { animation-delay: 280ms; }
+.hero-enter-4 { animation-delay: 390ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg-enter,
+  .hero-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* Super Lightweight & Instant Modal Animations (No Blur, No Jitter, 60fps) */
 @keyframes modalFadeIn {
   from {

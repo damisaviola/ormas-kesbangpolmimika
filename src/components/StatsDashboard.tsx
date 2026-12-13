@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
+import RevealOnScroll from "@/components/animations/RevealOnScroll";
+import CountUpNumber from "@/components/animations/CountUpNumber";
 
 interface StatsSummary {
   total: number;
@@ -55,23 +57,26 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
   return (
     <section id="statistik" className="py-16 sm:py-20 bg-white border-b border-black/[0.06]">
       <div className={PUBLIC_CONTAINER_CLASS}>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
-            <div>
-              <p className="text-[12px] font-medium text-[#0071E3] tracking-[0.01em] mb-1.5">
-                Data Terintegrasi
+          <RevealOnScroll animation="fade-up" duration={600}>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
+              <div>
+                <p className="text-[12px] font-medium text-[#0071E3] tracking-[0.01em] mb-1.5">
+                  Data Terintegrasi
+                </p>
+                <h2 className="text-[28px] sm:text-[34px] font-semibold text-[#1D1D1F] tracking-[-0.032em] leading-[1.12] font-heading">
+                  Ringkasan Organisasi.
+                </h2>
+              </div>
+              <p className="text-[14px] sm:text-[15px] text-[#6E6E73] tracking-[-0.01em]">
+                Rekapitulasi langsung basis data Bakesbangpol Mimika.
               </p>
-              <h2 className="text-[28px] sm:text-[34px] font-semibold text-[#1D1D1F] tracking-[-0.032em] leading-[1.12] font-heading">
-                Ringkasan Organisasi.
-              </h2>
             </div>
-            <p className="text-[14px] sm:text-[15px] text-[#6E6E73] tracking-[-0.01em]">
-              Rekapitulasi langsung basis data Bakesbangpol Mimika.
-            </p>
-          </div>
+          </RevealOnScroll>
 
         {/* 3 Lightweight Apple Bento Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
           {/* Card 1: Total */}
+          <RevealOnScroll animation="fade-up" delay={0} duration={650} className="h-full">
           <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Total Organisasi</span>
@@ -83,9 +88,10 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
             </div>
 
             <div className="mt-5 flex items-baseline gap-2">
-              <span className="text-[44px] sm:text-[50px] font-semibold text-[#1D1D1F] tracking-[-0.04em] leading-none tabular-nums font-heading">
-                {stats.total}
-              </span>
+              <CountUpNumber
+                end={stats.total}
+                className="text-[44px] sm:text-[50px] font-semibold text-[#1D1D1F] tracking-[-0.04em] leading-none tabular-nums font-heading"
+              />
               <span className="text-[12px] font-medium text-[#86868B]">terdaftar</span>
             </div>
 
@@ -99,8 +105,10 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Semua kategori organisasi</p>
             </div>
           </div>
+          </RevealOnScroll>
 
           {/* Card 2: Dalam Proses */}
+          <RevealOnScroll animation="fade-up" delay={110} duration={650} className="h-full">
           <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Dalam Verifikasi</span>
@@ -112,9 +120,10 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
             </div>
 
             <div className="mt-5 flex items-baseline gap-2">
-              <span className="text-[44px] sm:text-[50px] font-semibold text-[#1D1D1F] tracking-[-0.04em] leading-none tabular-nums font-heading">
-                {stats.proses}
-              </span>
+              <CountUpNumber
+                end={stats.proses}
+                className="text-[44px] sm:text-[50px] font-semibold text-[#1D1D1F] tracking-[-0.04em] leading-none tabular-nums font-heading"
+              />
               <span className="text-[12px] font-medium text-[#9A5B00] tabular-nums">{prosesPct}%</span>
             </div>
 
@@ -128,8 +137,10 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Validasi berkas &amp; lapangan</p>
             </div>
           </div>
+          </RevealOnScroll>
 
           {/* Card 3: Resmi Aktif */}
+          <RevealOnScroll animation="fade-up" delay={220} duration={650} className="h-full">
           <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Resmi Terdaftar</span>
@@ -141,9 +152,10 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
             </div>
 
             <div className="mt-5 flex items-baseline gap-2">
-              <span className="text-[44px] sm:text-[50px] font-semibold text-[#1D1D1F] tracking-[-0.04em] leading-none tabular-nums font-heading">
-                {stats.resmi}
-              </span>
+              <CountUpNumber
+                end={stats.resmi}
+                className="text-[44px] sm:text-[50px] font-semibold text-[#1D1D1F] tracking-[-0.04em] leading-none tabular-nums font-heading"
+              />
               <span className="text-[12px] font-medium text-[#1B7A34] tabular-nums">{resmiPct}%</span>
             </div>
 
@@ -157,6 +169,7 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Memiliki surat resmi aktif &amp; sah</p>
             </div>
           </div>
+          </RevealOnScroll>
         </div>
       </div>
     </section>
