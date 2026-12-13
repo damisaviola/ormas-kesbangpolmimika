@@ -13,7 +13,7 @@ export default function DynamicFooterContact() {
   const [contact, setContact] = useState<ContactState>({
     alamatKantor: 'Kantor Bakesbangpol Kabupaten Mimika, Papua Tengah',
     teleponKontak: '',
-    emailLayanan: 'layanan@menosidak.local',
+    emailLayanan: 'kesbangpol@mimikakab.go.id',
     jamLayanan: 'Senin–Jumat, 08.00–16.00 WIT',
   });
 
@@ -27,7 +27,7 @@ export default function DynamicFooterContact() {
             alamatKantor:
               json.data.alamatKantor || 'Kantor Bakesbangpol Kabupaten Mimika, Papua Tengah',
             teleponKontak: json.data.teleponKontak || '',
-            emailLayanan: json.data.emailLayanan || 'layanan@menosidak.local',
+            emailLayanan: json.data.emailLayanan || 'kesbangpol@mimikakab.go.id',
             jamLayanan: json.data.jamLayanan || 'Senin–Jumat, 08.00–16.00 WIT',
           });
         }

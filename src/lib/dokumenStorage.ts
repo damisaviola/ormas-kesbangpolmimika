@@ -65,7 +65,7 @@ export async function ensureDokumenStorageColumns(): Promise<void> {
 }
 
 /**
- * Mengompresi buffer berkas pada sisi server menggunakan gzip level 9 jika menghasilkan ukuran lebih kecil.
+ * Mengompresi buffer berkas pada sisi server dengan memilih hasil terkecil antara Brotli (quality 7) dan Gzip (level 9).
  */
 export function compressDocumentBuffer(
   buffer: Buffer,
@@ -73,12 +73,26 @@ export function compressDocumentBuffer(
   mimeHint?: string | null
 ): {
   payloadBuffer: Buffer;
-  encoding: 'gzip' | 'identity';
+  encoding: 'brotli' | 'gzip' | 'identity';
   compressedSize: number;
   resolvedMime: string;
 } {
   const resolvedMime = resolveDocumentMime(extOrFormat, mimeHint);
+  const brotli = zlib.brotliCompressSync(buffer, {
+    params: {
+      [zlib.constants.BROTLI_PARAM_QUALITY]: 7,
+    },
+  });
   const gzipped = zlib.gzipSync(buffer, { level: 9 });
+
+  if (brotli.length <= gzipped.length && brotli.length < buffer.length) {
+    return {
+      payloadBuffer: brotli,
+      encoding: 'brotli',
+      compressedSize: brotli.length,
+      resolvedMime,
+    };
+  }
 
   if (gzipped.length < buffer.length) {
     return {
@@ -104,7 +118,11 @@ export function decompressDocumentBuffer(
   buffer: Buffer,
   encoding?: string | null
 ): Buffer {
-  if ((encoding || '').toLowerCase() === 'gzip') {
+  const normalized = (encoding || '').toLowerCase();
+  if (normalized === 'brotli') {
+    return zlib.brotliDecompressSync(buffer);
+  }
+  if (normalized === 'gzip') {
     return zlib.gunzipSync(buffer);
   }
   return buffer;

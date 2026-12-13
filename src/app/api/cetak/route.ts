@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
 import { canPrintOfficialSkt, isKesbangpolStaffRole } from '@/lib/menosidak';
 import {
   readJsonBody,
@@ -46,6 +47,20 @@ function buildAutoNumber(jenisDokumen: string, seqNumber: number): string {
 
 export async function GET(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mengakses riwayat cetak.' },
+        { status: 401 }
+      );
+    }
+    if (session.userType !== 'admin' || !isKesbangpolStaffRole(session.role)) {
+      return NextResponse.json(
+        { success: false, message: 'Akses ditolak: hanya petugas Bakesbangpol yang berwenang.' },
+        { status: 403 }
+      );
+    }
+
     const jenisPreview = new URL(req.url).searchParams.get('nextNumberFor');
     const countRows = await prisma.$queryRaw<Array<{ total: bigint }>>`
       SELECT COUNT(*) as total FROM log_cetak
@@ -97,6 +112,23 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mencetak dokumen.' },
+        { status: 401 }
+      );
+    }
+    if (session.userType !== 'admin' || !isKesbangpolStaffRole(session.role)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Akses ditolak: hanya petugas/pejabat Bakesbangpol yang berwenang mencetak dokumen modul ini.',
+        },
+        { status: 403 }
+      );
+    }
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -106,9 +138,6 @@ export async function POST(req: NextRequest) {
     }
 
     const {
-      userId,
-      namaUser,
-      peranUser,
       jenisDokumen,
       formatKeluaran: cleanFormat,
       ormasId,
@@ -117,15 +146,9 @@ export async function POST(req: NextRequest) {
       customNomorDokumen,
     } = validated.data;
 
-    if (!isKesbangpolStaffRole(peranUser)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: 'Akses ditolak: hanya petugas/pejabat Bakesbangpol yang berwenang mencetak dokumen modul ini.',
-        },
-        { status: 403 }
-      );
-    }
+    const userId = session.id;
+    const namaUser = session.nama;
+    const peranUser = session.role;
 
     let statusVerifikasi = 'Terverifikasi';
     let resolvedNamaOrmas = namaOrmas;

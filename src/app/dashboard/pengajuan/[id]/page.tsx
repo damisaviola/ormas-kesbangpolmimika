@@ -13,22 +13,29 @@ import {
 import { StatusPengajuan, OrmasSubmission } from '@/types/dashboard';
 import { fetchSubmissionByIdFromApi, updateSubmissionStatus } from '@/services/submissionStorage';
 import { compressDocument } from '@/utils/fileCompression';
+import { validateClientUploadFile } from '@/lib/uploadLimits';
 import {
   calculateUnifiedOrganisasiProgress,
   getDokumenStatusMeta,
   isImageDocument,
   resolveDokumenKey,
 } from '@/lib/menosidak';
-import { exportToCsv, printReportPdf } from '@/utils/exportUtils';
+import { exportAnggotaPengurusToExcel, printReportPdf } from '@/utils/exportUtils';
 import { createNotification } from '@/services/notificationService';
 
+import {
+  DEFAULT_JABATAN_OPTIONS,
+  DEFAULT_JENIS_ORMAS_OPTIONS,
+  fetchActiveJabatanOptions,
+  fetchActiveJenisOrmasOptions,
+  withCurrentOption,
+} from '@/lib/masterOptions';
+
 const METADATA_MEDIA_ITEMS = [
-  { id: 'logo', title: 'Logo Organisasi', desc: 'Logo resmi organisasi dari pemohon (PDF, JPG, atau PNG).' },
-  { id: 'foto', title: 'Foto Kantor', desc: 'Foto kantor atau sekretariat tampak depan dengan papan nama.' },
   {
     id: 'profil_metadata',
     title: 'Lampiran Metadata Organisasi',
-    desc: 'Berkas profil singkat, struktur, atau lampiran metadata organisasi dari pemohon.',
+    desc: 'Berkas profil singkat, struktur, atau lampiran metadata organisasi dari pemohon (PDF, JPG, PNG maks. 5 MB).',
   },
 ] as const;
 
@@ -133,6 +140,14 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
   // Activity Log State
   const [logs, setLogs] = useState<LogItem[]>([]);
+  const [logPage, setLogPage] = useState(1);
+  const LOGS_PER_PAGE = 10;
+  const totalLogPages = Math.max(1, Math.ceil(logs.length / LOGS_PER_PAGE));
+  const safeLogPage = Math.min(logPage, totalLogPages);
+  const paginatedLogs = logs.slice(
+    (safeLogPage - 1) * LOGS_PER_PAGE,
+    safeLogPage * LOGS_PER_PAGE
+  );
 
   // Tab 1 Form State (Status & Approval)
   const [approvalStatus, setApprovalStatus] = useState<StatusPengajuan>('menunggu');
@@ -160,6 +175,22 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
   // Tab 6 Member State & Form
   const [members, setMembers] = useState<MemberItem[]>([]);
+  const [jenisOptions, setJenisOptions] = useState<string[]>([...DEFAULT_JENIS_ORMAS_OPTIONS]);
+  const [jabatanOptions, setJabatanOptions] = useState<string[]>([...DEFAULT_JABATAN_OPTIONS]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchActiveJenisOrmasOptions(), fetchActiveJabatanOptions()]).then(
+      ([jenisList, jabatanList]) => {
+        if (!active) return;
+        setJenisOptions(jenisList);
+        setJabatanOptions(jabatanList);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Document Uploads State (8 items)
   const [uploadedDocs, setUploadedDocs] = useState<Record<string, boolean>>({
@@ -218,9 +249,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     if (!existingDetail?.id) {
       if (!ormasId) {
         if (isSurat) {
-          setUploadedSurat((prev) => ({ ...prev, [key]: nextStatus === 'terverifikasi' }));
+          setUploadedSurat((prev) => ({ ...prev, [key]: nextStatus !== 'perlu_revisi' }));
         } else {
-          setUploadedDocs((prev) => ({ ...prev, [key]: nextStatus === 'terverifikasi' }));
+          setUploadedDocs((prev) => ({ ...prev, [key]: nextStatus !== 'perlu_revisi' }));
         }
         showToast(
           nextStatus === 'terverifikasi'
@@ -401,9 +432,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 };
               });
 
-              setDocDetails((prev) => ({ ...docMap, ...prev }));
-              setUploadedDocs((prev) => ({ ...upDocs, ...prev }));
-              setUploadedSurat((prev) => ({ ...upSurat, ...prev }));
+              setDocDetails((prev) => ({ ...prev, ...docMap }));
+              setUploadedDocs((prev) => ({ ...prev, ...upDocs }));
+              setUploadedSurat((prev) => ({ ...prev, ...upSurat }));
             }
           })
           .catch(() => {});
@@ -526,11 +557,17 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     rawFile: File,
     isSurat: boolean = false
   ) => {
+    const validation = validateClientUploadFile(rawFile, 'pdf-or-image');
+    if (!validation.ok) {
+      showToast(validation.error);
+      return;
+    }
+
     try {
       setUploadingDocId(docId);
       showToast(`Mengompresi ${title}...`);
 
-      const compResult = await compressDocument(rawFile);
+      const compResult = await compressDocument(rawFile, { preset: 'document' });
 
       const nowStr = new Date().toLocaleDateString('id-ID', {
         day: 'numeric',
@@ -604,9 +641,10 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
           });
         }
 
-        showToast(`${title} berhasil dikompresi (${compResult.ratio}%) & disimpan.`);
+        const savedRatio = resJson.data?.ratio || `${compResult.ratio}%`;
+        showToast(`${title} berhasil dikompresi (${savedRatio}) & disimpan.`);
       } else {
-        showToast(`Gagal mengunggah: ${resJson.error || 'Kesalahan server'}`);
+        showToast(`Gagal mengunggah: ${resJson.message || resJson.error || 'Kesalahan server'}`);
       }
     } catch (err: unknown) {
       console.error('Error uploading file:', err);
@@ -654,6 +692,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
   };
 
   // Sinkronkan progres kelengkapan menggunakan single source of truth (25 item checklist)
+  const docDetailsList = Object.values(docDetails);
   const completeness = calculateUnifiedOrganisasiProgress({
     namaOrmas: metadata.namaOrmas,
     singkatan: metadata.namaSingkat,
@@ -661,11 +700,12 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     alamatSekretariat: metadata.alamat,
     kodePos: metadata.kodePos,
     telepon: metadata.telepon,
+    dokumen: docDetailsList,
     activeDocKeys: Object.entries(uploadedDocs)
-      .filter(([, ok]) => Boolean(ok))
+      .filter(([k, ok]) => Boolean(ok) && docDetails[k]?.statusUnggah !== 'perlu_revisi')
       .map(([k]) => k),
     activeSuratKeys: Object.entries(uploadedSurat)
-      .filter(([, ok]) => Boolean(ok))
+      .filter(([k, ok]) => Boolean(ok) && docDetails[k]?.statusUnggah !== 'perlu_revisi')
       .map(([k]) => k),
     hasKetua: Boolean(ketuaNama.trim()),
     hasSekretaris: Boolean(sekretarisNama.trim()),
@@ -673,6 +713,13 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     totalPengurus: members.length,
   });
   const currentCompleteness = completeness.percentage;
+  const verifiedCoreCount = docDetailsList.filter((d) => {
+    const resolved = resolveDokumenKey(d.namaDokumen);
+    const isCore =
+      ['logo', 'foto', 'akta', 'npwp', 'adart', 'program', 'kepemilikan', 'susunan'].includes(resolved.key) ||
+      ['permohonan', 'domisili', 'formulir', 'pernyataan', 'keabsahan', 'pengantar', 'kemenkumham'].includes(resolved.key);
+    return isCore && d.statusUnggah === 'terverifikasi';
+  }).length;
 
   const handleSaveMetadata = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -904,39 +951,28 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     }
   };
 
-  // Handler Ekspor CSV Daftar Anggota (Admin)
-  const handleExportMembersCsv = () => {
-    const headers = [
-      'No',
-      'Nama Lengkap',
-      'NIK',
-      'Jabatan Dalam Ormas',
-      'Jenis Kelamin',
-      'Tempat Lahir',
-      'Tanggal Lahir',
-      'Alamat Domisili',
-      'Golongan Darah',
-      'Nomor HP / WhatsApp',
-      'Pekerjaan',
-    ];
-
-    const rows = sortedMembers.map((m, idx) => [
-      idx + 1,
-      m.nama,
-      m.nik || '-',
-      m.jabatan,
-      m.jk,
-      m.tempatLahir || '-',
-      m.tanggalLahir,
-      m.alamatDomisili || '-',
-      m.golDarah || '-',
-      m.nomorHp || '-',
-      m.pekerjaan || '-',
-    ]);
-
-    const safeName = (metadata.namaOrmas || 'Ormas').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const timestamp = new Date().toISOString().slice(0, 10);
-    exportToCsv(`Verifikasi_Anggota_${safeName}_${timestamp}`, headers, rows);
+  // Handler Ekspor Excel Data Pengurus & Anggota (Admin)
+  const handleExportMembersExcel = () => {
+    exportAnggotaPengurusToExcel(
+      metadata.namaOrmas || 'Ormas',
+      sortedMembers.map((m) => ({
+        nama: m.nama,
+        nik: m.nik || '-',
+        jabatan: m.jabatan,
+        jk: m.jk,
+        tempatLahir: m.tempatLahir || '-',
+        tanggalLahir: m.tanggalLahir,
+        alamatDomisili: m.alamatDomisili || '-',
+        golDarah: m.golDarah || '-',
+        nomorHp: m.nomorHp || '-',
+        pekerjaan: m.pekerjaan || '-',
+      })),
+      {
+        singkatan: metadata.namaSingkat || undefined,
+        filenamePrefix: 'Data_Pengurus_dan_Anggota',
+      }
+    );
+    showToast('Data pengurus & anggota berhasil diekspor ke Excel (.xls)');
   };
 
   // Handler Cetak PDF Register Anggota Resmi (Admin)
@@ -1127,21 +1163,59 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
-              {logs.map((log, i) => (
-                <tr key={i} className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] transition-colors">
-                  <td className="py-2.5 px-4 font-mono text-[11px] text-[#86868B]">{log.timestamp}</td>
-                  <td className="py-2.5 px-4 font-medium text-[#1D1D1F] dark:text-white">{log.aktivitas}</td>
-                  <td className="py-2.5 px-4 text-[#6E6E73] dark:text-[#98989D]">{log.pesan}</td>
-                  <td className="py-2.5 px-4 font-medium">
-                    <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
-                      {log.oleh}
-                    </span>
+              {paginatedLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-[12px] text-[#86868B]">
+                    Belum ada log aktivitas tercatat.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                paginatedLogs.map((log, i) => (
+                  <tr key={`${safeLogPage}-${i}`} className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.03] transition-colors">
+                    <td className="py-2.5 px-4 font-mono text-[11px] text-[#86868B]">{log.timestamp}</td>
+                    <td className="py-2.5 px-4 font-medium text-[#1D1D1F] dark:text-white">{log.aktivitas}</td>
+                    <td className="py-2.5 px-4 text-[#6E6E73] dark:text-[#98989D]">{log.pesan}</td>
+                    <td className="py-2.5 px-4 font-medium">
+                      <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F5F7] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
+                        {log.oleh}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
+
+        {logs.length > LOGS_PER_PAGE && (
+          <div className="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[12px] text-[#6E6E73] dark:text-[#98989D]">
+            <span className="tabular-nums">
+              Menampilkan {(safeLogPage - 1) * LOGS_PER_PAGE + 1}–
+              {Math.min(safeLogPage * LOGS_PER_PAGE, logs.length)} dari {logs.length} entri
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setLogPage((p) => Math.max(1, p - 1))}
+                disabled={safeLogPage <= 1}
+                className="px-3 py-1 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                Sebelumnya
+              </button>
+              <span className="px-2.5 py-1 font-medium text-[#1D1D1F] dark:text-white tabular-nums">
+                {safeLogPage} / {totalLogPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setLogPage((p) => Math.min(totalLogPages, p + 1))}
+                disabled={safeLogPage >= totalLogPages}
+                className="px-3 py-1 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Apple Segmented Tab Controller */}
@@ -1279,22 +1353,29 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </div>
               <div className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr] items-center gap-2">
                 <span className="text-[#86868B]">Kelengkapan Data</span>
-                <div className="flex items-center gap-3 w-full">
-                  <span className="font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0 tabular-nums">
-                    {currentCompleteness}% ({completeness.completed}/{completeness.total})
-                  </span>
-                  <div className="flex-1 bg-black/[0.06] dark:bg-white/[0.08] h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${
-                        currentCompleteness >= 80
-                          ? 'bg-[#34C759]'
-                          : currentCompleteness >= 50
-                          ? 'bg-[#FF9F0A]'
-                          : 'bg-[#FF3B30]'
-                      }`}
-                      style={{ width: `${currentCompleteness}%` }}
-                    />
+                <div className="space-y-1.5 w-full">
+                  <div className="flex items-center gap-3 w-full">
+                    <span className="font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0 tabular-nums">
+                      {currentCompleteness}% ({completeness.completed}/{completeness.total})
+                    </span>
+                    <div className="flex-1 bg-black/[0.06] dark:bg-white/[0.08] h-2 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          currentCompleteness >= 80
+                            ? 'bg-[#34C759]'
+                            : currentCompleteness >= 50
+                            ? 'bg-[#FF9F0A]'
+                            : 'bg-[#FF3B30]'
+                        }`}
+                        style={{ width: `${currentCompleteness}%` }}
+                      />
+                    </div>
                   </div>
+                  <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
+                    Dokumen terunggah: {completeness.dokumenUploaded + completeness.suratUploaded}/
+                    {completeness.dokumenTotal + completeness.suratTotal} · Terverifikasi: {verifiedCoreCount}/
+                    {completeness.dokumenTotal + completeness.suratTotal}
+                  </p>
                 </div>
               </div>
             </div>
@@ -1545,12 +1626,17 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
             <div>
               <label className={APPLE_LABEL_CLASS}>Jenis Organisasi</label>
-              <input
-                type="text"
+              <select
                 value={metadata.jenisOrganisasi}
                 onChange={(e) => setMetadata({ ...metadata, jenisOrganisasi: e.target.value })}
-                className={APPLE_INPUT_CLASS}
-              />
+                className={`${APPLE_INPUT_CLASS} cursor-pointer`}
+              >
+                {withCurrentOption(jenisOptions, metadata.jenisOrganisasi).map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -1594,15 +1680,23 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
             </div>
           </div>
 
-          {/* Berkas & Media Metadata Organisasi dari Pemohon */}
+          {/* Lampiran Metadata Organisasi dari Pemohon */}
           <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.01em]">
-                  Media &amp; Lampiran Metadata dari Pemohon
+                  Lampiran Metadata dari Pemohon
                 </h3>
                 <p className="text-[12px] text-[#86868B] mt-0.5">
-                  Berkas terkompresi yang diunggah pemohon pada bagian Metadata tersimpan langsung di database MySQL.
+                  Untuk verifikasi Logo &amp; Foto Kantor organisasi, periksa pada{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('dokumen')}
+                    className="text-[#0071E3] dark:text-[#0A84FF] font-medium hover:underline cursor-pointer"
+                  >
+                    tab 3. Dokumen
+                  </button>
+                  .
                 </p>
               </div>
               <span className="text-[11px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/15 px-3 py-1 rounded-full self-start sm:self-auto shrink-0">
@@ -1610,7 +1704,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               {METADATA_MEDIA_ITEMS.map((doc) => {
                 const detail = docDetails[doc.id];
                 const isUploaded = Boolean(uploadedDocs[doc.id] || detail);
@@ -1780,25 +1874,6 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
               verifyLabel="Verifikasi Surat"
               openLabel="Lihat Dulu"
               uploadPlaceholder="Pilih file PDF..."
-              extraFields={
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label className={APPLE_LABEL_CLASS}>Nomor Surat</label>
-                    <input
-                      type="text"
-                      placeholder="Nomor surat permohonan"
-                      className="w-full px-3.5 py-2 bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white outline-none focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className={APPLE_LABEL_CLASS}>Tanggal Surat</label>
-                    <input
-                      type="date"
-                      className="w-full px-3.5 py-2 bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-[12px] text-[#1D1D1F] dark:text-white outline-none focus:border-[#0071E3] focus:ring-[3px] focus:ring-[#0071E3]/15 transition-all dark:[color-scheme:dark]"
-                    />
-                  </div>
-                </div>
-              }
               onPreview={(d) => openDocPreview('permohonan', 'Surat Permohonan Pendaftaran', d, true)}
               onUpload={(file) =>
                 handleAdminFileUpload('permohonan', 'Surat Permohonan Pendaftaran', file, true)
@@ -1895,9 +1970,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 saveLabel: 'Simpan Data Ketua',
                 toastText: 'Data Ketua disimpan',
                 slots: [
-                  { id: 'foto', label: 'Foto Ketua', hint: '4x6 JPG / PNG / PDF' },
+                  { id: 'foto', label: 'Foto Ketua', hint: '4x6 JPG / PNG / PDF Max 5 MB' },
                   { id: 'ktp', label: 'Foto KTP Ketua', hint: 'JPG / PNG / PDF Max 5 MB' },
-                  { id: 'biodata', label: 'File Biodata Ketua', hint: 'PDF Max 5 MB' },
+                  { id: 'biodata', label: 'File Biodata Ketua', hint: 'PDF / JPG Max 5 MB' },
                 ],
               },
               {
@@ -1910,9 +1985,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 saveLabel: 'Simpan Data Sekretaris',
                 toastText: 'Data Sekretaris disimpan',
                 slots: [
-                  { id: 'foto', label: 'Foto Sekretaris', hint: '4x6 JPG / PNG / PDF' },
+                  { id: 'foto', label: 'Foto Sekretaris', hint: '4x6 JPG / PNG / PDF Max 5 MB' },
                   { id: 'ktp', label: 'Foto KTP Sekretaris', hint: 'JPG / PNG / PDF Max 5 MB' },
-                  { id: 'biodata', label: 'Biodata Sekretaris', hint: 'PDF Max 5 MB' },
+                  { id: 'biodata', label: 'Biodata Sekretaris', hint: 'PDF / JPG Max 5 MB' },
                 ],
               },
               {
@@ -1925,9 +2000,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 saveLabel: 'Simpan Data Bendahara',
                 toastText: 'Data Bendahara disimpan',
                 slots: [
-                  { id: 'foto', label: 'Foto Bendahara', hint: '4x6 JPG / PNG / PDF' },
+                  { id: 'foto', label: 'Foto Bendahara', hint: '4x6 JPG / PNG / PDF Max 5 MB' },
                   { id: 'ktp', label: 'Foto KTP Bendahara', hint: 'JPG / PNG / PDF Max 5 MB' },
-                  { id: 'biodata', label: 'Biodata Bendahara', hint: 'PDF Max 5 MB' },
+                  { id: 'biodata', label: 'Biodata Bendahara', hint: 'PDF / JPG Max 5 MB' },
                 ],
               },
             ].map((officer) => (
@@ -2197,17 +2272,11 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   onChange={(e) => setNewMember({ ...newMember, jabatan: e.target.value })}
                   className={`${APPLE_INPUT_CLASS} font-medium cursor-pointer`}
                 >
-                  <option value="Ketua">Ketua</option>
-                  <option value="Wakil Ketua">Wakil Ketua</option>
-                  <option value="Sekretaris">Sekretaris</option>
-                  <option value="Wakil Sekretaris">Wakil Sekretaris</option>
-                  <option value="Bendahara">Bendahara</option>
-                  <option value="Wakil Bendahara">Wakil Bendahara</option>
-                  <option value="Koordinator Lapangan">Koordinator Lapangan</option>
-                  <option value="Ketua Bidang">Ketua Bidang</option>
-                  <option value="Humas">Humas</option>
-                  <option value="Dewan Penasihat">Dewan Penasihat</option>
-                  <option value="Anggota">Anggota</option>
+                  {withCurrentOption(jabatanOptions, newMember.jabatan).map((jab) => (
+                    <option key={jab} value={jab}>
+                      {jab}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -2352,14 +2421,14 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
 
                 <button
                   type="button"
-                  onClick={handleExportMembersCsv}
-                  className="px-3.5 py-2 text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/15 hover:bg-[#34C759]/20 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="Ekspor daftar anggota ke spreadsheet CSV"
+                  onClick={handleExportMembersExcel}
+                  className="px-3.5 py-2 text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/15 hover:bg-[#34C759]/20 border border-[#34C759]/25 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Ekspor data pengurus inti & daftar anggota ke Excel (.xls)"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  <span>Ekspor CSV</span>
+                  <span>Ekspor Excel</span>
                 </button>
 
                 <button
@@ -2513,9 +2582,13 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                             <button
                               type="button"
                               onClick={() => handleDeleteMember(m.id)}
-                              className="px-2.5 py-1 text-[11px] font-medium text-[#D70015] dark:text-[#FF6961] hover:bg-[#FF3B30]/10 rounded-full transition-colors cursor-pointer"
+                              title={`Hapus anggota ${m.nama}`}
+                              aria-label={`Hapus anggota ${m.nama}`}
+                              className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 dark:hover:text-[#FF453A] dark:hover:bg-[#FF453A]/15 transition-colors cursor-pointer"
                             >
-                              Hapus
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
                             </button>
                           </td>
                         </tr>

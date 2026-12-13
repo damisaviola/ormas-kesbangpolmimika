@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { canManageUsersAndSettings } from '@/lib/menosidak';
+import { getServerSession } from '@/lib/session';
+import { hashPassword } from '@/lib/password';
 import {
   readJsonBody,
   STAFF_ROLES,
@@ -10,9 +13,22 @@ import {
   validationErrorResponse,
 } from '@/lib/validation';
 
+async function requireSuperadmin() {
+  const session = await getServerSession();
+  if (!session || session.userType !== 'admin' || !canManageUsersAndSettings(session.role)) {
+    return NextResponse.json(
+      { success: false, message: 'Akses ditolak: hanya Superadmin yang berwenang mengelola pengguna.' },
+      { status: 403 }
+    );
+  }
+  return null;
+}
+
 // GET: Mengambil daftar pengguna dari tabel terpisah: `admin_kesbangpol` & `user_pengajuan`
 export async function GET(req: NextRequest) {
   try {
+    const forbidden = await requireSuperadmin();
+    if (forbidden) return forbidden;
     const { searchParams } = new URL(req.url);
     const roleParam = searchParams.get('role');
     const typeParam = searchParams.get('type');
@@ -225,6 +241,9 @@ export async function GET(req: NextRequest) {
 // POST: Membuat pengguna baru langsung di tabel yang sesuai (`admin_kesbangpol` atau `user_pengajuan`)
 export async function POST(req: NextRequest) {
   try {
+    const forbidden = await requireSuperadmin();
+    if (forbidden) return forbidden;
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -258,7 +277,7 @@ export async function POST(req: NextRequest) {
         data: {
           nama,
           email: cleanEmail,
-          password: password,
+          password: hashPassword(password),
           role: 'superadmin',
           status: 'aktif',
           instansi: instansi || 'Badan Kesbangpol Kabupaten Mimika',
@@ -279,7 +298,7 @@ export async function POST(req: NextRequest) {
         data: {
           nama,
           email: cleanEmail,
-          password: password,
+          password: hashPassword(password),
           role: 'admin_ormas',
           status: 'aktif',
           namaOrmas: ormasName,
@@ -320,6 +339,9 @@ export async function POST(req: NextRequest) {
 // PUT: Memperbarui data pengguna di tabel yang sesuai
 export async function PUT(req: NextRequest) {
   try {
+    const forbidden = await requireSuperadmin();
+    if (forbidden) return forbidden;
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -353,7 +375,7 @@ export async function PUT(req: NextRequest) {
       if (instansi) updateData.instansi = instansi;
       if (telepon !== undefined) updateData.telepon = telepon;
       if (nip !== undefined) updateData.nip = nip;
-      if (password) updateData.password = password;
+      if (password) updateData.password = hashPassword(password);
 
       const updated = await prisma.adminKesbangpol.update({
         where: { id },
@@ -386,7 +408,7 @@ export async function PUT(req: NextRequest) {
       if (status) updateData.status = status;
       if (instansi) updateData.namaOrmas = instansi;
       if (telepon !== undefined) updateData.telepon = telepon;
-      if (password) updateData.password = password;
+      if (password) updateData.password = hashPassword(password);
 
       const updated = await prisma.userPengajuan.update({
         where: { id },
@@ -439,6 +461,9 @@ export async function PUT(req: NextRequest) {
 // DELETE: Menghapus pengguna langsung dari database MySQL
 export async function DELETE(req: NextRequest) {
   try {
+    const forbidden = await requireSuperadmin();
+    if (forbidden) return forbidden;
+
     const { searchParams } = new URL(req.url);
     const validId = validateSafeId(searchParams.get('id'), 'ID pengguna');
     if (!validId.ok) {

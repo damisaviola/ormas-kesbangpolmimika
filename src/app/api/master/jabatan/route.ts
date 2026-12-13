@@ -1,12 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { INITIAL_JABATAN } from '@/data/dashboard-data';
+import { getServerSession } from '@/lib/session';
+import { canManageUsersAndSettings } from '@/lib/menosidak';
 import {
   readJsonBody,
   validateJabatanInput,
   validateSafeId,
   validationErrorResponse,
 } from '@/lib/validation';
+
+async function requireSuperadmin() {
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json(
+      { success: false, message: 'Sesi login diperlukan untuk mengubah master jabatan.' },
+      { status: 401 }
+    );
+  }
+  if (session.userType !== 'admin' || !canManageUsersAndSettings(session.role)) {
+    return NextResponse.json(
+      { success: false, message: 'Akses ditolak: hanya Superadmin yang dapat mengubah master jabatan.' },
+      { status: 403 }
+    );
+  }
+  return null;
+}
 
 async function ensureDefaultJabatan() {
   const count = await prisma.jabatan.count();
@@ -42,6 +61,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const authError = await requireSuperadmin();
+    if (authError) return authError;
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -84,6 +106,9 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const authError = await requireSuperadmin();
+    if (authError) return authError;
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -118,6 +143,9 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const authError = await requireSuperadmin();
+    if (authError) return authError;
+
     const { searchParams } = new URL(req.url);
     const validId = validateSafeId(searchParams.get('id'), 'ID jabatan');
     if (!validId.ok) {

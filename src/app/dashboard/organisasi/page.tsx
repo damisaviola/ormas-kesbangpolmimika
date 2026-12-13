@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import TableBadge from '@/components/dashboard/TableBadge';
 import QrCodeSvg from '@/components/dashboard/QrCodeSvg';
@@ -18,14 +18,49 @@ import {
 import OrganisasiLoading from '@/app/dashboard/organisasi/loading';
 import { RegisteredOrmas } from '@/types/dashboard';
 import { exportToCsv, printReportPdf, printOrmasDetailPdf, exportFullOrmasToExcel } from '@/utils/exportUtils';
-import { isImageDocument, MIMIKA_DISTRICTS } from '@/lib/menosidak';
+import {
+  evaluatePemutakhiranStatus,
+  isImageDocument,
+  MIMIKA_DISTRICTS,
+  PemutakhiranAlert,
+} from '@/lib/menosidak';
+import {
+  DEFAULT_JENIS_ORMAS_OPTIONS,
+  fetchActiveJenisOrmasOptions,
+  withCurrentOption,
+} from '@/lib/masterOptions';
+import { createNotification } from '@/services/notificationService';
 import { buildOrmasQrUrl } from '@/lib/qrHelper';
+
+type PemutakhiranFilterKind =
+  | 'needs_action'
+  | 'skt_kadaluarsa'
+  | 'skt_segera_habis'
+  | 'dokumen_kurang'
+  | 'data_usang';
 
 export default function OrganisasiPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [ormasData, setOrmasData] = useState<RegisteredOrmas[]>([]);
+  const [viewMode, setViewMode] = useState<'all' | 'pemutakhiran'>('all');
+  const [pemutakhiranFilter, setPemutakhiranFilter] =
+    useState<PemutakhiranFilterKind>('needs_action');
+  const [reminderDays, setReminderDays] = useState(60);
+  const [staleDays, setStaleDays] = useState(180);
+  const [jenisOptions, setJenisOptions] = useState<string[]>([...DEFAULT_JENIS_ORMAS_OPTIONS]);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [sendingId, setSendingId] = useState<string | null>(null);
+
+  const [editingOrmas, setEditingOrmas] = useState<RegisteredOrmas | null>(null);
+  const [editForm, setEditForm] = useState({
+    alamat: '',
+    telepon: '',
+    email: '',
+    masaBerlakuSkt: '',
+    statusSkt: 'Aktif',
+  });
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   const [sortField, setSortField] = useState<keyof RegisteredOrmas>('namaOrmas');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -119,16 +154,28 @@ export default function OrganisasiPage() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/ormas', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((json) => {
-        if (active && json.success && Array.isArray(json.data)) {
-          setOrmasData(json.data);
+    Promise.all([
+      fetch('/api/ormas', { cache: 'no-store' }).then((r) => r.json()),
+      fetch('/api/pengaturan', { cache: 'no-store' }).then((r) => r.json()),
+      fetchActiveJenisOrmasOptions(),
+    ])
+      .then(([ormasJson, settingsJson, masterJenis]) => {
+        if (!active) return;
+        if (ormasJson.success && Array.isArray(ormasJson.data)) {
+          setOrmasData(ormasJson.data);
         }
-        if (active && typeof window !== 'undefined') {
+        if (settingsJson.success && settingsJson.data) {
+          setReminderDays(Number(settingsJson.data.batasPengingatHari || 60));
+          setStaleDays(Number(settingsJson.data.batasPemutakhiranHari || 180));
+        }
+        setJenisOptions(masterJenis);
+        if (typeof window !== 'undefined') {
           const params = new URLSearchParams(window.location.search);
           const q = params.get('search') || params.get('q');
           if (q) setSearchTerm(q);
+          if (params.get('view') === 'pemutakhiran') {
+            setViewMode('pemutakhiran');
+          }
         }
       })
       .catch((err) => console.error('Failed to load ormas from API:', err))
@@ -216,9 +263,123 @@ export default function OrganisasiPage() {
     }
   };
 
+  const evaluatedMap = useMemo(() => {
+    const map = new Map<
+      string,
+      { alerts: PemutakhiranAlert[]; needsAction: boolean }
+    >();
+    for (const ormas of ormasData) {
+      const evaluation = evaluatePemutakhiranStatus({
+        statusSkt: ormas.statusSkt || ormas.statusSk,
+        masaBerlakuSkt: ormas.masaBerlakuSkt || ormas.tanggalBerlaku,
+        alamatSekretariat: ormas.alamatSekretariatMurni || ormas.alamat,
+        kelengkapanPersen: ormas.kelengkapanPersen ?? 0,
+        updatedAt: ormas.updatedAt,
+        batasPengingatHari: reminderDays,
+        batasPemutakhiranHari: staleDays,
+      });
+      map.set(ormas.id, {
+        alerts: evaluation.alerts,
+        needsAction: evaluation.needsAction,
+      });
+    }
+    return map;
+  }, [ormasData, reminderDays, staleDays]);
+
+  const pemutakhiranCounts = useMemo(() => {
+    let needsAction = 0;
+    let expired = 0;
+    let expiringSoon = 0;
+    let incomplete = 0;
+    let stale = 0;
+    for (const val of evaluatedMap.values()) {
+      if (val.needsAction) needsAction++;
+      if (val.alerts.some((a) => a.kode === 'skt_kadaluarsa')) expired++;
+      if (val.alerts.some((a) => a.kode === 'skt_segera_habis')) expiringSoon++;
+      if (val.alerts.some((a) => a.kode === 'dokumen_kurang')) incomplete++;
+      if (val.alerts.some((a) => a.kode === 'data_usang')) stale++;
+    }
+    return { needsAction, expired, expiringSoon, incomplete, stale };
+  }, [evaluatedMap]);
+
   if (isLoading) {
     return <OrganisasiLoading />;
   }
+
+  const showTempToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  };
+
+  const handleSendReminder = async (ormas: RegisteredOrmas) => {
+    setSendingId(ormas.id);
+    try {
+      const evalInfo = evaluatedMap.get(ormas.id);
+      const alerts = evalInfo?.alerts || [];
+      const summaryAlert =
+        alerts.map((a) => a.label).join('; ') || 'Pemutakhiran berkala data Ormas';
+      await createNotification({
+        title: `Pengingat Pemutakhiran: ${ormas.namaOrmas}`,
+        message: `Mohon segera memutakhirkan data organisasi (${summaryAlert}).`,
+        type: alerts.some((a) => a.severity === 'critical') ? 'warning' : 'info',
+        category: 'sistem',
+        sender: 'Sistem MENOSIDAK KANDA',
+        recipientRole: 'ormas',
+        targetOrmas: ormas.namaOrmas,
+        targetEmail: ormas.email !== '-' ? ormas.email : undefined,
+        link: '/dashboard-ormas/organisasi',
+      });
+      showTempToast(`Notifikasi pengingat terkirim untuk "${ormas.namaOrmas}".`);
+    } catch {
+      showTempToast('Gagal mengirim notifikasi pengingat.');
+    } finally {
+      setSendingId(null);
+    }
+  };
+
+  const openQuickEdit = (ormas: RegisteredOrmas) => {
+    setEditingOrmas(ormas);
+    setEditForm({
+      alamat: ormas.alamatSekretariatMurni || ormas.alamat || '',
+      telepon: ormas.telepon === '-' ? '' : ormas.telepon,
+      email: ormas.email === '-' ? '' : ormas.email,
+      masaBerlakuSkt:
+        ormas.masaBerlakuSkt && ormas.masaBerlakuSkt !== '-' ? ormas.masaBerlakuSkt : '',
+      statusSkt: ormas.statusSkt || ormas.statusSk || 'Aktif',
+    });
+  };
+
+  const handleSaveQuickUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingOrmas) return;
+    setIsSavingEdit(true);
+    try {
+      const res = await fetch('/api/ormas', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingOrmas.id,
+          alamatSekretariat: editForm.alamat,
+          telepon: editForm.telepon,
+          email: editForm.email,
+          masaBerlakuSkt: editForm.masaBerlakuSkt,
+          statusSkt: editForm.statusSkt,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        showTempToast(`Data pemutakhiran "${editingOrmas.namaOrmas}" disimpan.`);
+        setEditingOrmas(null);
+        await loadOrmasList();
+      } else {
+        showTempToast(json.message || 'Gagal memperbarui data Ormas.');
+      }
+    } catch {
+      showTempToast('Terjadi kesalahan saat menyimpan pemutakhiran.');
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
 
   const handleSort = (field: keyof RegisteredOrmas) => {
     if (sortField === field) {
@@ -238,6 +399,17 @@ export default function OrganisasiPage() {
   };
 
   const filtered = ormasData.filter((item) => {
+    if (viewMode === 'pemutakhiran') {
+      const evalInfo = evaluatedMap.get(item.id);
+      if (pemutakhiranFilter === 'needs_action' && !evalInfo?.needsAction) return false;
+      if (
+        pemutakhiranFilter !== 'needs_action' &&
+        !evalInfo?.alerts.some((a) => a.kode === pemutakhiranFilter)
+      ) {
+        return false;
+      }
+    }
+
     const matchesCategory = categoryFilter === 'all' || item.jenisOrmas === categoryFilter;
     const q = searchTerm.trim().toLowerCase();
     if (!q) return matchesCategory;
@@ -340,10 +512,10 @@ export default function OrganisasiPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
-            Direktori Organisasi
+            Direktori &amp; Pemutakhiran Organisasi
           </h1>
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-            Master data Ormas terdaftar dan terverifikasi secara sah di Kesbangpol Mimika.
+            Master data Ormas terdaftar serta pemantauan kelengkapan dan masa berlaku (ambang pengingat {reminderDays} hari).
           </p>
         </div>
 
@@ -463,6 +635,77 @@ export default function OrganisasiPage() {
         </div>
       </div>
 
+      {/* Segmented View Switch + Pemutakhiran Filters */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex items-center p-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
+            <button
+              type="button"
+              onClick={() => setViewMode('all')}
+              className={`px-4 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
+                viewMode === 'all'
+                  ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-xs'
+                  : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+              }`}
+            >
+              Semua Organisasi ({ormasData.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('pemutakhiran')}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
+                viewMode === 'pemutakhiran'
+                  ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-xs'
+                  : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+              }`}
+            >
+              <span>Perlu Pemutakhiran</span>
+              {pemutakhiranCounts.needsAction > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#FF9F0A]/20 text-[#B26A00] dark:text-[#FFB340] tabular-nums">
+                  {pemutakhiranCounts.needsAction}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {viewMode === 'pemutakhiran' && (
+            <Link
+              href="/dashboard/pengaturan"
+              className="text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline"
+            >
+              Atur ambang pengingat ({reminderDays} hari) &rarr;
+            </Link>
+          )}
+        </div>
+
+        {viewMode === 'pemutakhiran' && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'needs_action', label: `Perlu Tindakan (${pemutakhiranCounts.needsAction})` },
+                { id: 'skt_kadaluarsa', label: `Kedaluwarsa (${pemutakhiranCounts.expired})` },
+                { id: 'skt_segera_habis', label: `Segera Habis (${pemutakhiranCounts.expiringSoon})` },
+                { id: 'dokumen_kurang', label: `Berkas Kurang (${pemutakhiranCounts.incomplete})` },
+                { id: 'data_usang', label: `Data Usang (${pemutakhiranCounts.stale})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPemutakhiranFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                  pemutakhiranFilter === tab.id
+                    ? 'bg-[#1D1D1F] dark:bg-white text-white dark:text-[#1D1D1F]'
+                    : 'bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Filters & Search */}
       <div className="p-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
@@ -473,10 +716,11 @@ export default function OrganisasiPage() {
             className="text-[12px] bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl px-3 py-2 text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0071E3]/20 font-medium w-full sm:w-auto cursor-pointer"
           >
             <option value="all">Semua Jenis Ormas</option>
-            <option value="Kebudayaan">Kebudayaan & Adat</option>
-            <option value="Profesi">Profesi</option>
-            <option value="Keagamaan">Keagamaan</option>
-            <option value="Kepemudaan">Kepemudaan</option>
+            {jenisOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -575,6 +819,7 @@ export default function OrganisasiPage() {
               {sorted.length > 0 ? (
                 sorted.map((item) => {
                   const skor = item.kelengkapanPersen ?? 0;
+                  const evalAlerts = evaluatedMap.get(item.id)?.alerts || [];
                   return (
                   <tr
                     key={item.id}
@@ -593,6 +838,24 @@ export default function OrganisasiPage() {
                         )}
                       </div>
                       <p className="text-[11px] text-[#86868B] mt-0.5 truncate max-w-xs">{item.alamat}</p>
+                      {viewMode === 'pemutakhiran' && evalAlerts.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {evalAlerts.map((a) => (
+                            <span
+                              key={a.kode}
+                              className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                                a.severity === 'critical'
+                                  ? 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
+                                  : a.severity === 'warning'
+                                  ? 'bg-[#FF9F0A]/15 text-[#B26A00] dark:text-[#FFB340]'
+                                  : 'bg-[#0071E3]/10 text-[#0071E3] dark:text-[#0A84FF]'
+                              }`}
+                            >
+                              {a.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-[12px] text-[#6E6E73] dark:text-[#98989D]">{item.jenisOrmas}</td>
                     <td className="py-3.5 px-4 text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">{item.ketuaUmum}</td>
@@ -620,18 +883,57 @@ export default function OrganisasiPage() {
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1">
+                        {viewMode === 'pemutakhiran' && (
+                          <button
+                            type="button"
+                            disabled={sendingId === item.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleSendReminder(item);
+                            }}
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#B26A00] dark:text-[#FFB340] hover:bg-[#FF9F0A]/15 disabled:opacity-50 transition-colors cursor-pointer"
+                            title={sendingId === item.id ? 'Mengirim pengingat...' : `Kirim pengingat ke ${item.namaOrmas}`}
+                            aria-label={`Kirim pengingat ke ${item.namaOrmas}`}
+                          >
+                            {sendingId === item.id ? (
+                              <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                                <path className="opacity-85" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
+                              </svg>
+                            ) : (
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                              </svg>
+                            )}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openQuickEdit(item);
+                          }}
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.05] dark:hover:text-white dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
+                          title="Mutakhirkan cepat data Ormas"
+                          aria-label={`Mutakhirkan ${item.namaOrmas}`}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedOrmasForDetail(item);
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-1 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3]/[0.08] dark:hover:bg-[#0A84FF]/[0.15] rounded-full transition-colors cursor-pointer"
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#0071E3] hover:bg-[#0071E3]/10 dark:hover:text-[#0A84FF] dark:hover:bg-[#0A84FF]/15 transition-colors cursor-pointer"
                           title="Lihat Detail Profil Organisasi"
+                          aria-label={`Detail ${item.namaOrmas}`}
                         >
-                          <span>Detail</span>
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5l7 7-7 7" />
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                           </svg>
                         </button>
                         <button
@@ -640,10 +942,13 @@ export default function OrganisasiPage() {
                             e.stopPropagation();
                             setSelectedOrmasForDelete(item);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#D70015] dark:text-[#FF6961] hover:bg-[#FF3B30]/[0.10] dark:hover:bg-[#FF453A]/[0.18] rounded-full transition-colors cursor-pointer"
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 dark:hover:text-[#FF453A] dark:hover:bg-[#FF453A]/15 transition-colors cursor-pointer"
                           title={`Hapus ${item.namaOrmas}`}
+                          aria-label={`Hapus ${item.namaOrmas}`}
                         >
-                          <span>Hapus</span>
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
                         </button>
                       </div>
                     </td>
@@ -705,6 +1010,17 @@ export default function OrganisasiPage() {
         footer={
           selectedOrmasForDetail ? (
             <>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = selectedOrmasForDetail;
+                  setSelectedOrmasForDetail(null);
+                  openQuickEdit(target);
+                }}
+                className={`${APPLE_MODAL_BTN_SECONDARY} w-full sm:w-auto`}
+              >
+                Mutakhirkan Data
+              </button>
               <button
                 type="button"
                 onClick={() => setSelectedOrmasForDelete(selectedOrmasForDetail)}
@@ -1039,14 +1355,11 @@ export default function OrganisasiPage() {
               onChange={(e) => setNewOrmasForm({ ...newOrmasForm, jenisOrmas: e.target.value })}
               className={APPLE_MODAL_SELECT}
             >
-              <option value="ORMAS">ORMAS</option>
-              <option value="Kepemudaan">Kepemudaan</option>
-              <option value="Keagamaan">Keagamaan</option>
-              <option value="Kebudayaan">Kebudayaan &amp; Adat</option>
-              <option value="Profesi">Profesi</option>
-              <option value="Sosial Kemasyarakatan">Sosial Kemasyarakatan</option>
-              <option value="Lingkungan Hidup">Lingkungan Hidup</option>
-              <option value="FKUB">FKUB</option>
+              {withCurrentOption(jenisOptions, newOrmasForm.jenisOrmas).map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
             </select>
           </div>
           <div>
@@ -1156,6 +1469,86 @@ export default function OrganisasiPage() {
         confirmLabel="Hapus Permanen"
         cancelLabel="Batal"
       />
+
+      {/* Modal Pemutakhiran Cepat Data Ormas */}
+      <AppleModal
+        isOpen={Boolean(editingOrmas)}
+        onClose={() => setEditingOrmas(null)}
+        title="Pemutakhiran Cepat Data Ormas"
+        subtitle={editingOrmas?.namaOrmas}
+        maxWidth="md"
+        asForm
+        onSubmit={handleSaveQuickUpdate}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setEditingOrmas(null)}
+              className={APPLE_MODAL_BTN_SECONDARY}
+            >
+              Batal
+            </button>
+            <button type="submit" disabled={isSavingEdit} className={APPLE_MODAL_BTN_PRIMARY}>
+              {isSavingEdit ? 'Menyimpan...' : 'Simpan Pemutakhiran'}
+            </button>
+          </>
+        }
+      >
+        <div>
+          <label className={APPLE_MODAL_LABEL}>Alamat Sekretariat</label>
+          <input
+            type="text"
+            value={editForm.alamat}
+            onChange={(e) => setEditForm({ ...editForm, alamat: e.target.value })}
+            className={APPLE_MODAL_INPUT}
+          />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Telepon / WhatsApp</label>
+            <input
+              type="text"
+              value={editForm.telepon}
+              onChange={(e) => setEditForm({ ...editForm, telepon: e.target.value })}
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Email Resmi</label>
+            <input
+              type="email"
+              value={editForm.email}
+              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Masa Berlaku</label>
+            <input
+              type="text"
+              placeholder="Contoh: 31 Desember 2028"
+              value={editForm.masaBerlakuSkt}
+              onChange={(e) => setEditForm({ ...editForm, masaBerlakuSkt: e.target.value })}
+              className={APPLE_MODAL_INPUT}
+            />
+          </div>
+          <div>
+            <label className={APPLE_MODAL_LABEL}>Status Terdaftar</label>
+            <select
+              value={editForm.statusSkt}
+              onChange={(e) => setEditForm({ ...editForm, statusSkt: e.target.value })}
+              className={APPLE_MODAL_SELECT}
+            >
+              <option value="Aktif">Aktif</option>
+              <option value="Proses Perpanjangan">Proses Perpanjangan</option>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+              <option value="Kadaluarsa">Kadaluarsa</option>
+            </select>
+          </div>
+        </div>
+      </AppleModal>
     </div>
   );
 }

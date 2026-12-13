@@ -21,7 +21,7 @@ export default function PengaturanDanBackupPage() {
     namaInstansi: 'Badan Kesatuan Bangsa dan Politik Kabupaten Mimika',
     alamatKantor: 'Kantor Bakesbangpol Kabupaten Mimika, Papua Tengah',
     teleponKontak: '',
-    emailLayanan: 'layanan@menosidak.local',
+    emailLayanan: 'kesbangpol@mimikakab.go.id',
     jamLayanan: 'Senin–Jumat, 08.00–16.00 WIT',
     namaKepalaBadan: 'Kepala Badan Kesbangpol Kabupaten Mimika',
     nipKepalaBadan: '19850423 201001 1 002',

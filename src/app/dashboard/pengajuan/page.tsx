@@ -16,7 +16,7 @@ import {
   syncSubmissionsFromApi,
   subscribeToSubmissions,
 } from '@/services/submissionStorage';
-import { exportToCsv, printReportPdf, printBuktiTandaTerimaPdf } from '@/utils/exportUtils';
+import { exportPengajuanToExcel, printReportPdf, printBuktiTandaTerimaPdf } from '@/utils/exportUtils';
 
 function getProgressColor(persen: number): string {
   if (persen >= 80) return 'bg-[#34C759] dark:bg-[#30D158]';
@@ -259,38 +259,31 @@ export default function PengajuanPage() {
     setCurrentPage(1);
   };
 
-  const handleExportCsv = () => {
-    const headers = [
-      'Nomor Registrasi / Tiket',
-      'Nama Organisasi',
-      'Singkatan',
-      'Jenis/Bidang',
-      'Ketua Umum',
-      'Tanggal Pengajuan',
-      'Status Verifikasi',
-      'Distrik',
-      'Alamat',
-      'Telepon',
-      'Email Pemohon',
-    ];
+  const handleExportExcel = () => {
+    const statusDesc =
+      selectedStatus === 'all' ? 'Semua Status' : `Status: ${selectedStatus.toUpperCase()}`;
+    const jenisDesc = selectedJenis === 'all' ? '' : `Jenis: ${selectedJenis}`;
+    const searchNote = searchTerm ? `Pencarian: "${searchTerm}"` : '';
+    const filterDesc = [statusDesc, jenisDesc, searchNote].filter(Boolean).join(' | ');
 
-    const rows = sorted.map((item) => [
-      item.nomorRegistrasi || item.id,
-      item.namaOrmas,
-      item.singkatan || '',
-      item.jenisOrmas || '',
-      item.ketuaUmum || '',
-      item.tanggalPengajuan || '',
-      item.status,
-      item.distrik || 'Mimika Baru',
-      item.alamat || '',
-      item.telepon || '',
-      item.pendaftarEmail || item.email || '',
-    ]);
-
-    const timestamp = new Date().toISOString().slice(0, 10);
-    exportToCsv(`Rekapitulasi_Pengajuan_Ormas_Mimika_${timestamp}`, headers, rows);
-    showToast('Laporan data pengajuan berhasil diekspor ke file CSV/Excel');
+    exportPengajuanToExcel(
+      sorted.map((item) => ({
+        nomorRegistrasi: item.nomorRegistrasi || item.id,
+        namaOrmas: item.namaOrmas,
+        singkatan: item.singkatan || '',
+        jenisOrmas: item.jenisOrmas || '',
+        ketuaUmum: item.ketuaUmum || '',
+        tanggalPengajuan: item.tanggalPengajuan || '',
+        kelengkapanPersen: item.kelengkapanPersen ?? 0,
+        status: item.status,
+        distrik: item.distrik || 'Mimika Baru',
+        alamat: item.alamat || '',
+        telepon: item.telepon || '',
+        email: item.pendaftarEmail || item.email || '',
+      })),
+      filterDesc
+    );
+    showToast('Rekapitulasi pengajuan berhasil diekspor ke Excel (.xls)');
   };
 
   const handlePrintPdf = () => {
@@ -366,11 +359,19 @@ export default function PengajuanPage() {
           </button>
 
           <button
-            onClick={handleExportCsv}
-            title="Unduh rekapitulasi ke Excel / CSV"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/10 hover:bg-[#34C759]/15 rounded-full transition-colors cursor-pointer"
+            onClick={handleExportExcel}
+            title="Unduh rekapitulasi profesional ke Excel (.xls)"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/10 hover:bg-[#34C759]/15 border border-[#34C759]/25 rounded-full transition-colors cursor-pointer"
           >
-            <span>Ekspor CSV</span>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.8}
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            <span>Ekspor Excel</span>
           </button>
 
           <button
@@ -787,11 +788,13 @@ export default function PengajuanPage() {
                         <td className="py-3.5 px-4 text-center">
                           <Link
                             href={`/dashboard/pengajuan/${item.id}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 hover:bg-[#0071E3]/15 rounded-full transition-colors"
+                            title={`Tinjau pengajuan ${item.namaOrmas}`}
+                            aria-label={`Tinjau pengajuan ${item.namaOrmas}`}
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#0071E3] dark:text-[#0A84FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 hover:bg-[#0071E3]/20 transition-colors"
                           >
-                            <span>Tinjau</span>
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 5l7 7-7 7" />
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                             </svg>
                           </Link>
                         </td>

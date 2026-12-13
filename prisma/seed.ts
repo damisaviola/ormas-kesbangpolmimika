@@ -7,25 +7,57 @@ async function main() {
 
   // 1. Seed Admin Kesbangpol & Akun Contoh Ormas ke tabel masing-masing
   console.log('1. Menyiapkan data Petugas Admin Kesbangpol & User Pengajuan...');
-  await prisma.adminKesbangpol.upsert({
-    where: { email: 'admin.kesbangpol@mimikakab.go.id' },
-    update: {
-      role: 'superadmin',
-      status: 'aktif',
-      password: 'password123',
-    },
-    create: {
+  const superadminAccounts = [
+    {
       id: 'USR-001',
       nama: 'Administrator Utama',
       email: 'admin.kesbangpol@mimikakab.go.id',
       password: 'password123',
       nip: '19850423 201001 1 002',
-      role: 'superadmin',
-      status: 'aktif',
-      instansi: 'Badan Kesbangpol Kabupaten Mimika',
       telepon: '0811-480-1234',
+      resetPasswordOnSeed: true,
     },
-  });
+    {
+      id: 'USR-002',
+      nama: 'Lewakoten',
+      email: 'lewakoten93@gmail.com',
+      password: 'password123',
+      nip: null,
+      telepon: null,
+      resetPasswordOnSeed: false,
+    },
+    {
+      id: 'USR-003',
+      nama: 'Yohanes Leonardus',
+      email: 'yohanesleonardus198@gmail.com',
+      password: 'password123',
+      nip: null,
+      telepon: null,
+      resetPasswordOnSeed: false,
+    },
+  ];
+
+  for (const acc of superadminAccounts) {
+    await prisma.adminKesbangpol.upsert({
+      where: { email: acc.email },
+      update: {
+        role: 'superadmin',
+        status: 'aktif',
+        ...(acc.resetPasswordOnSeed ? { password: acc.password } : {}),
+      },
+      create: {
+        id: acc.id,
+        nama: acc.nama,
+        email: acc.email,
+        password: acc.password,
+        nip: acc.nip,
+        role: 'superadmin',
+        status: 'aktif',
+        instansi: 'Badan Kesbangpol Kabupaten Mimika',
+        telepon: acc.telepon,
+      },
+    });
+  }
 
   await prisma.userPengajuan.upsert({
     where: { email: 'ormas@mimika.go.id' },

@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { MIMIKA_DISTRICTS, parseFlexibleDate } from '@/lib/menosidak';
+import {
+  ALLOWED_UPLOAD_EXTENSIONS as UPLOAD_EXT_LIST,
+  ALLOWED_UPLOAD_MIMES as UPLOAD_MIME_LIST,
+  MAX_IMAGE_DATAURL_CHARS,
+  MAX_IMAGE_INPUT_BYTES,
+  MAX_IMAGE_SERVER_BYTES,
+  MAX_PDF_DATAURL_CHARS,
+  MAX_PDF_SERVER_BYTES,
+  formatUploadBytes,
+} from '@/lib/uploadLimits';
 
 export type ValidationErrors = Record<string, string>;
 
@@ -23,17 +33,8 @@ const CANONICAL_DISTRICTS = new Map(
   MIMIKA_DISTRICTS.map((d) => [d.name.toLowerCase(), d.name])
 );
 
-const ALLOWED_UPLOAD_EXTENSIONS = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
-const ALLOWED_UPLOAD_MIMES = new Set([
-  'application/pdf',
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-  '',
-  'application/octet-stream',
-]);
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_UPLOAD_EXTENSIONS = new Set<string>(UPLOAD_EXT_LIST);
+const ALLOWED_UPLOAD_MIMES = new Set<string>(UPLOAD_MIME_LIST);
 
 export const STAFF_ROLES = ['superadmin', 'admin'] as const;
 
@@ -1359,8 +1360,9 @@ export function validateUploadDokumenFormData(formData: FormData): ValidationOut
   let originalSize: number | null = null;
   if (rawOriginalSize !== null && rawOriginalSize !== '') {
     const num = Number(rawOriginalSize);
-    if (!Number.isFinite(num) || num <= 0 || num > 100 * 1024 * 1024) {
-      v.addError('originalSize', 'Ukuran asli berkas tidak valid.');
+    const maxAllowedOriginal = Math.max(MAX_PDF_SERVER_BYTES, MAX_IMAGE_INPUT_BYTES);
+    if (!Number.isFinite(num) || num <= 0 || num > maxAllowedOriginal) {
+      v.addError('originalSize', 'Ukuran asli berkas melebihi batas maksimal 5 MB atau tidak valid.');
     } else {
       originalSize = Math.round(num);
     }
@@ -1369,12 +1371,6 @@ export function validateUploadDokumenFormData(formData: FormData): ValidationOut
   if (!(rawFile instanceof File)) {
     v.addError('file', 'Berkas dokumen wajib diunggah.');
   } else {
-    if (rawFile.size <= 0) {
-      v.addError('file', 'Berkas tidak boleh kosong (0 byte).');
-    } else if (rawFile.size > MAX_UPLOAD_BYTES) {
-      v.addError('file', 'Ukuran berkas melebihi batas maksimal 10 MB.');
-    }
-
     const fileName = (rawFile.name || '').trim();
     const dotIndex = fileName.lastIndexOf('.');
     const ext = dotIndex >= 0 ? fileName.slice(dotIndex).toLowerCase() : '.pdf';
@@ -1388,6 +1384,20 @@ export function validateUploadDokumenFormData(formData: FormData): ValidationOut
     const mime = (rawFile.type || '').toLowerCase();
     if (!ALLOWED_UPLOAD_MIMES.has(mime)) {
       v.addError('file', `Tipe MIME berkas "${mime}" tidak diizinkan.`);
+    }
+
+    const isPdf = ext === '.pdf' || mime === 'application/pdf';
+    const maxBytes = isPdf ? MAX_PDF_SERVER_BYTES : MAX_IMAGE_SERVER_BYTES;
+
+    if (rawFile.size <= 0) {
+      v.addError('file', 'Berkas tidak boleh kosong (0 byte).');
+    } else if (rawFile.size > maxBytes) {
+      v.addError(
+        'file',
+        isPdf
+          ? `Ukuran file PDF melebihi batas maksimal ${formatUploadBytes(MAX_PDF_SERVER_BYTES, 0)}.`
+          : `Ukuran foto setelah kompresi melebihi batas maksimal ${formatUploadBytes(MAX_IMAGE_SERVER_BYTES)}.`
+      );
     }
   }
 
@@ -1610,10 +1620,10 @@ export function validateCreateMonitoringInput(body: Record<string, unknown>): Va
       v.addError('fotoDokumentasi', 'Foto dokumentasi tidak valid.');
     } else {
       const trimmedFoto = body.fotoDokumentasi.trim();
-      if (trimmedFoto.length > 7 * 1024 * 1024) {
-        v.addError('fotoDokumentasi', 'Ukuran foto dokumentasi terlalu besar.');
-      } else if (!DATA_IMAGE_REGEX.test(trimmedFoto)) {
+      if (!DATA_IMAGE_REGEX.test(trimmedFoto)) {
         v.addError('fotoDokumentasi', 'Foto dokumentasi harus berupa gambar PNG, JPG, atau WEBP.');
+      } else if (trimmedFoto.length > MAX_IMAGE_DATAURL_CHARS) {
+        v.addError('fotoDokumentasi', 'Ukuran foto dokumentasi terlalu besar (maks. ~800 KB sesudah kompresi).');
       } else {
         fotoDokumentasi = trimmedFoto;
       }
@@ -2188,15 +2198,21 @@ function checkDokumentasiDataUrl(
   }
   const trimmed = val.trim();
   if (!trimmed) return null;
-  if (trimmed.length > 5_000_000) {
-    v.addError('fotoDokumentasi', 'Ukuran lampiran dokumentasi melebihi batas (maks. ~3.5 MB).');
+  const isImage = DATA_IMAGE_REGEX.test(trimmed);
+  const isPdf = /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/i.test(trimmed);
+  if (!isImage && !isPdf) {
+    v.addError('fotoDokumentasi', 'Lampiran harus berupa gambar (PNG/JPG/WEBP) atau PDF.');
     return null;
   }
-  const isAllowedData =
-    DATA_IMAGE_REGEX.test(trimmed) ||
-    /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/i.test(trimmed);
-  if (!isAllowedData) {
-    v.addError('fotoDokumentasi', 'Lampiran harus berupa gambar (PNG/JPG/WEBP) atau PDF.');
+  if (isImage && trimmed.length > MAX_IMAGE_DATAURL_CHARS) {
+    v.addError(
+      'fotoDokumentasi',
+      'Ukuran foto dokumentasi sesudah kompresi melebihi batas maksimal (~800 KB).'
+    );
+    return null;
+  }
+  if (isPdf && trimmed.length > MAX_PDF_DATAURL_CHARS) {
+    v.addError('fotoDokumentasi', 'Ukuran file PDF dokumentasi melebihi batas maksimal 2 MB.');
     return null;
   }
   return trimmed;

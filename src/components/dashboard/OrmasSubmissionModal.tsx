@@ -11,6 +11,11 @@ import {
   APPLE_MODAL_SELECT,
 } from '@/components/dashboard/AppleModal';
 import { MIMIKA_DISTRICTS } from '@/lib/menosidak';
+import {
+  DEFAULT_JENIS_ORMAS_OPTIONS,
+  fetchActiveJenisOrmasOptions,
+  withCurrentOption,
+} from '@/lib/masterOptions';
 
 export interface OrmasSubmissionPayload {
   id?: string;
@@ -52,24 +57,6 @@ interface OrmasSubmissionModalProps {
   initialData?: OrmasInitialData;
 }
 
-interface MasterJenisItem {
-  kode: string;
-  namaJenis: string;
-  status: string;
-}
-
-const FALLBACK_JENIS_ORMAS = [
-  'ORMAS',
-  'FKUB',
-  'Kepemudaan',
-  'Keagamaan',
-  'Kebudayaan & Adat',
-  'Profesi',
-  'Sosial Kemasyarakatan',
-  'Lingkungan Hidup',
-  'LSM',
-] as const;
-
 export default function OrmasSubmissionModal({
   isOpen,
   onClose,
@@ -106,24 +93,15 @@ function OrmasSubmissionModalInner({
     noTelepon: initialData?.noTelepon || initialData?.teleponKantor || initialData?.telepon || '',
   }));
 
-  const [jenisOptions, setJenisOptions] = useState<string[]>([...FALLBACK_JENIS_ORMAS]);
+  const [jenisOptions, setJenisOptions] = useState<string[]>([...DEFAULT_JENIS_ORMAS_OPTIONS]);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
-    fetch('/api/master/jenis-ormas', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((json) => {
-        if (!active || !json.success || !Array.isArray(json.data)) return;
-        const activeNames = (json.data as MasterJenisItem[])
-          .filter((item) => item.status !== 'nonaktif' && item.namaJenis)
-          .map((item) => item.namaJenis.trim());
-        if (activeNames.length > 0) {
-          setJenisOptions(Array.from(new Set(activeNames)));
-        }
-      })
-      .catch(() => {});
+    fetchActiveJenisOrmasOptions().then((opts) => {
+      if (active) setJenisOptions(opts);
+    });
     return () => {
       active = false;
     };
@@ -328,10 +306,7 @@ function OrmasSubmissionModalInner({
             className={APPLE_MODAL_SELECT}
           >
             <option value="">Pilih jenis</option>
-            {formData.jenisOrganisasi && !jenisOptions.includes(formData.jenisOrganisasi) && (
-              <option value={formData.jenisOrganisasi}>{formData.jenisOrganisasi}</option>
-            )}
-            {jenisOptions.map((opt) => (
+            {withCurrentOption(jenisOptions, formData.jenisOrganisasi).map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
               </option>

@@ -50,8 +50,8 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
   },
   {
     label: 'Pemutakhiran',
-    caption: 'Kelengkapan pengurus',
-    href: '/dashboard/pemutakhiran',
+    caption: 'Kelengkapan & masa berlaku',
+    href: '/dashboard/organisasi?view=pemutakhiran',
     icon: (
       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -95,7 +95,7 @@ const LATEST_UPDATES = [
   {
     title: 'Pemutakhiran data Ormas',
     description: 'Periksa kembali data kepengurusan dan sekretariat.',
-    href: '/dashboard/pemutakhiran',
+    href: '/dashboard/organisasi?view=pemutakhiran',
     tag: 'Pemutakhiran',
     accentDotClass: 'bg-[#0071E3] dark:bg-[#0A84FF]',
   },
@@ -223,7 +223,7 @@ export default function DashboardBerandaPage() {
     {
       label: 'Data belum lengkap',
       value: summary.incompleteCount,
-      href: '/dashboard/pemutakhiran',
+      href: '/dashboard/organisasi?view=pemutakhiran',
       valueClass: 'text-[#B26A00] dark:text-[#FFB340]',
       footnote: 'Perlu pemutakhiran berkas',
       icon: (

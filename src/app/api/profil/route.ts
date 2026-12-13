@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
+import { hashPassword, verifyPassword } from '@/lib/password';
 import {
   readJsonBody,
   validateChangePasswordInput,
@@ -28,10 +30,21 @@ function parseKeteranganExtra(raw: string | null | undefined): UserKeteranganExt
 
 export async function GET(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mengakses profil.' },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
-    const id = searchParams.get('id');
-    const email = searchParams.get('email')?.toLowerCase().trim();
-    const userType = searchParams.get('type'); // 'admin' | 'ormas' | null
+    const requestedId = searchParams.get('id');
+    const requestedEmail = searchParams.get('email')?.toLowerCase().trim();
+    const isAdmin = session.userType === 'admin';
+    const id = isAdmin ? requestedId || session.id : session.id;
+    const email = isAdmin ? requestedEmail || session.email.toLowerCase().trim() : session.email.toLowerCase().trim();
+    const userType = isAdmin ? searchParams.get('type') || 'admin' : 'ormas';
 
     if (userType !== 'ormas') {
       const admin = id
@@ -121,15 +134,20 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk memperbarui profil.' },
+        { status: 401 }
+      );
+    }
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
     const body = parsed.data;
 
-    const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim() : undefined;
-    const cleanCurrentEmail =
-      typeof body.currentEmail === 'string' && body.currentEmail.trim()
-        ? body.currentEmail.toLowerCase().trim()
-        : undefined;
+    const id = session.id;
+    const cleanCurrentEmail = session.email.toLowerCase().trim();
     const action = typeof body.action === 'string' ? body.action.trim() : 'update_profile';
 
     if (action !== 'update_profile' && action !== 'change_password') {
@@ -152,13 +170,13 @@ export async function PATCH(req: NextRequest) {
         const pwVal = validateChangePasswordInput(body);
         if (!pwVal.ok) return validationErrorResponse(pwVal.errors);
 
-        if (admin.password !== pwVal.data.currentPassword) {
+        if (!verifyPassword(pwVal.data.currentPassword, admin.password).valid) {
           return validationErrorResponse({ currentPassword: 'Kata sandi saat ini tidak sesuai.' });
         }
 
         await prisma.adminKesbangpol.update({
           where: { id: admin.id },
-          data: { password: pwVal.data.newPassword },
+          data: { password: hashPassword(pwVal.data.newPassword) },
         });
         return NextResponse.json({
           success: true,
@@ -219,13 +237,13 @@ export async function PATCH(req: NextRequest) {
         const pwVal = validateChangePasswordInput(body);
         if (!pwVal.ok) return validationErrorResponse(pwVal.errors);
 
-        if (ormasUser.password !== pwVal.data.currentPassword) {
+        if (!verifyPassword(pwVal.data.currentPassword, ormasUser.password).valid) {
           return validationErrorResponse({ currentPassword: 'Kata sandi lama tidak sesuai.' });
         }
 
         await prisma.userPengajuan.update({
           where: { id: ormasUser.id },
-          data: { password: pwVal.data.newPassword },
+          data: { password: hashPassword(pwVal.data.newPassword) },
         });
         return NextResponse.json({
           success: true,

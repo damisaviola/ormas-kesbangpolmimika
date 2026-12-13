@@ -1,15 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { canManageUsersAndSettings } from '@/lib/menosidak';
+import { getServerSession } from '@/lib/session';
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
-    const role = new URL(req.url).searchParams.get('role');
-    if (!canManageUsersAndSettings(role)) {
+    const session = await getServerSession();
+    if (!session || session.userType !== 'admin' || !canManageUsersAndSettings(session.role)) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Akses ditolak: hanya Admin Aplikasi atau Kepala Badan yang dapat mencadangkan database.',
+          message: 'Akses ditolak: hanya Superadmin yang dapat mencadangkan database.',
         },
         { status: 403 }
       );

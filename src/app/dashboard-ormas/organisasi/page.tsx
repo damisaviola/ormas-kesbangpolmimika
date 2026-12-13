@@ -4,6 +4,14 @@ import React, { useState, useEffect } from 'react';
 import TableBadge from '@/components/dashboard/TableBadge';
 import OrmasSubmissionModal, { OrmasSubmissionPayload } from '@/components/dashboard/OrmasSubmissionModal';
 import { compressDocument } from '@/utils/fileCompression';
+import { validateClientUploadFile } from '@/lib/uploadLimits';
+import {
+  DEFAULT_JABATAN_OPTIONS,
+  DEFAULT_JENIS_ORMAS_OPTIONS,
+  fetchActiveJabatanOptions,
+  fetchActiveJenisOrmasOptions,
+  withCurrentOption,
+} from '@/lib/masterOptions';
 import {
   calculateUnifiedOrganisasiProgress,
   getDokumenStatusMeta,
@@ -35,40 +43,11 @@ const ORGANISASI_TABS: ReadonlyArray<{ id: OrganisasiTabId; label: string }> = [
   { id: 'anggota', label: '6. Anggota' },
 ];
 
-const JENIS_ORGANISASI_OPTIONS = [
-  'ORMAS',
-  'FKUB',
-  'Kepemudaan',
-  'Keagamaan',
-  'Kebudayaan & Adat',
-  'Profesi',
-  'Sosial Kemasyarakatan',
-  'Lingkungan Hidup',
-  'LSM',
-] as const;
-
-const JABATAN_OPTIONS = [
-  'Ketua',
-  'Wakil Ketua',
-  'Sekretaris',
-  'Wakil Sekretaris',
-  'Bendahara',
-  'Wakil Bendahara',
-  'Koordinator Lapangan',
-  'Ketua Bidang',
-  'Humas',
-  'Dewan Penasihat',
-  'Dewan Pembina',
-  'Anggota',
-] as const;
-
 const METADATA_MEDIA_ITEMS = [
-  { id: 'logo', title: 'Logo Organisasi', desc: 'Logo resmi organisasi (PDF, JPG, atau PNG, maks. 5 MB).' },
-  { id: 'foto', title: 'Foto Kantor', desc: 'Foto kantor sekretariat tampak depan beserta papan nama resmi.' },
   {
     id: 'profil_metadata',
     title: 'Lampiran Metadata Organisasi',
-    desc: 'Berkas profil singkat, struktur, atau brosur organisasi (PDF, JPG, atau PNG).',
+    desc: 'Berkas profil singkat, struktur, atau brosur organisasi (PDF, JPG, atau PNG, maks. 5 MB).',
   },
 ] as const;
 
@@ -149,7 +128,7 @@ interface MemberItem {
   jabatan: string;
 }
 
-import { exportToCsv, printReportPdf } from '@/utils/exportUtils';
+import { exportAnggotaPengurusToExcel, printReportPdf } from '@/utils/exportUtils';
 import { createNotification } from '@/services/notificationService';
 
 interface PengurusApiItem {
@@ -261,6 +240,22 @@ export default function OrmasOrganisasiPage() {
   const [memberJabatanFilter, setMemberJabatanFilter] = useState('all');
   const [editingMember, setEditingMember] = useState<MemberItem | null>(null);
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
+  const [jenisOptions, setJenisOptions] = useState<string[]>([...DEFAULT_JENIS_ORMAS_OPTIONS]);
+  const [jabatanOptions, setJabatanOptions] = useState<string[]>([...DEFAULT_JABATAN_OPTIONS]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchActiveJenisOrmasOptions(), fetchActiveJabatanOptions()]).then(
+      ([jenisList, jabatanList]) => {
+        if (!active) return;
+        setJenisOptions(jenisList);
+        setJabatanOptions(jabatanList);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     async function loadUserOrganization() {
@@ -547,11 +542,17 @@ export default function OrmasOrganisasiPage() {
     rawFile: File,
     isSurat: boolean = false
   ) => {
+    const validation = validateClientUploadFile(rawFile, 'pdf-or-image');
+    if (!validation.ok) {
+      showToast(validation.error);
+      return;
+    }
+
     try {
       setUploadingDocId(docId);
       showToast(`Mengompresi & Mengunggah ${title}...`);
 
-      const compResult = await compressDocument(rawFile);
+      const compResult = await compressDocument(rawFile, { preset: 'document' });
 
       const formData = new FormData();
       formData.append('file', compResult.file);
@@ -685,11 +686,12 @@ export default function OrmasOrganisasiPage() {
     alamatSekretariat: metadata.alamat,
     kodePos: metadata.kodePos,
     telepon: metadata.telepon,
+    dokumen: Object.values(docDetails),
     activeDocKeys: Object.entries(uploadedDocs)
-      .filter(([, ok]) => Boolean(ok))
+      .filter(([k, ok]) => Boolean(ok) && docDetails[k]?.statusUnggah !== 'perlu_revisi')
       .map(([k]) => k),
     activeSuratKeys: Object.entries(uploadedSurat)
-      .filter(([, ok]) => Boolean(ok))
+      .filter(([k, ok]) => Boolean(ok) && docDetails[k]?.statusUnggah !== 'perlu_revisi')
       .map(([k]) => k),
     hasKetua: Boolean(ketuaNama.trim()),
     hasSekretaris: Boolean(sekretarisNama.trim()),
@@ -989,39 +991,27 @@ export default function OrmasOrganisasiPage() {
     }
   };
 
-  // Handler Ekspor CSV Daftar Anggota
-  const handleExportMembersCsv = () => {
-    const headers = [
-      'No',
-      'Nama Lengkap',
-      'NIK',
-      'Jabatan Dalam Ormas',
-      'Jenis Kelamin',
-      'Tempat Lahir',
-      'Tanggal Lahir',
-      'Alamat Domisili',
-      'Golongan Darah',
-      'Nomor HP / WhatsApp',
-      'Pekerjaan',
-    ];
-
-    const rows = sortedMembers.map((m, idx) => [
-      idx + 1,
-      m.nama,
-      m.nik || '-',
-      m.jabatan,
-      m.jk,
-      m.tempatLahir || '-',
-      m.tanggalLahir,
-      m.alamatDomisili || '-',
-      m.golDarah || '-',
-      m.nomorHp || '-',
-      m.pekerjaan || '-',
-    ]);
-
-    const safeName = (metadata.namaOrmas || 'Ormas').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const timestamp = new Date().toISOString().slice(0, 10);
-    exportToCsv(`Daftar_Anggota_${safeName}_${timestamp}`, headers, rows);
+  // Handler Ekspor Excel Daftar Pengurus & Anggota
+  const handleExportMembersExcel = () => {
+    exportAnggotaPengurusToExcel(
+      metadata.namaOrmas || 'Ormas',
+      sortedMembers.map((m) => ({
+        nama: m.nama,
+        nik: m.nik || '-',
+        jabatan: m.jabatan,
+        jk: m.jk,
+        tempatLahir: m.tempatLahir || '-',
+        tanggalLahir: m.tanggalLahir,
+        alamatDomisili: m.alamatDomisili || '-',
+        golDarah: m.golDarah || '-',
+        nomorHp: m.nomorHp || '-',
+        pekerjaan: m.pekerjaan || '-',
+      })),
+      {
+        singkatan: metadata.namaSingkat || undefined,
+        filenamePrefix: 'Daftar_Pengurus_dan_Anggota',
+      }
+    );
   };
 
   // Handler Cetak PDF Daftar Anggota Resmi
@@ -1425,16 +1415,10 @@ export default function OrmasOrganisasiPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            className={`${APPLE_MODAL_BTN_PRIMARY} inline-flex items-center gap-1.5`}
-          >
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 4v16m8-8H4" />
-            </svg>
-            <span>Pengajuan Baru</span>
-          </button>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-medium bg-black/[0.04] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" />
+            <span>1 Akun · 1 Organisasi Terdaftar</span>
+          </span>
         </div>
       </div>
 
@@ -1725,13 +1709,7 @@ export default function OrmasOrganisasiPage() {
                 onChange={(e) => setMetadata({ ...metadata, jenisOrganisasi: e.target.value })}
                 className={APPLE_MODAL_SELECT}
               >
-                {!JENIS_ORGANISASI_OPTIONS.includes(
-                  metadata.jenisOrganisasi as (typeof JENIS_ORGANISASI_OPTIONS)[number]
-                ) &&
-                  metadata.jenisOrganisasi && (
-                    <option value={metadata.jenisOrganisasi}>{metadata.jenisOrganisasi}</option>
-                  )}
-                {JENIS_ORGANISASI_OPTIONS.map((opt) => (
+                {withCurrentOption(jenisOptions, metadata.jenisOrganisasi).map((opt) => (
                   <option key={opt} value={opt}>
                     {opt}
                   </option>
@@ -1770,15 +1748,23 @@ export default function OrmasOrganisasiPage() {
             </div>
           </div>
 
-          {/* Unggahan Media & Lampiran Metadata Organisasi */}
+          {/* Unggahan Lampiran Metadata Organisasi */}
           <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white">
-                  Media &amp; Lampiran Metadata Organisasi
+                  Lampiran Metadata Organisasi
                 </h3>
                 <p className="text-[12px] text-[#86868B] dark:text-[#98989D] mt-0.5">
-                  Berkas yang diunggah akan dikompresi otomatis, disimpan ke database MySQL, dan dapat langsung dilihat oleh petugas Bakesbangpol.
+                  Opsional: unggah brosur/profil singkat organisasi. Untuk Logo &amp; Foto Kantor, unggah di{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('dokumen')}
+                    className="text-[#0071E3] dark:text-[#0A84FF] font-medium hover:underline cursor-pointer"
+                  >
+                    tab 3. Dokumen
+                  </button>
+                  .
                 </p>
               </div>
               <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] bg-[#F5F5F7] dark:bg-white/[0.06] px-3 py-1 rounded-full self-start sm:self-auto shrink-0">
@@ -1786,7 +1772,7 @@ export default function OrmasOrganisasiPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               {METADATA_MEDIA_ITEMS.map((item) => renderUploadCard(item, false))}
             </div>
           </div>
@@ -2198,7 +2184,7 @@ export default function OrmasOrganisasiPage() {
                   onChange={(e) => setNewMember({ ...newMember, jabatan: e.target.value })}
                   className={APPLE_MODAL_SELECT}
                 >
-                  {JABATAN_OPTIONS.map((jab) => (
+                  {withCurrentOption(jabatanOptions, newMember.jabatan).map((jab) => (
                     <option key={jab} value={jab}>
                       {jab}
                     </option>
@@ -2358,18 +2344,23 @@ export default function OrmasOrganisasiPage() {
                   className="bg-[#F5F5F7] dark:bg-white/[0.07] rounded-full px-3 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-white outline-none cursor-pointer dark:[color-scheme:dark]"
                 >
                   <option value="all">Semua Jabatan</option>
-                  <option value="Ketua">Ketua</option>
-                  <option value="Sekretaris">Sekretaris</option>
-                  <option value="Bendahara">Bendahara</option>
-                  <option value="Anggota">Anggota</option>
+                  {jabatanOptions.map((jab) => (
+                    <option key={jab} value={jab}>
+                      {jab}
+                    </option>
+                  ))}
                 </select>
 
                 <button
                   type="button"
-                  onClick={handleExportMembersCsv}
-                  className={APPLE_MODAL_BTN_SECONDARY}
+                  onClick={handleExportMembersExcel}
+                  title="Unduh data pengurus inti & daftar anggota dalam format Excel (.xls)"
+                  className="px-3.5 py-2 text-[12px] font-medium text-[#1D8A38] dark:text-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/15 hover:bg-[#34C759]/20 border border-[#34C759]/25 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  Ekspor CSV
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span>Ekspor Excel</span>
                 </button>
 
                 <button
@@ -2462,20 +2453,28 @@ export default function OrmasOrganisasiPage() {
                             </div>
                           </td>
                           <td className="py-3 pl-3 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => setEditingMember(m)}
-                                className="px-2.5 py-1 text-[11px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3]/10 rounded-full transition-colors cursor-pointer"
+                                title={`Edit anggota ${m.nama}`}
+                                aria-label={`Edit anggota ${m.nama}`}
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#0071E3] hover:bg-[#0071E3]/10 dark:hover:text-[#0A84FF] dark:hover:bg-[#0A84FF]/15 transition-colors cursor-pointer"
                               >
-                                Edit
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteMember(m.id)}
-                                className="px-2.5 py-1 text-[11px] font-medium text-[#D70015] dark:text-[#FF6961] hover:bg-[#FF3B30]/10 rounded-full transition-colors cursor-pointer"
+                                title={`Hapus anggota ${m.nama}`}
+                                aria-label={`Hapus anggota ${m.nama}`}
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 dark:hover:text-[#FF453A] dark:hover:bg-[#FF453A]/15 transition-colors cursor-pointer"
                               >
-                                Hapus
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
                               </button>
                             </div>
                           </td>
@@ -2593,7 +2592,7 @@ export default function OrmasOrganisasiPage() {
                 onChange={(e) => setEditingMember({ ...editingMember, jabatan: e.target.value })}
                 className={APPLE_MODAL_SELECT}
               >
-                {JABATAN_OPTIONS.map((jab) => (
+                {withCurrentOption(jabatanOptions, editingMember.jabatan).map((jab) => (
                   <option key={jab} value={jab}>
                     {jab}
                   </option>

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
+import { canManageUsersAndSettings } from '@/lib/menosidak';
 import {
   readJsonBody,
   validatePengaturanInput,
@@ -31,7 +33,7 @@ async function ensureDefaultSettings() {
       'Badan Kesatuan Bangsa dan Politik Kabupaten Mimika',
       'Kantor Bakesbangpol Kabupaten Mimika, Papua Tengah',
       '',
-      'layanan@menosidak.local',
+      'kesbangpol@mimikakab.go.id',
       'Senin–Jumat, 08.00–16.00 WIT',
       'Kepala Badan Kesbangpol Kabupaten Mimika',
       '19850423 201001 1 002',
@@ -85,6 +87,20 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mengubah pengaturan aplikasi.' },
+        { status: 401 }
+      );
+    }
+    if (session.userType !== 'admin' || !canManageUsersAndSettings(session.role)) {
+      return NextResponse.json(
+        { success: false, message: 'Akses ditolak: hanya Superadmin yang dapat mengubah pengaturan.' },
+        { status: 403 }
+      );
+    }
+
     await ensureDefaultSettings();
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
@@ -128,7 +144,7 @@ export async function PUT(req: NextRequest) {
       data: {
         aktivitas: 'Pembaruan Pengaturan Aplikasi',
         pesan: 'Konfigurasi kontak resmi, penandatangan dokumen, dan ambang pengingat diperbarui.',
-        oleh: updatedBy,
+        oleh: session.nama || updatedBy,
       },
     });
 

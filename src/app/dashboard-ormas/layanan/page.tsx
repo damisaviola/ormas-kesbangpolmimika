@@ -3,10 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import TableBadge from '@/components/dashboard/TableBadge';
-import QrCodeSvg from '@/components/dashboard/QrCodeSvg';
 import { PembinaanItem, RegisteredOrmas } from '@/types/dashboard';
-import { evaluatePemutakhiranStatus } from '@/lib/menosidak';
-import { buildOrmasQrUrl } from '@/lib/qrHelper';
 
 export default function OrmasLayananPengaduanPage() {
   const [user, setUser] = useState<{
@@ -129,92 +126,24 @@ export default function OrmasLayananPengaduanPage() {
     }
   };
 
-  const pemutakhiran = myOrmas
-    ? evaluatePemutakhiranStatus({
-        statusSkt: myOrmas.statusSkt || myOrmas.statusSk,
-        masaBerlakuSkt: myOrmas.masaBerlakuSkt || myOrmas.tanggalBerlaku,
-        alamatSekretariat: myOrmas.alamatSekretariatMurni || myOrmas.alamat,
-        kelengkapanPersen: myOrmas.kelengkapanPersen ?? 0,
-        updatedAt: myOrmas.updatedAt,
-      })
-    : null;
-
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
-          Layanan &amp; Kartu QR
-        </h1>
-        <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-          Kelengkapan data, kartu QR verifikasi digital, serta layanan konsultasi atau pengaduan Ormas.
-        </p>
-      </div>
-
-      {/* Ringkasan Kelengkapan, Pengingat & QR Code Organisasi */}
-      {myOrmas && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-medium text-[#0071E3]">Skor Kelengkapan Data</p>
-                <h2 className="text-[18px] font-semibold text-[#1D1D1F] dark:text-white">
-                  {myOrmas.namaOrmas}
-                </h2>
-              </div>
-              <span className="text-[22px] font-semibold font-mono text-[#0071E3]">
-                {myOrmas.kelengkapanPersen ?? 0}%
-              </span>
-            </div>
-
-            <div className="w-full h-2 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[#0071E3]"
-                style={{ width: `${myOrmas.kelengkapanPersen ?? 0}%` }}
-              />
-            </div>
-
-            {pemutakhiran && pemutakhiran.alerts.length > 0 ? (
-              <div className="space-y-1.5">
-                <p className="text-[12px] font-medium text-[#B26A00]">
-                  Pengingat Pemutakhiran Organisasi:
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {pemutakhiran.alerts.map((a) => (
-                    <span
-                      key={a.kode}
-                      className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#FF9F0A]/15 text-[#B26A00] font-medium"
-                    >
-                      {a.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p className="text-[12px] text-[#1D8A38] font-medium">
-                Data dan dokumen organisasi Anda dalam kondisi mutakhir.
-              </p>
-            )}
-
-            <Link
-              href="/dashboard-ormas/organisasi"
-              className="inline-flex text-[12.5px] font-medium text-[#0071E3] hover:underline"
-            >
-              Perbarui data &amp; berkas organisasi &rarr;
-            </Link>
-          </div>
-
-          <div className="lg:col-span-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 flex flex-col items-center justify-center text-center gap-2">
-            <QrCodeSvg value={buildOrmasQrUrl(myOrmas.id)} size={110} />
-            <Link
-              href={`/verifikasi/${myOrmas.id}`}
-              target="_blank"
-              className="text-[12px] font-medium text-[#0071E3] hover:underline"
-            >
-              Buka Verifikasi QR Digital ↗
-            </Link>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
+            Layanan Konsultasi &amp; Pengaduan
+          </h1>
+          <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
+            Ajukan konsultasi administrasi, pengaduan permasalahan, atau fasilitasi mediasi ke Bakesbangpol Mimika.
+          </p>
         </div>
-      )}
+        <Link
+          href="/dashboard-ormas"
+          className="text-[12.5px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline self-start sm:self-auto"
+        >
+          Lihat Kartu QR di Beranda &rarr;
+        </Link>
+      </div>
 
       {/* Form Pengajuan Konsultasi / Pengaduan / Mediasi */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

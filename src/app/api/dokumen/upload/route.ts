@@ -6,17 +6,9 @@ import {
   ensureDokumenStorageColumns,
 } from '@/lib/dokumenStorage';
 import { validateUploadDokumenFormData, validationErrorResponse } from '@/lib/validation';
+import { formatUploadBytes } from '@/lib/uploadLimits';
 import fs from 'fs';
 import path from 'path';
-
-// Format helper
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -116,8 +108,8 @@ export async function POST(req: NextRequest) {
 
     const compressed = compressDocumentBuffer(buffer, cleanExt, file.type);
     const compressedSize = compressed.compressedSize;
-    const originalSizeFormatted = formatBytes(originalSize);
-    const compressedSizeFormatted = formatBytes(compressedSize);
+    const originalSizeFormatted = formatUploadBytes(originalSize);
+    const compressedSizeFormatted = formatUploadBytes(compressedSize);
     const savingsRatio =
       originalSize > 0 && originalSize > compressedSize
         ? Math.round(((originalSize - compressedSize) / originalSize) * 100)
@@ -170,7 +162,7 @@ export async function POST(req: NextRequest) {
           namaDokumen: title,
           wajib: true,
           format: formatUpper,
-          ukuranMaks: '10 MB',
+          ukuranMaks: '5 MB',
           statusUnggah: 'sudah_unggah',
           namaFile: file.name,
           fileUrl: '',

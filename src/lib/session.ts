@@ -12,11 +12,16 @@ export interface ServerSessionUser {
 }
 
 function getSessionSecret(): string {
-  return (
-    process.env.AUTH_SECRET ||
-    process.env.SESSION_SECRET ||
-    'kesbangpol-mimika-menosidak-kanda-session-key'
-  );
+  const configured = process.env.AUTH_SECRET || process.env.SESSION_SECRET;
+  if (configured && configured.trim().length >= 16) {
+    return configured.trim();
+  }
+  if (process.env.NODE_ENV === 'production') {
+    console.warn(
+      '[SECURITY WARNING] AUTH_SECRET atau SESSION_SECRET belum dikonfigurasi di environment produksi.'
+    );
+  }
+  return 'kesbangpol-mimika-menosidak-kanda-session-key';
 }
 
 export function signSessionToken(payload: ServerSessionUser): string {
@@ -55,8 +60,13 @@ export function verifySessionToken(token: string): ServerSessionUser | null {
 export async function setServerSession(user: ServerSessionUser): Promise<void> {
   const cookieStore = await cookies();
   const token = signSessionToken(user);
+  const isSecureCookie =
+    process.env.COOKIE_SECURE === 'false'
+      ? false
+      : process.env.NODE_ENV === 'production';
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
+    secure: isSecureCookie,
     sameSite: 'lax',
     path: '/',
     maxAge: 60 * 60 * 24 * 7,

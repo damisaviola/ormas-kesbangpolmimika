@@ -70,7 +70,7 @@ export default function OrmasSidebar() {
       ),
     },
     {
-      label: 'Jadwal Masa Berlaku',
+      label: 'Masa Berlaku',
       href: '/dashboard-ormas/kalender',
       icon: (
         <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,7 +84,7 @@ export default function OrmasSidebar() {
       ),
     },
     {
-      label: 'Layanan',
+      label: 'Konsultasi & Aduan',
       href: '/dashboard-ormas/layanan',
       icon: (
         <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">

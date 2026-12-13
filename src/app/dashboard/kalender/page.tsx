@@ -260,7 +260,7 @@ export default function KalenderPage() {
       sender: 'Bakesbangpol Kabupaten Mimika',
       recipientRole: 'ormas',
       targetOrmas: ormas.namaOrmas,
-      link: '/dashboard-ormas/pengajuan',
+      link: '/dashboard-ormas/organisasi',
     });
 
     setTimeout(() => {
@@ -836,16 +836,21 @@ export default function KalenderPage() {
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedOrmas(item);
                             }}
-                            className="px-3 py-1 rounded-full text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3]/[0.08] dark:hover:bg-[#0A84FF]/[0.15] transition-colors cursor-pointer"
+                            title={`Lihat detail ${item.namaOrmas}`}
+                            aria-label={`Lihat detail ${item.namaOrmas}`}
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#86868B] hover:text-[#0071E3] hover:bg-[#0071E3]/10 dark:hover:text-[#0A84FF] dark:hover:bg-[#0A84FF]/15 transition-colors cursor-pointer"
                           >
-                            Detail
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
                           </button>
                           {(calc.status === 'segera_berakhir' || calc.status === 'kadaluarsa') && (
                             <button
@@ -854,10 +859,13 @@ export default function KalenderPage() {
                                 e.stopPropagation();
                                 handleSendReminder(item);
                               }}
-                              className="px-3 py-1 rounded-full text-[12px] font-medium text-[#B26A00] dark:text-[#FFB340] bg-[#FF9F0A]/12 hover:bg-[#FF9F0A]/20 transition-colors cursor-pointer"
+                              className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#B26A00] dark:text-[#FFB340] bg-[#FF9F0A]/12 hover:bg-[#FF9F0A]/20 transition-colors cursor-pointer"
                               title="Kirim surat pengingat perpanjangan ke pengurus"
+                              aria-label={`Kirim pengingat perpanjangan ${item.namaOrmas}`}
                             >
-                              Kirim Peringatan
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                              </svg>
                             </button>
                           )}
                         </div>

@@ -340,9 +340,14 @@ export default function MonitoringKegiatanPanel({ embedded = false }: { embedded
                       <button
                         type="button"
                         onClick={() => openReview(item)}
-                        className="px-3.5 py-1.5 rounded-full text-[11.5px] font-medium bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF] hover:bg-[#0071E3]/15 transition-colors cursor-pointer"
+                        title={`Tinjau laporan ${item.judulKegiatan}`}
+                        aria-label={`Tinjau laporan ${item.judulKegiatan}`}
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF] hover:bg-[#0071E3]/20 transition-colors cursor-pointer"
                       >
-                        Tinjau
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
                       </button>
                     </td>
                   </tr>

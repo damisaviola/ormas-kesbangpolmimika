@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AppleModal,
@@ -42,7 +42,7 @@ export default function NotificationCenterModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const data = await fetchNotifications(role, namaOrmas);
@@ -52,20 +52,29 @@ export default function NotificationCenterModal({
     } finally {
       setLoading(false);
     }
-  };
+  }, [role, namaOrmas]);
 
   useEffect(() => {
     if (!isOpen) return;
 
-    loadData();
+    let active = true;
+    const init = async () => {
+      await Promise.resolve();
+      if (active) {
+        await loadData();
+      }
+    };
+    void init();
+
     const unsubscribe = subscribeToNotifications(() => {
-      loadData();
+      void loadData();
     });
 
     return () => {
+      active = false;
       unsubscribe();
     };
-  }, [isOpen, role, namaOrmas]);
+  }, [isOpen, loadData]);
 
   // Hitung jumlah belum dibaca
   const unreadCount = useMemo(() => {
@@ -115,13 +124,6 @@ export default function NotificationCenterModal({
       return true;
     });
   }, [notifications, activeTab, searchQuery]);
-
-  const handleMarkAsRead = async (id: string) => {
-    await markNotificationAsRead(id);
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
-  };
 
   const handleMarkAllRead = async () => {
     await markAllNotificationsAsRead(role, namaOrmas);

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
+import { isKesbangpolStaffRole } from '@/lib/menosidak';
 import {
   readJsonBody,
   validateCreatePembinaanInput,
@@ -49,9 +51,28 @@ function mapPembinaanRow(r: RawPembinaanRow) {
 
 export async function GET(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mengakses data pembinaan.' },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
-    const ormasId = searchParams.get('ormasId');
+    let ormasId = searchParams.get('ormasId');
     const jenis = searchParams.get('jenis');
+
+    if (session.userType !== 'admin') {
+      const ownedOrmas = await prisma.ormas.findFirst({
+        where: { OR: [{ userId: session.id }, { emailResmi: session.email }] },
+        select: { id: true },
+      });
+      if (!ownedOrmas) {
+        return NextResponse.json({ success: true, data: [] });
+      }
+      ormasId = ownedOrmas.id;
+    }
 
     let rows: RawPembinaanRow[];
     if (ormasId && jenis) {
@@ -87,6 +108,14 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mengirim catatan pembinaan.' },
+        { status: 401 }
+      );
+    }
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -114,7 +143,14 @@ export async function POST(req: NextRequest) {
     let resolvedNamaOrmas = namaOrmas || 'Umum / Lintas Ormas';
     let resolvedOrmasId: string | null = ormasId || null;
 
-    if (resolvedOrmasId) {
+    if (session.userType !== 'admin') {
+      const ownedOrmas = await prisma.ormas.findFirst({
+        where: { OR: [{ userId: session.id }, { emailResmi: session.email }] },
+        select: { id: true, namaOrmas: true },
+      });
+      resolvedOrmasId = ownedOrmas?.id || null;
+      resolvedNamaOrmas = ownedOrmas?.namaOrmas || session.nama || resolvedNamaOrmas;
+    } else if (resolvedOrmasId) {
       const ormasRow = await prisma.ormas.findUnique({
         where: { id: resolvedOrmasId },
         select: { id: true, namaOrmas: true },
@@ -184,6 +220,20 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan.' },
+        { status: 401 }
+      );
+    }
+    if (session.userType !== 'admin' || !isKesbangpolStaffRole(session.role)) {
+      return NextResponse.json(
+        { success: false, message: 'Akses ditolak: hanya petugas Bakesbangpol yang dapat memperbarui status pembinaan.' },
+        { status: 403 }
+      );
+    }
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -213,6 +263,20 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan.' },
+        { status: 401 }
+      );
+    }
+    if (session.userType !== 'admin' || !isKesbangpolStaffRole(session.role)) {
+      return NextResponse.json(
+        { success: false, message: 'Akses ditolak: hanya petugas Bakesbangpol yang dapat menghapus catatan pembinaan.' },
+        { status: 403 }
+      );
+    }
+
     const validId = validateSafeId(new URL(req.url).searchParams.get('id'), 'ID pembinaan');
     if (!validId.ok) {
       return validationErrorResponse(validId.errors);

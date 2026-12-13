@@ -143,14 +143,45 @@ function saveCachedNotifications(list: SystemNotification[], shouldBroadcast: bo
   }
 }
 
+export interface LoginNoticePayload {
+  nama: string;
+  roleLabel: string;
+  ormasNama?: string | null;
+  waktu: string;
+}
+
+const LOGIN_NOTICE_STORAGE_KEY = 'kesbangpol_login_notice';
+
+export function saveLoginNotice(payload: LoginNoticePayload) {
+  if (!isBrowser) return;
+  try {
+    sessionStorage.setItem(LOGIN_NOTICE_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Abaikan jika sessionStorage tidak tersedia
+  }
+}
+
+export function consumeLoginNotice(): LoginNoticePayload | null {
+  if (!isBrowser) return null;
+  try {
+    const raw = sessionStorage.getItem(LOGIN_NOTICE_STORAGE_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(LOGIN_NOTICE_STORAGE_KEY);
+    return JSON.parse(raw) as LoginNoticePayload;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Mengambil daftar notifikasi dari API dengan fallback cache dan deduplikasi request
  */
 export async function fetchNotifications(
   role: NotificationRole,
-  ormasName?: string
+  ormasName?: string,
+  email?: string
 ): Promise<SystemNotification[]> {
-  const cacheKey = `${role}_${ormasName || ''}`;
+  const cacheKey = `${role}_${ormasName || ''}_${email || ''}`;
 
   // Jika ada request yang sama sedang berlangsung, gunakan request yang sama
   if (inFlightRequests.has(cacheKey)) {
@@ -164,6 +195,7 @@ export async function fetchNotifications(
       const params = new URLSearchParams();
       params.set('role', role);
       if (ormasName) params.set('namaOrmas', ormasName);
+      if (email) params.set('email', email);
 
       const res = await fetch(`/api/notifikasi?${params.toString()}`, {
         signal: controller.signal,
@@ -369,7 +401,11 @@ export function resolveNotificationLink(
   // Normalisasi tautan lama atau ambigu
   if (link) {
     if (link.startsWith('/dashboard-ormas/pengajuan')) {
-      link = '/dashboard-ormas';
+      link = '/dashboard-ormas/organisasi';
+    } else if (link.startsWith('/dashboard/pemutakhiran')) {
+      link = '/dashboard/organisasi?view=pemutakhiran';
+    } else if (link.startsWith('/dashboard/kegiatan')) {
+      link = '/dashboard/monitoring?tab=kegiatan';
     }
 
     // Koreksi silang peran jika admin membuka tautan bertarget ormas atau sebaliknya

@@ -16,6 +16,11 @@ import {
 import { KegiatanOrmasItem, RegisteredOrmas } from '@/types/dashboard';
 import { KEGIATAN_CATEGORIES } from '@/lib/validation';
 import { compressDocument } from '@/utils/fileCompression';
+import {
+  MAX_IMAGE_DATAURL_CHARS,
+  MAX_PDF_DATAURL_CHARS,
+  validateClientUploadFile,
+} from '@/lib/uploadLimits';
 import { exportToCsv, printReportPdf } from '@/utils/exportUtils';
 
 const STATUS_LABELS: Record<KegiatanOrmasItem['status'], string> = {
@@ -52,6 +57,7 @@ export default function OrmasLaporanKegiatanPage() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [isCompressingFile, setIsCompressingFile] = useState(false);
+  const [attachmentNote, setAttachmentNote] = useState('');
   const [formError, setFormError] = useState('');
 
   const createEmptyForm = useCallback(
@@ -140,6 +146,7 @@ export default function OrmasLaporanKegiatanPage() {
   const openAddModal = () => {
     setEditingItem(null);
     setFormError('');
+    setAttachmentNote('');
     setForm(createEmptyForm(myOrmas?.ketuaUmum !== '-' ? myOrmas?.ketuaUmum || user?.nama || '' : user?.nama || ''));
     setIsFormOpen(true);
   };
@@ -147,6 +154,7 @@ export default function OrmasLaporanKegiatanPage() {
   const openEditModal = (item: KegiatanOrmasItem) => {
     setEditingItem(item);
     setFormError('');
+    setAttachmentNote('');
     setForm({
       judulKegiatan: item.judulKegiatan,
       kategoriKegiatan: item.kategoriKegiatan,
@@ -166,20 +174,40 @@ export default function OrmasLaporanKegiatanPage() {
     if (!file) return;
 
     setFormError('');
+    setAttachmentNote('');
+
+    const validation = validateClientUploadFile(file, 'kegiatan-attachment');
+    if (!validation.ok) {
+      setFormError(validation.error);
+      return;
+    }
+
     setIsCompressingFile(true);
     try {
-      const comp = await compressDocument(file);
+      const comp = await compressDocument(file, { preset: 'compact' });
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ''));
         reader.onerror = () => reject(new Error('Gagal membaca berkas lampiran.'));
         reader.readAsDataURL(comp.file);
       });
-      if (dataUrl.length > 5_000_000) {
-        setFormError('Ukuran berkas setelah kompresi masih terlalu besar (maks. 3.5 MB).');
+      const maxChars = validation.kind === 'pdf' ? MAX_PDF_DATAURL_CHARS : MAX_IMAGE_DATAURL_CHARS;
+      if (dataUrl.length > maxChars) {
+        setFormError(
+          validation.kind === 'pdf'
+            ? 'Ukuran berkas PDF dokumentasi melebihi batas maksimal 2 MB.'
+            : 'Ukuran foto sesudah kompresi masih terlalu besar (maks. 800 KB).'
+        );
         return;
       }
       setForm((prev) => ({ ...prev, fotoDokumentasi: dataUrl }));
+      setAttachmentNote(
+        validation.kind === 'image'
+          ? `Terkompresi: ${comp.originalSizeFormatted} → ${comp.compressedSizeFormatted}${
+              comp.ratio > 0 ? ` (Hemat ${comp.ratio}%)` : ''
+            }`
+          : `PDF siap dikirim (${comp.originalSizeFormatted})`
+      );
     } catch {
       setFormError('Gagal memproses file dokumentasi. Gunakan gambar JPG/PNG/WEBP atau PDF.');
     } finally {
@@ -776,7 +804,7 @@ export default function OrmasLaporanKegiatanPage() {
 
         <div className="space-y-2">
           <label className={APPLE_MODAL_LABEL}>
-            Dokumentasi Kegiatan (Foto / PDF, Opsional)
+            Dokumentasi Kegiatan (Foto maks. 5 MB · PDF maks. 2 MB, Opsional)
           </label>
           <div className="flex flex-wrap items-center gap-2.5">
             <label className="px-3.5 py-2 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.07] hover:bg-black/[0.06] text-[12px] font-medium text-[#1D1D1F] dark:text-white cursor-pointer transition-colors">
@@ -798,13 +826,19 @@ export default function OrmasLaporanKegiatanPage() {
             {form.fotoDokumentasi && (
               <button
                 type="button"
-                onClick={() => setForm({ ...form, fotoDokumentasi: '' })}
+                onClick={() => {
+                  setForm({ ...form, fotoDokumentasi: '' });
+                  setAttachmentNote('');
+                }}
                 className="px-3 py-1.5 rounded-full text-[11px] font-medium text-[#D70015] bg-[#FF3B30]/10 hover:bg-[#FF3B30]/15 cursor-pointer"
               >
                 Hapus Lampiran
               </button>
             )}
           </div>
+          <p className="text-[11px] text-[#86868B] dark:text-[#98989D]">
+            {attachmentNote || 'Foto JPG/PNG/WEBP dikompres otomatis ke ~240 KB; dokumen PDF maks. 2 MB.'}
+          </p>
           {form.fotoDokumentasi && !isPdfDataUrl(form.fotoDokumentasi) && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img

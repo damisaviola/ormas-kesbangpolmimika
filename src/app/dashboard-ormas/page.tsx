@@ -7,8 +7,10 @@ import OrmasDashboardLoading from '@/app/dashboard-ormas/loading';
 import OrmasSubmissionModal, { OrmasSubmissionPayload } from '@/components/dashboard/OrmasSubmissionModal';
 import { AppleModal, APPLE_MODAL_BTN_PRIMARY, APPLE_MODAL_BTN_SECONDARY } from '@/components/dashboard/AppleModal';
 import TableBadge from '@/components/dashboard/TableBadge';
+import QrCodeSvg from '@/components/dashboard/QrCodeSvg';
 import { INITIAL_TIMELINE_STEPS } from '@/data/ormas-dashboard-data';
 import { calculateUnifiedOrganisasiProgress } from '@/lib/menosidak';
+import { buildOrmasQrUrl } from '@/lib/qrHelper';
 import { exportToCsv, printBuktiTandaTerimaPdf } from '@/utils/exportUtils';
 
 function calculateEstimatedCompletion(dateStr?: string | Date, currentStatus?: string) {
@@ -470,7 +472,7 @@ export default function OrmasBerandaPage() {
             href="/dashboard-ormas/layanan"
             className="text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline self-start sm:self-auto"
           >
-            Kartu QR &amp; Konsultasi &rarr;
+            Ajukan Konsultasi &amp; Pengaduan &rarr;
           </Link>
         </div>
 
@@ -564,6 +566,38 @@ export default function OrmasBerandaPage() {
           </Link>
         </div>
       </div>
+
+      {/* Kartu QR Verifikasi Digital Organisasi */}
+      {hasSubmission && submission.ormasId && (
+        <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="p-2.5 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.06] shrink-0">
+              <QrCodeSvg value={buildOrmasQrUrl(submission.ormasId)} size={88} />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <span className="text-[11px] font-medium text-[#0071E3] dark:text-[#0A84FF]">
+                Kartu Verifikasi Digital
+              </span>
+              <h2 className="text-[16px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+                QR Profil Publik {submission.namaOrmas}
+              </h2>
+              <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                Dapat dipindai instansi atau masyarakat untuk memverifikasi status pendaftaran organisasi secara daring.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href={`/verifikasi/${submission.ormasId}`}
+              target="_blank"
+              className="px-4 py-2 rounded-full text-[12px] font-medium bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] text-white transition-colors"
+            >
+              Buka Verifikasi QR &#8599;
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Receipt Preview Modal (AppleModal) */}
       <AppleModal

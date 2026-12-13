@@ -14,29 +14,10 @@ import {
 } from '@/data/ormas-calendar-data';
 import { RegisteredOrmas } from '@/types/dashboard';
 
-const MONTH_NAMES = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-const DAYS_OF_WEEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-
 export default function OrmasKalenderPage() {
   const [activeOrmas, setActiveOrmas] = useState<OrmasCalendarItem | null>(null);
+  const [reminderDays, setReminderDays] = useState(60);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentDate, setCurrentDate] = useState<Date>(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
   const [showDetailModal, setShowDetailModal] = useState(false);
 
   useEffect(() => {
@@ -47,14 +28,19 @@ export default function OrmasKalenderPage() {
     if (session?.id) params.set('userId', session.id);
     if (session?.email) params.set('email', session.email);
 
-    fetch(`/api/ormas?${params.toString()}`, { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((json) => {
-        if (!active || !json.success || !Array.isArray(json.data) || json.data.length === 0) {
-          return;
+    Promise.all([
+      fetch(`/api/ormas?${params.toString()}`, { cache: 'no-store' }).then((r) => r.json()),
+      fetch('/api/pengaturan', { cache: 'no-store' }).then((r) => r.json()),
+    ])
+      .then(([ormasJson, settingsJson]) => {
+        if (!active) return;
+        if (ormasJson.success && Array.isArray(ormasJson.data) && ormasJson.data.length > 0) {
+          const first = (ormasJson.data as RegisteredOrmas[])[0];
+          setActiveOrmas(mapRegisteredOrmasToCalendarItem(first));
         }
-        const first = (json.data as RegisteredOrmas[])[0];
-        setActiveOrmas(mapRegisteredOrmasToCalendarItem(first));
+        if (settingsJson.success && settingsJson.data?.batasPengingatHari) {
+          setReminderDays(Number(settingsJson.data.batasPengingatHari));
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -71,28 +57,47 @@ export default function OrmasKalenderPage() {
     return calculateExpiryStatus(activeOrmas.tanggalKadaluarsa);
   }, [activeOrmas]);
 
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
-  const firstDayOfMonth = new Date(year, month, 1).getDay();
-  const startingDayIndex = (firstDayOfMonth + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const timelineStats = useMemo(() => {
+    if (!activeOrmas) return null;
+    const start = new Date(activeOrmas.tanggalMulai);
+    const end = new Date(activeOrmas.tanggalKadaluarsa);
+    const now = new Date();
+    start.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+    now.setHours(0, 0, 0, 0);
+
+    const totalMs = Math.max(1, end.getTime() - start.getTime());
+    const elapsedMs = Math.min(totalMs, Math.max(0, now.getTime() - start.getTime()));
+    const elapsedPercent = Math.round((elapsedMs / totalMs) * 100);
+
+    const renewalDate = new Date(end);
+    renewalDate.setDate(renewalDate.getDate() - reminderDays);
+
+    return {
+      start,
+      end,
+      renewalDate,
+      elapsedPercent,
+      totalDays: Math.round(totalMs / (1000 * 60 * 60 * 24)),
+    };
+  }, [activeOrmas, reminderDays]);
 
   if (isLoading) {
     return (
       <div className="p-8 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.08] text-center text-[13px] text-[#86868B]">
-        Memuat jadwal masa berlaku organisasi...
+        Memuat status masa berlaku organisasi...
       </div>
     );
   }
 
-  if (!activeOrmas || !expiryCalc) {
+  if (!activeOrmas || !expiryCalc || !timelineStats) {
     return (
       <div className="p-8 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.08] text-center space-y-3">
         <h2 className="text-[17px] font-semibold text-[#1D1D1F] dark:text-white">
           Belum Ada Organisasi Terdaftar
         </h2>
         <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] max-w-md mx-auto">
-          Jadwal masa berlaku otomatis aktif setelah organisasi Anda didaftarkan melalui dashboard.
+          Pemantauan masa berlaku otomatis aktif setelah organisasi Anda didaftarkan melalui dashboard.
         </p>
         <div className="pt-1">
           <Link
@@ -106,11 +111,8 @@ export default function OrmasKalenderPage() {
     );
   }
 
-  const startDate = new Date(activeOrmas.tanggalMulai);
-  const expiryDate = new Date(activeOrmas.tanggalKadaluarsa);
-  const today = new Date();
-  const isStartMonth = startDate.getFullYear() === year && startDate.getMonth() === month;
-  const isExpiryMonth = expiryDate.getFullYear() === year && expiryDate.getMonth() === month;
+  const formatDateId = (d: Date) =>
+    d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <div className="space-y-5 pb-10">
@@ -118,10 +120,10 @@ export default function OrmasKalenderPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-[24px] sm:text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.025em] leading-tight">
-            Jadwal Masa Berlaku
+            Masa Berlaku Pendaftaran
           </h1>
           <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-            Pemantauan tanggal terbit dan batas akhir perpanjangan masa berlaku.
+            Ringkasan tanggal terbit, batas akhir berlaku, dan jadwal pengajuan perpanjangan berkas.
           </p>
         </div>
 
@@ -131,7 +133,14 @@ export default function OrmasKalenderPage() {
             onClick={() => setShowDetailModal(true)}
             className="px-4 py-2 rounded-full text-[12px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors cursor-pointer"
           >
-            Detail Masa Berlaku
+            Detail Surat
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="px-4 py-2 rounded-full text-[12px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors cursor-pointer"
+          >
+            Cetak
           </button>
           <Link
             href="/dashboard-ormas/organisasi"
@@ -142,8 +151,8 @@ export default function OrmasKalenderPage() {
         </div>
       </div>
 
-      {/* Summary Apple Card */}
-      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 sm:p-6 space-y-5">
+      {/* Main Countdown & Timeline Card */}
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 sm:p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-black/[0.05] dark:border-white/[0.06]">
           <div>
             <p className="text-[11px] font-mono text-[#86868B]">{activeOrmas.nomorSk}</p>
@@ -178,116 +187,92 @@ export default function OrmasKalenderPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-[12px]">
-          <div className="p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.05]">
+          <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.05]">
             <span className="text-[#86868B] block">Tanggal Terbit</span>
             <p className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white mt-1">
-              {startDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+              {formatDateId(timelineStats.start)}
             </p>
           </div>
-          <div className="p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.05]">
+          <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.05]">
             <span className="text-[#86868B] block">Jatuh Tempo</span>
             <p className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white mt-1">
-              {expiryDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+              {formatDateId(timelineStats.end)}
             </p>
           </div>
-          <div className="p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.05]">
+          <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.05]">
             <span className="text-[#86868B] block">Sisa Masa Berlaku</span>
-            <p className="text-[15px] font-semibold text-[#0071E3] dark:text-[#0A84FF] mt-1">
+            <p
+              className={`text-[15px] font-semibold mt-1 ${
+                expiryCalc.status === 'kadaluarsa'
+                  ? 'text-[#D70015] dark:text-[#FF6961]'
+                  : expiryCalc.status === 'segera_berakhir'
+                  ? 'text-[#B26A00] dark:text-[#FFB340]'
+                  : 'text-[#0071E3] dark:text-[#0A84FF]'
+              }`}
+            >
               {expiryCalc.message}
             </p>
           </div>
         </div>
-      </div>
 
-      {/* Apple Monthly Calendar Grid */}
-      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] p-5 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-black/[0.05] dark:border-white/[0.06]">
-          <h2 className="text-[16px] font-semibold text-[#1D1D1F] dark:text-white">
-            {MONTH_NAMES[month]} {year}
-          </h2>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCurrentDate(new Date(year, month - 1, 1))}
-              className="w-8 h-8 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] hover:bg-black/[0.06] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Bulan Sebelumnya"
-            >
-              &lsaquo;
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentDate(new Date(today.getFullYear(), today.getMonth(), 1))}
-              className="px-3 py-1.5 rounded-full text-[12px] font-medium bg-[#0071E3]/10 text-[#0071E3] dark:text-[#0A84FF] cursor-pointer"
-            >
-              Bulan Ini
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentDate(new Date(year, month + 1, 1))}
-              className="w-8 h-8 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] hover:bg-black/[0.06] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Bulan Berikutnya"
-            >
-              &rsaquo;
-            </button>
+        {/* Validity Progress Timeline */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between text-[12px]">
+            <span className="font-medium text-[#6E6E73] dark:text-[#98989D]">
+              Progres Masa Berlaku ({activeOrmas.masaBerlakuTahun} tahun)
+            </span>
+            <span className="font-mono font-semibold text-[#1D1D1F] dark:text-white tabular-nums">
+              {timelineStats.elapsedPercent}% terlewati
+            </span>
+          </div>
+          <div className="w-full h-2.5 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                expiryCalc.status === 'kadaluarsa'
+                  ? 'bg-[#FF3B30]'
+                  : expiryCalc.status === 'segera_berakhir'
+                  ? 'bg-[#FF9F0A]'
+                  : 'bg-[#34C759]'
+              }`}
+              style={{ width: `${timelineStats.elapsedPercent}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-[#86868B]">
+            <span>Mulai: {formatDateId(timelineStats.start)}</span>
+            <span>Mulai Perpanjangan (H-{reminderDays}): {formatDateId(timelineStats.renewalDate)}</span>
+            <span>Berakhir: {formatDateId(timelineStats.end)}</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-[#86868B] uppercase">
-          {DAYS_OF_WEEK.map((d) => (
-            <div key={d} className="py-1">
-              {d}
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7 gap-1.5">
-          {Array.from({ length: startingDayIndex }).map((_, i) => (
-            <div key={`empty-${i}`} className="min-h-[68px] rounded-xl bg-[#F5F5F7]/50 dark:bg-white/[0.02]" />
-          ))}
-
-          {Array.from({ length: daysInMonth }).map((_, i) => {
-            const dayNum = i + 1;
-            const isToday =
-              today.getFullYear() === year && today.getMonth() === month && today.getDate() === dayNum;
-            const isStartDay = isStartMonth && startDate.getDate() === dayNum;
-            const isExpiryDay = isExpiryMonth && expiryDate.getDate() === dayNum;
-
-            return (
-              <div
-                key={dayNum}
-                className={`min-h-[68px] sm:min-h-[78px] p-2 rounded-xl border flex flex-col justify-between transition-colors ${
-                  isExpiryDay
-                    ? 'bg-[#FF3B30]/[0.08] border-[#FF3B30]/35'
-                    : isStartDay
-                    ? 'bg-[#0071E3]/[0.08] border-[#0071E3]/35'
-                    : isToday
-                    ? 'bg-[#FF9F0A]/[0.08] border-[#FF9F0A]/35'
-                    : 'bg-[#F5F5F7]/60 dark:bg-white/[0.03] border-black/[0.04] dark:border-white/[0.05]'
-                }`}
-              >
-                <span
-                  className={`text-[12px] font-semibold w-6 h-6 rounded-full flex items-center justify-center ${
-                    isExpiryDay
-                      ? 'bg-[#FF3B30] text-white'
-                      : isStartDay
-                      ? 'bg-[#0071E3] text-white'
-                      : isToday
-                      ? 'bg-[#FF9F0A] text-white'
-                      : 'text-[#1D1D1F] dark:text-[#F5F5F7]'
-                  }`}
-                >
-                  {dayNum}
-                </span>
-
-                {(isStartDay || isExpiryDay) && (
-                  <span className="text-[10px] font-medium truncate text-[#1D1D1F] dark:text-white">
-                    {isExpiryDay ? 'Batas Akhir' : 'Tanggal Terbit'}
-                  </span>
-                )}
-              </div>
-            );
-          })}
+        {/* Renewal Guidance */}
+        <div
+          className={`p-4 rounded-xl text-[12.5px] leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            expiryCalc.status === 'kadaluarsa'
+              ? 'bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]'
+              : expiryCalc.status === 'segera_berakhir'
+              ? 'bg-[#FF9F0A]/12 text-[#B26A00] dark:text-[#FFB340]'
+              : 'bg-[#F5F5F7] dark:bg-white/[0.05] text-[#424245] dark:text-[#E5E5EA]'
+          }`}
+        >
+          <div>
+            <p className="font-semibold">
+              {expiryCalc.status === 'kadaluarsa'
+                ? 'Masa berlaku organisasi Anda telah berakhir.'
+                : expiryCalc.status === 'segera_berakhir'
+                ? 'Waktunya mempersiapkan berkas perpanjangan.'
+                : 'Masa berlaku masih aktif dan terpantau.'}
+            </p>
+            <p className="text-[12px] opacity-90 mt-0.5">
+              Pengajuan perpanjangan disarankan dilakukan paling lambat{' '}
+              <strong>{formatDateId(timelineStats.renewalDate)}</strong> ({reminderDays} hari sebelum jatuh tempo) melalui pembaruan dokumen &amp; kepengurusan.
+            </p>
+          </div>
+          <Link
+            href="/dashboard-ormas/layanan"
+            className="px-4 py-2 rounded-full text-[12px] font-medium bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] shrink-0 self-start sm:self-auto"
+          >
+            Konsultasi Perpanjangan
+          </Link>
         </div>
       </div>
 

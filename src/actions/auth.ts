@@ -1,6 +1,8 @@
 'use server';
 
+import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { hashPassword, verifyPassword } from '@/lib/password';
 import { clearServerSession, setServerSession } from '@/lib/session';
 import { matchLocalDemoAccount } from '@/lib/localDemoAuth';
 import { validateLoginInput, validateRegisterInput } from '@/lib/validation';
@@ -64,7 +66,7 @@ export async function registerUserAction(payload: {
       data: {
         nama: fullName,
         email: cleanEmail,
-        password: password,
+        password: hashPassword(password),
         role: 'admin_ormas',
         status: 'aktif',
         telepon: telepon,
@@ -114,9 +116,68 @@ export async function registerUserAction(payload: {
   }
 }
 
+async function recordLoginNotification(params: {
+  judul: string;
+  pesan: string;
+  tipe: 'success' | 'info';
+  pengirim: string;
+  peranTarget: 'admin' | 'ormas';
+  targetOrmas?: string | null;
+  targetEmail?: string | null;
+  tautan: string;
+}) {
+  try {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS notifikasi_sistem (
+        id VARCHAR(64) PRIMARY KEY,
+        judul VARCHAR(255) NOT NULL,
+        pesan TEXT NOT NULL,
+        tipe VARCHAR(20) DEFAULT 'info',
+        kategori VARCHAR(30) DEFAULT 'sistem',
+        pengirim VARCHAR(100) NOT NULL,
+        peran_target VARCHAR(20) DEFAULT 'all',
+        target_ormas VARCHAR(255) NULL,
+        target_email VARCHAR(255) NULL,
+        tautan VARCHAR(255) NULL,
+        dibaca BOOLEAN DEFAULT FALSE,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    const id = `NOTIF-LOGIN-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO notifikasi_sistem (id, judul, pesan, tipe, kategori, pengirim, peran_target, target_ormas, target_email, tautan, dibaca, created_at)
+       VALUES (?, ?, ?, ?, 'sistem', ?, ?, ?, ?, ?, FALSE, UTC_TIMESTAMP(3))`,
+      id,
+      params.judul,
+      params.pesan,
+      params.tipe,
+      params.pengirim,
+      params.peranTarget,
+      params.targetOrmas || null,
+      params.targetEmail || null,
+      params.tautan
+    );
+  } catch (err) {
+    console.error('Gagal mencatat notifikasi login:', err);
+  }
+}
+
+function formatWaktuLoginWit(): string {
+  return new Date().toLocaleString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Jayapura',
+  });
+}
+
 export async function loginUserAction(payload: {
   username: string;
   password: string;
+  expectedUserType?: 'admin' | 'ormas';
 }) {
   try {
     const validated = validateLoginInput(payload);
@@ -129,10 +190,20 @@ export async function loginUserAction(payload: {
     }
 
     const { identifier: cleanIdentifier, password } = validated.data;
+    const expectedType = payload.expectedUserType;
 
     // 0. Akun demo lokal dari .env.local (aktif hanya bila LOCAL_DEMO_ENABLED=true)
     const localDemoMatch = matchLocalDemoAccount(cleanIdentifier, password);
     if (localDemoMatch) {
+      if (expectedType && localDemoMatch.sessionUser.userType !== expectedType) {
+        return {
+          success: false,
+          error:
+            expectedType === 'admin'
+              ? 'Akun ini adalah akun Pengurus Ormas dan tidak dapat login di Portal Admin. Silakan pilih tab Portal Ormas.'
+              : 'Akun ini adalah akun Admin Kesbangpol dan tidak dapat login di Portal Ormas. Silakan pilih tab Admin Kesbangpol.',
+        };
+      }
       await setServerSession(localDemoMatch.sessionUser);
       return {
         success: true,
@@ -140,12 +211,19 @@ export async function loginUserAction(payload: {
       };
     }
 
-    // 1. Cek di tabel `admin_kesbangpol` (Aparatur / Tim Verifikator)
+    // 1. Cek di tabel `admin_kesbangpol` (Superadmin)
     const adminUser = await prisma.adminKesbangpol.findUnique({
       where: { email: cleanIdentifier },
     });
 
     if (adminUser) {
+      if (expectedType === 'ormas') {
+        return {
+          success: false,
+          error:
+            'Akun ini terdaftar sebagai Admin Kesbangpol dan tidak dapat login di Portal Ormas. Silakan pindah ke tab Admin Kesbangpol.',
+        };
+      }
       if (adminUser.status !== 'aktif') {
         return {
           success: false,
@@ -153,17 +231,21 @@ export async function loginUserAction(payload: {
         };
       }
 
-      if (adminUser.password !== password) {
+      const pwCheck = verifyPassword(password, adminUser.password);
+      if (!pwCheck.valid) {
         return {
           success: false,
           error: 'Kata sandi yang Anda masukkan salah. Silakan coba lagi.',
         };
       }
 
-      // Update waktu login terakhir
+      // Update waktu login terakhir (+ auto-upgrade password legacy ke scrypt hash)
       await prisma.adminKesbangpol.update({
         where: { id: adminUser.id },
-        data: { terakhirLogin: new Date() },
+        data: {
+          terakhirLogin: new Date(),
+          ...(pwCheck.needsRehash ? { password: hashPassword(password) } : {}),
+        },
       });
 
       await setServerSession({
@@ -172,6 +254,17 @@ export async function loginUserAction(payload: {
         nama: adminUser.nama,
         role: 'superadmin',
         userType: 'admin',
+      });
+
+      const waktuWit = formatWaktuLoginWit();
+      await recordLoginNotification({
+        judul: 'Login Berhasil — Sesi Superadmin',
+        pesan: `Selamat datang kembali, ${adminUser.nama}. Login ke Dashboard Admin tercatat pada ${waktuWit} WIT.`,
+        tipe: 'success',
+        pengirim: 'Sistem Keamanan',
+        peranTarget: 'admin',
+        targetEmail: adminUser.email,
+        tautan: '/dashboard',
       });
 
       return {
@@ -230,6 +323,14 @@ export async function loginUserAction(payload: {
     }
 
     if (ormasUser) {
+      if (expectedType === 'admin') {
+        return {
+          success: false,
+          error:
+            'Akun ini terdaftar sebagai Pengurus Ormas dan tidak dapat login di Portal Admin. Silakan pindah ke tab Portal Ormas.',
+        };
+      }
+
       if (ormasUser.status === 'menunggu') {
         return {
           success: false,
@@ -244,17 +345,21 @@ export async function loginUserAction(payload: {
         };
       }
 
-      if (ormasUser.password !== password) {
+      const pwCheck = verifyPassword(password, ormasUser.password);
+      if (!pwCheck.valid) {
         return {
           success: false,
           error: 'Kata sandi yang Anda masukkan salah. Silakan coba lagi.',
         };
       }
 
-      // Update waktu login terakhir
+      // Update waktu login terakhir (+ auto-upgrade password legacy ke scrypt hash)
       await prisma.userPengajuan.update({
         where: { id: ormasUser.id },
-        data: { terakhirLogin: new Date() },
+        data: {
+          terakhirLogin: new Date(),
+          ...(pwCheck.needsRehash ? { password: hashPassword(password) } : {}),
+        },
       });
 
       // Resolve Ormas terkait (baik lewat relasi user_id atau ormas_id yang dipilih saat daftar)
@@ -285,6 +390,30 @@ export async function loginUserAction(payload: {
         role: ormasUser.role,
         userType: 'ormas',
       });
+
+      const resolvedOrmasName = userOrmas?.namaOrmas || ormasUser.namaOrmas || null;
+      const waktuWit = formatWaktuLoginWit();
+      await Promise.all([
+        recordLoginNotification({
+          judul: 'Login Berhasil — Portal Ormas',
+          pesan: `Selamat datang kembali, ${ormasUser.nama}${resolvedOrmasName ? ` (${resolvedOrmasName})` : ''}. Login tercatat pada ${waktuWit} WIT.`,
+          tipe: 'success',
+          pengirim: 'Sistem Keamanan',
+          peranTarget: 'ormas',
+          targetOrmas: resolvedOrmasName,
+          targetEmail: ormasUser.email,
+          tautan: '/dashboard-ormas',
+        }),
+        recordLoginNotification({
+          judul: 'Aktivitas Login Pengguna Ormas',
+          pesan: `${ormasUser.nama}${resolvedOrmasName ? ` (${resolvedOrmasName})` : ''} baru saja masuk ke Portal Ormas pada ${waktuWit} WIT.`,
+          tipe: 'info',
+          pengirim: ormasUser.nama,
+          peranTarget: 'admin',
+          targetOrmas: resolvedOrmasName,
+          tautan: '/dashboard/database/pengguna',
+        }),
+      ]);
 
       return {
         success: true,

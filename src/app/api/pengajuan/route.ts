@@ -233,6 +233,29 @@ export async function POST(req: NextRequest) {
       const resolvedEmail: string | null =
         targetUser?.email || lookupEmail || session?.email?.toLowerCase().trim() || null;
 
+      // Aturan ketat: 1 akun pengurus Ormas hanya dapat mewakili 1 organisasi saja
+      if (resolvedUserId) {
+        const existingOwned = await tx.ormas.findFirst({
+          where: { userId: resolvedUserId },
+          select: { id: true, namaOrmas: true },
+        });
+        if (existingOwned) {
+          return { conflict: true as const, existingNama: existingOwned.namaOrmas };
+        }
+        const linkedRows = await tx.$queryRaw<Array<{ ormas_id: string | null }>>`
+          SELECT ormas_id FROM user_pengajuan WHERE id = ${resolvedUserId} LIMIT 1
+        `;
+        if (linkedRows[0]?.ormas_id) {
+          const linkedOrmas = await tx.ormas.findUnique({
+            where: { id: linkedRows[0].ormas_id },
+            select: { id: true, namaOrmas: true },
+          });
+          if (linkedOrmas) {
+            return { conflict: true as const, existingNama: linkedOrmas.namaOrmas };
+          }
+        }
+      }
+
       // Pastikan nomor tiket tidak bentrok
       const ticketExists = await tx.pengajuan.findUnique({ where: { nomorTiket: tiket } });
       const finalTicket = ticketExists
@@ -360,8 +383,18 @@ export async function POST(req: NextRequest) {
         console.warn('Error creating admin notification on submission:', notifErr);
       }
 
-      return { ormas, pengajuan, targetUser, namaKetua };
+      return { conflict: false as const, ormas, pengajuan, targetUser, namaKetua };
     });
+
+    if (result.conflict) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Satu akun pengguna Ormas hanya dapat mewakili satu organisasi saja. Akun ini sudah terdaftar untuk "${result.existingNama}".`,
+        },
+        { status: 409 }
+      );
+    }
 
     const cleanDistrikOut = result.ormas.distrik || cleanDistrik;
     const alamatRaw = result.ormas.alamatSekretariat || '';

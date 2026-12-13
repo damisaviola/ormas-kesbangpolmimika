@@ -15,6 +15,7 @@ import {
 } from '@/components/dashboard/AppleModal';
 import { MonitoringItem, RegisteredOrmas } from '@/types/dashboard';
 import { compressDocument } from '@/utils/fileCompression';
+import { MAX_IMAGE_DATAURL_CHARS, validateClientUploadFile } from '@/lib/uploadLimits';
 
 const DEFAULT_CHECKLIST = {
   papanNamaSekretariat: true,
@@ -52,6 +53,7 @@ export default function MonitoringEvaluasiPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [photoCompressionNote, setPhotoCompressionNote] = useState('');
   const [selectedDetail, setSelectedDetail] = useState<MonitoringItem | null>(null);
 
   const [form, setForm] = useState({
@@ -97,6 +99,14 @@ export default function MonitoringEvaluasiPage() {
 
   useEffect(() => {
     let active = true;
+    if (typeof window !== 'undefined') {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam === 'lapangan' || tabParam === 'kegiatan') {
+        window.setTimeout(() => {
+          if (active) setActiveTab(tabParam);
+        }, 0);
+      }
+    }
     Promise.all([
       fetch('/api/monitoring', { cache: 'no-store' }).then((r) => r.json()),
       fetch('/api/ormas', { cache: 'no-store' }).then((r) => r.json()),
@@ -130,18 +140,38 @@ export default function MonitoringEvaluasiPage() {
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+
+    setFormError('');
+    setPhotoCompressionNote('');
+
+    const validation = validateClientUploadFile(file, 'image-only');
+    if (!validation.ok) {
+      setFormError(validation.error);
+      return;
+    }
+
     try {
-      const res = await compressDocument(file);
+      const res = await compressDocument(file, { preset: 'compact' });
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ''));
         reader.onerror = () => reject(new Error('Gagal membaca berkas foto.'));
         reader.readAsDataURL(res.file);
       });
+      if (dataUrl.length > MAX_IMAGE_DATAURL_CHARS) {
+        setFormError('Ukuran foto sesudah kompresi masih terlalu besar (maks. 800 KB).');
+        return;
+      }
       setForm((prev) => ({ ...prev, fotoDokumentasi: dataUrl }));
+      setPhotoCompressionNote(
+        `Terkompresi: ${res.originalSizeFormatted} → ${res.compressedSizeFormatted}${
+          res.ratio > 0 ? ` (Hemat ${res.ratio}%)` : ''
+        }`
+      );
     } catch {
-      setFormError('Gagal memproses foto dokumentasi. Pastikan format JPG/PNG valid.');
+      setFormError('Gagal memproses foto dokumentasi. Pastikan format JPG, PNG, atau WEBP valid.');
     }
   };
 
@@ -174,6 +204,7 @@ export default function MonitoringEvaluasiPage() {
       }
 
       setShowAddModal(false);
+      setPhotoCompressionNote('');
       setForm({
         ormasId: '',
         tanggalMonitoring: new Date().toISOString().slice(0, 10),
@@ -409,9 +440,13 @@ export default function MonitoringEvaluasiPage() {
                           e.stopPropagation();
                           setSelectedDetail(item);
                         }}
-                        className="px-3 py-1 rounded-full text-[12px] font-medium text-[#0071E3] hover:bg-[#0071E3]/10 cursor-pointer"
+                        title={`Lihat Berita Acara ${item.namaOrmas}`}
+                        aria-label={`Lihat Berita Acara ${item.namaOrmas}`}
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3]/10 dark:hover:bg-[#0A84FF]/15 transition-colors cursor-pointer"
                       >
-                        Berita Acara &rarr;
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
                       </button>
                     </td>
                   </tr>
@@ -611,13 +646,38 @@ export default function MonitoringEvaluasiPage() {
             />
           </div>
           <div>
-            <label className={APPLE_MODAL_LABEL}>Foto Dokumentasi (Opsional)</label>
+            <label className={APPLE_MODAL_LABEL}>
+              Foto Dokumentasi (Opsional · Maks. 5 MB)
+            </label>
             <input
               type="file"
-              accept="image/*"
+              accept=".jpg,.jpeg,.png,.webp"
               onChange={handlePhotoUpload}
               className="block w-full text-[12px] text-[#6E6E73] file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-[11.5px] file:font-medium file:bg-[#0071E3]/10 file:text-[#0071E3] cursor-pointer"
             />
+            <p className="text-[11px] text-[#86868B] mt-1">
+              {photoCompressionNote || 'Format JPG, PNG, atau WEBP — dikompres otomatis maksimal ~240 KB.'}
+            </p>
+            {form.fotoDokumentasi && (
+              <div className="mt-2 flex items-center gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={form.fotoDokumentasi}
+                  alt="Pratinjau foto monitoring"
+                  className="w-16 h-12 rounded-lg object-cover border border-black/[0.06] dark:border-white/[0.08]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((prev) => ({ ...prev, fotoDokumentasi: '' }));
+                    setPhotoCompressionNote('');
+                  }}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-medium text-[#D70015] bg-[#FF3B30]/10 hover:bg-[#FF3B30]/15 cursor-pointer"
+                >
+                  Hapus Foto
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </AppleModal>

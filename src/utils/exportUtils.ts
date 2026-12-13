@@ -126,7 +126,7 @@ export function exportMultiSheetExcel(filename: string, sheets: ExcelSheetData[]
    </Row>
    <Row ss:Height="18">
     <Cell ss:MergeAcross="${colCount - 1}" ss:StyleID="KopSub">
-     <Data ss:Type="String">SISTEM INFORMASI PELAYANAN &amp; PENDAFTARAN ORGANISASI KEMASYARAKATAN (SI-ORMAS)</Data>
+     <Data ss:Type="String">MENOSIDAK KANDA — SISTEM PENGELOLAAN DATA ORGANISASI KEMASYARAKATAN</Data>
     </Cell>
    </Row>
    <Row ss:Height="16">
@@ -184,7 +184,7 @@ export function exportMultiSheetExcel(filename: string, sheets: ExcelSheetData[]
         .join('');
 
       const tableHeaderRowXml = `
-   <Row ss:Height="28">${tableHeaderCells}
+   <Row ss:Height="30">${tableHeaderCells}
    </Row>`;
 
       // 4. Data Rows with Zebra Striping (Even/Odd) & Custom Cell Badges
@@ -202,21 +202,33 @@ export function exportMultiSheetExcel(filename: string, sheets: ExcelSheetData[]
 
               let styleId = isAlt ? 'CellAlt' : 'Cell';
 
-              // Badges for legal status & skt status
-              if (rawStr === 'Resmi' || rawStr === 'Aktif') {
+              // Badges for legal status, skt status & verification status
+              if (
+                rawStr === 'Resmi' ||
+                rawStr === 'Aktif' ||
+                rawStr === 'Disetujui' ||
+                rawStr === 'Disetujui / Resmi'
+              ) {
                 styleId = 'BadgeResmi';
               } else if (
                 rawStr === 'Dalam Proses' ||
                 rawStr === 'Proses' ||
-                rawStr === 'Menunggu Verifikasi'
+                rawStr === 'Sedang Diproses' ||
+                rawStr === 'Menunggu Verifikasi' ||
+                rawStr === 'Menunggu'
               ) {
                 styleId = 'BadgeProses';
-              } else if (rawStr === 'Kadaluarsa' || rawStr === 'Ditolak') {
+              } else if (
+                rawStr === 'Kadaluarsa' ||
+                rawStr === 'Ditolak' ||
+                rawStr === 'Perlu Revisi'
+              ) {
                 styleId = 'BadgeKadaluarsa';
               } else if (rawStr === 'Perpanjangan' || rawStr === 'Proses Perpanjangan') {
                 styleId = 'BadgePerpanjangan';
-              } else if (cIdx === 1) {
-                // Organization Name (Bold accent)
+              } else if (cIdx === 1 && colCount <= 20 && sheet.headers[1]?.toLowerCase().includes('nama')) {
+                styleId = isAlt ? 'CellBoldAlt' : 'CellBold';
+              } else if (cIdx === 2 && sheet.headers[2]?.toLowerCase().includes('nama')) {
                 styleId = isAlt ? 'CellBoldAlt' : 'CellBold';
               } else if (cIdx === 0 || colConf?.align === 'Center') {
                 styleId = isAlt ? 'CellCenterAlt' : 'CellCenter';
@@ -232,7 +244,7 @@ export function exportMultiSheetExcel(filename: string, sheets: ExcelSheetData[]
             .join('');
 
           return `
-   <Row ss:Height="22">${cells}
+   <Row ss:Height="24">${cells}
    </Row>`;
         })
         .join('');
@@ -270,13 +282,15 @@ export function exportMultiSheetExcel(filename: string, sheets: ExcelSheetData[]
           year: 'numeric',
         });
 
-        const signColStart = Math.min(17, colCount - 6 > 1 ? colCount - 6 : 1);
-        const signMerge = colCount - signColStart;
+        const signSpan = Math.min(4, Math.max(2, Math.floor(colCount / 3)));
+        const signColStart = Math.max(colCount - signSpan + 1, 2);
+        const noteMergeAcross = Math.max(0, signColStart - 2);
+        const signMerge = Math.max(0, colCount - signColStart);
 
         footerXml += `
    <Row ss:Height="16"/>
    <Row ss:Height="20">
-    <Cell ss:MergeAcross="12" ss:StyleID="NoteTitle">
+    <Cell ss:MergeAcross="${noteMergeAcross}" ss:StyleID="NoteTitle">
      <Data ss:Type="String">LEGALITAS &amp; CATATAN RESMI:</Data>
     </Cell>
     <Cell ss:Index="${signColStart}" ss:MergeAcross="${signMerge}" ss:StyleID="SignCity">
@@ -284,15 +298,15 @@ export function exportMultiSheetExcel(filename: string, sheets: ExcelSheetData[]
     </Cell>
    </Row>
    <Row ss:Height="18">
-    <Cell ss:MergeAcross="12" ss:StyleID="NoteText">
-     <Data ss:Type="String">1. Lembar data ini diterbitkan secara elektronik melalui Sistem Informasi Pelayanan Organisasi Kemasyarakatan (SI-ORMAS).</Data>
+    <Cell ss:MergeAcross="${noteMergeAcross}" ss:StyleID="NoteText">
+     <Data ss:Type="String">1. Lembar data ini diterbitkan secara elektronik melalui MENOSIDAK KANDA Bakesbangpol Mimika.</Data>
     </Cell>
     <Cell ss:Index="${signColStart}" ss:MergeAcross="${signMerge}" ss:StyleID="SignRole">
      <Data ss:Type="String">Kepala Badan Kesatuan Bangsa dan Politik</Data>
     </Cell>
    </Row>
    <Row ss:Height="18">
-    <Cell ss:MergeAcross="12" ss:StyleID="NoteText">
+    <Cell ss:MergeAcross="${noteMergeAcross}" ss:StyleID="NoteText">
      <Data ss:Type="String">2. Data tersinkronisasi otomatis dengan basis data Pemerintah Kabupaten Mimika, Provinsi Papua Tengah.</Data>
     </Cell>
     <Cell ss:Index="${signColStart}" ss:MergeAcross="${signMerge}" ss:StyleID="SignSubRole">
@@ -300,7 +314,7 @@ export function exportMultiSheetExcel(filename: string, sheets: ExcelSheetData[]
     </Cell>
    </Row>
    <Row ss:Height="18">
-    <Cell ss:MergeAcross="12" ss:StyleID="NoteText">
+    <Cell ss:MergeAcross="${noteMergeAcross}" ss:StyleID="NoteText">
      <Data ss:Type="String">3. Keabsahan status terdaftar mengacu pada Surat Tanda Terdaftar resmi yang masih berlaku.</Data>
     </Cell>
    </Row>
@@ -943,6 +957,363 @@ export function exportFullOrmasToExcel(
 
   const filename = customFilename || `Data_Full_Organisasi_Mimika_2_Kategori_${timestamp}`;
   exportMultiSheetExcel(filename, sheets);
+}
+
+export interface PengajuanExcelRow {
+  nomorRegistrasi: string;
+  namaOrmas: string;
+  singkatan?: string;
+  jenisOrmas?: string;
+  ketuaUmum?: string;
+  tanggalPengajuan?: string;
+  kelengkapanPersen?: number;
+  status: string;
+  distrik?: string;
+  alamat?: string;
+  telepon?: string;
+  email?: string;
+}
+
+/**
+ * Ekspor Rekapitulasi Pengajuan Pendaftaran Ormas ke format Excel (.xls) modern & profesional
+ * Dilengkapi KOP Instansi, Header Beku, Badge Status Berwarna, Ringkasan Eksekutif, dan Sheet Rekap per Distrik.
+ */
+export function exportPengajuanToExcel(
+  items: PengajuanExcelRow[],
+  filterDescription = 'Semua Status'
+) {
+  const timestamp = new Date().toISOString().slice(0, 10);
+  const dateFormatted = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const formatStatusLabel = (raw: string) => {
+    const s = (raw || '').toLowerCase();
+    if (s === 'disetujui' || s === 'resmi' || s === 'aktif') return 'Disetujui / Resmi';
+    if (s === 'proses') return 'Sedang Diproses';
+    if (s === 'revisi') return 'Perlu Revisi';
+    if (s === 'ditolak') return 'Ditolak';
+    return 'Menunggu Verifikasi';
+  };
+
+  const totalCount = items.length;
+  const disetujuiCount = items.filter((i) =>
+    ['disetujui', 'resmi', 'aktif'].includes((i.status || '').toLowerCase())
+  ).length;
+  const prosesCount = items.filter((i) => (i.status || '').toLowerCase() === 'proses').length;
+  const menungguCount = items.filter((i) =>
+    ['menunggu', 'diajukan', 'disiapkan'].includes((i.status || '').toLowerCase())
+  ).length;
+  const ditolakCount = items.filter((i) =>
+    ['ditolak', 'revisi'].includes((i.status || '').toLowerCase())
+  ).length;
+  const avgKelengkapan =
+    totalCount > 0
+      ? Math.round(
+          items.reduce((acc, item) => acc + Number(item.kelengkapanPersen ?? 0), 0) / totalCount
+        )
+      : 0;
+
+  const columnsConfig: ExcelColumnConfig[] = [
+    { header: 'No', width: 42, align: 'Center' },
+    { header: 'No. Registrasi / Tiket', width: 155, align: 'Center' },
+    { header: 'Nama Organisasi', width: 225, wrapText: true },
+    { header: 'Singkatan', width: 88, align: 'Center' },
+    { header: 'Jenis / Bidang', width: 150, wrapText: true },
+    { header: 'Ketua Umum', width: 155 },
+    { header: 'Tanggal Pengajuan', width: 118, align: 'Center' },
+    { header: 'Kelengkapan', width: 95, align: 'Center' },
+    { header: 'Status Verifikasi', width: 138, align: 'Center' },
+    { header: 'Distrik', width: 120 },
+    { header: 'Alamat Sekretariat', width: 235, wrapText: true },
+    { header: 'Kontak & Email', width: 215, wrapText: true },
+  ];
+  const headers = columnsConfig.map((c) => c.header);
+
+  const rows = items.map((item, idx) => {
+    const kontakParts = [item.telepon, item.email].filter(
+      (v) => v && v.trim() !== '' && v.trim() !== '-'
+    );
+    return [
+      idx + 1,
+      item.nomorRegistrasi || '-',
+      item.namaOrmas || '-',
+      item.singkatan || '-',
+      item.jenisOrmas || 'Umum',
+      item.ketuaUmum || '-',
+      item.tanggalPengajuan || '-',
+      `${Math.max(0, Math.min(100, Math.round(item.kelengkapanPersen ?? 0)))}%`,
+      formatStatusLabel(item.status),
+      item.distrik || 'Mimika Baru',
+      item.alamat || '-',
+      kontakParts.length > 0 ? kontakParts.join(' · ') : '-',
+    ];
+  });
+
+  // Ringkasan per Distrik untuk Sheet 2
+  const distrikMap = new Map<
+    string,
+    { total: number; disetujui: number; proses: number; revisi: number }
+  >();
+  items.forEach((item) => {
+    const d = (item.distrik || 'Mimika Baru').trim() || 'Mimika Baru';
+    const cur = distrikMap.get(d) || { total: 0, disetujui: 0, proses: 0, revisi: 0 };
+    cur.total += 1;
+    const s = (item.status || '').toLowerCase();
+    if (['disetujui', 'resmi', 'aktif'].includes(s)) cur.disetujui += 1;
+    else if (['ditolak', 'revisi'].includes(s)) cur.revisi += 1;
+    else cur.proses += 1;
+    distrikMap.set(d, cur);
+  });
+
+  const distrikRows = Array.from(distrikMap.entries())
+    .sort((a, b) => b[1].total - a[1].total)
+    .map(([distrik, stat], idx) => [
+      idx + 1,
+      distrik,
+      stat.total,
+      stat.disetujui,
+      stat.proses,
+      stat.revisi,
+    ]);
+
+  const sheets: ExcelSheetData[] = [
+    {
+      sheetName: 'Rekap Pengajuan',
+      kopInstansi: true,
+      title: 'LAPORAN REKAPITULASI PENGAJUAN PENDAFTARAN ORMAS',
+      metaInfo: `Diekspor: ${dateFormatted} WIT | Filter: ${filterDescription} | Total: ${totalCount} Pengajuan`,
+      headerTheme: 'slate',
+      headers,
+      columnsConfig,
+      rows,
+      summaryStats: [
+        { label: 'Total Pengajuan Terekam', value: `${totalCount} Organisasi` },
+        { label: 'Disetujui / Resmi Terdaftar', value: `${disetujuiCount} Organisasi` },
+        { label: 'Menunggu Verifikasi', value: `${menungguCount} Organisasi` },
+        { label: 'Sedang Diproses', value: `${prosesCount} Organisasi` },
+        { label: 'Perlu Revisi / Ditolak', value: `${ditolakCount} Organisasi` },
+        { label: 'Rata-rata Kelengkapan Dokumen', value: `${avgKelengkapan}%` },
+      ],
+      showSignatureBlock: true,
+    },
+    {
+      sheetName: 'Ringkasan per Distrik',
+      kopInstansi: true,
+      title: 'DISTRIBUSI PENGAJUAN ORMAS BERDASARKAN DISTRIK',
+      metaInfo: `Diekspor: ${dateFormatted} WIT | Cakupan: ${distrikRows.length} Distrik`,
+      headerTheme: 'emerald',
+      headers: [
+        'No',
+        'Distrik',
+        'Total Pengajuan',
+        'Disetujui / Resmi',
+        'Menunggu / Proses',
+        'Revisi / Ditolak',
+      ],
+      columnsConfig: [
+        { header: 'No', width: 48, align: 'Center' },
+        { header: 'Distrik', width: 220 },
+        { header: 'Total Pengajuan', width: 135, align: 'Center' },
+        { header: 'Disetujui / Resmi', width: 145, align: 'Center' },
+        { header: 'Menunggu / Proses', width: 145, align: 'Center' },
+        { header: 'Revisi / Ditolak', width: 135, align: 'Center' },
+      ],
+      rows: distrikRows,
+      showSignatureBlock: false,
+    },
+  ];
+
+  exportMultiSheetExcel(`Rekapitulasi_Pengajuan_Ormas_Mimika_${timestamp}`, sheets);
+}
+
+export interface AnggotaPengurusExcelRow {
+  nama: string;
+  nik?: string;
+  jabatan: string;
+  jk?: string;
+  tempatLahir?: string;
+  tanggalLahir?: string;
+  alamatDomisili?: string;
+  golDarah?: string;
+  nomorHp?: string;
+  pekerjaan?: string;
+}
+
+/**
+ * Ekspor Data Pengurus Inti & Daftar Anggota Ormas ke format Excel Multi-Sheet (.xls) modern & profesional.
+ * Menghasilkan 2 sheet: "Pengurus Inti" dan "Daftar Anggota", lengkap dengan KOP Bakesbangpol Mimika,
+ * header beku, ringkasan statistik komposisi, dan blok pengesahan resmi.
+ */
+export function exportAnggotaPengurusToExcel(
+  namaOrmas: string,
+  members: AnggotaPengurusExcelRow[],
+  options?: {
+    singkatan?: string;
+    distrik?: string;
+    nomorSkt?: string;
+    filenamePrefix?: string;
+  }
+) {
+  const timestamp = new Date().toISOString().slice(0, 10);
+  const dateFormatted = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const cleanOrmasName = (namaOrmas || 'Organisasi Kemasyarakatan').trim();
+  const displayOrmas = options?.singkatan
+    ? `${cleanOrmasName} (${options.singkatan})`
+    : cleanOrmasName;
+
+  const isCoreLeader = (jabatan: string) => {
+    const j = (jabatan || '').toLowerCase();
+    return (
+      j.includes('ketua') ||
+      j.includes('sekretaris') ||
+      j.includes('bendahara') ||
+      j.includes('pembina') ||
+      j.includes('penasihat') ||
+      j.includes('pengawas') ||
+      j.includes('koordinator')
+    );
+  };
+
+  const leaderRank = (jabatan: string) => {
+    const j = (jabatan || '').toLowerCase();
+    if (j.includes('ketua umum') || (j.includes('ketua') && !j.includes('wakil'))) return 1;
+    if (j.includes('wakil ketua')) return 2;
+    if (j.includes('sekretaris')) return 3;
+    if (j.includes('bendahara')) return 4;
+    if (j.includes('pembina') || j.includes('penasihat') || j.includes('pengawas')) return 5;
+    return 6;
+  };
+
+  const pengurusInti = members
+    .filter((m) => isCoreLeader(m.jabatan))
+    .sort((a, b) => leaderRank(a.jabatan) - leaderRank(b.jabatan));
+
+  const totalMembers = members.length;
+  const totalPengurus = pengurusInti.length;
+  const totalAnggotaBiasa = Math.max(0, totalMembers - totalPengurus);
+  const totalLaki = members.filter((m) =>
+    (m.jk || '').toLowerCase().startsWith('l')
+  ).length;
+  const totalPerempuan = members.filter((m) =>
+    (m.jk || '').toLowerCase().startsWith('p')
+  ).length;
+
+  const pengurusColumns: ExcelColumnConfig[] = [
+    { header: 'No', width: 42, align: 'Center' },
+    { header: 'Jabatan', width: 155 },
+    { header: 'Nama Lengkap', width: 205 },
+    { header: 'NIK', width: 145, align: 'Center' },
+    { header: 'Jenis Kelamin', width: 105, align: 'Center' },
+    { header: 'Tempat & Tanggal Lahir', width: 175, wrapText: true },
+    { header: 'No. HP / WhatsApp', width: 135, align: 'Center' },
+    { header: 'Pekerjaan', width: 135 },
+    { header: 'Alamat Domisili', width: 235, wrapText: true },
+  ];
+
+  const pengurusRows = pengurusInti.map((m, idx) => {
+    const ttl = [m.tempatLahir, m.tanggalLahir]
+      .filter((v) => v && v.trim() !== '' && v.trim() !== '-')
+      .join(', ');
+    return [
+      idx + 1,
+      m.jabatan || '-',
+      m.nama || '-',
+      m.nik || '-',
+      m.jk || '-',
+      ttl || '-',
+      m.nomorHp || '-',
+      m.pekerjaan || '-',
+      m.alamatDomisili || '-',
+    ];
+  });
+
+  const anggotaColumns: ExcelColumnConfig[] = [
+    { header: 'No', width: 42, align: 'Center' },
+    { header: 'Nama Lengkap', width: 205 },
+    { header: 'NIK', width: 145, align: 'Center' },
+    { header: 'Jabatan Dalam Ormas', width: 155 },
+    { header: 'Jenis Kelamin', width: 100, align: 'Center' },
+    { header: 'Tempat Lahir', width: 120 },
+    { header: 'Tanggal Lahir', width: 105, align: 'Center' },
+    { header: 'Alamat Domisili', width: 230, wrapText: true },
+    { header: 'Gol. Darah', width: 78, align: 'Center' },
+    { header: 'No. HP / WhatsApp', width: 135, align: 'Center' },
+    { header: 'Pekerjaan', width: 135 },
+  ];
+
+  const anggotaRows = members.map((m, idx) => [
+    idx + 1,
+    m.nama || '-',
+    m.nik || '-',
+    m.jabatan || 'Anggota',
+    m.jk || '-',
+    m.tempatLahir || '-',
+    m.tanggalLahir || '-',
+    m.alamatDomisili || '-',
+    m.golDarah || '-',
+    m.nomorHp || '-',
+    m.pekerjaan || '-',
+  ]);
+
+  const metaParts = [
+    `Organisasi: ${displayOrmas}`,
+    options?.distrik ? `Distrik: ${options.distrik}` : '',
+    options?.nomorSkt && options.nomorSkt !== '-' ? `No. Registrasi/SKT: ${options.nomorSkt}` : '',
+    `Diekspor: ${dateFormatted} WIT`,
+  ].filter(Boolean);
+
+  const sheets: ExcelSheetData[] = [
+    {
+      sheetName: 'Pengurus Inti',
+      kopInstansi: true,
+      title: `SUSUNAN PENGURUS INTI — ${cleanOrmasName.toUpperCase()}`,
+      metaInfo: metaParts.join(' | '),
+      headerTheme: 'blue',
+      headers: pengurusColumns.map((c) => c.header),
+      columnsConfig: pengurusColumns,
+      rows: pengurusRows,
+      summaryStats: [
+        { label: 'Nama Organisasi', value: displayOrmas },
+        { label: 'Jumlah Pengurus Inti', value: `${totalPengurus} Orang` },
+        { label: 'Total Keseluruhan Anggota & Pengurus', value: `${totalMembers} Orang` },
+      ],
+      showSignatureBlock: true,
+    },
+    {
+      sheetName: 'Daftar Anggota',
+      kopInstansi: true,
+      title: `DAFTAR ANGGOTA & PENGURUS — ${cleanOrmasName.toUpperCase()}`,
+      metaInfo: `${metaParts.join(' | ')} | Total: ${totalMembers} Orang`,
+      headerTheme: 'emerald',
+      headers: anggotaColumns.map((c) => c.header),
+      columnsConfig: anggotaColumns,
+      rows: anggotaRows,
+      summaryStats: [
+        { label: 'Total Anggota & Pengurus', value: `${totalMembers} Orang` },
+        { label: 'Pengurus Inti', value: `${totalPengurus} Orang` },
+        { label: 'Anggota Biasa', value: `${totalAnggotaBiasa} Orang` },
+        { label: 'Komposisi Laki-laki', value: `${totalLaki} Orang` },
+        { label: 'Komposisi Perempuan', value: `${totalPerempuan} Orang` },
+      ],
+      showSignatureBlock: true,
+    },
+  ];
+
+  const safeName = cleanOrmasName.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const prefix = options?.filenamePrefix || 'Data_Pengurus_dan_Anggota';
+  exportMultiSheetExcel(`${prefix}_${safeName}_${timestamp}`, sheets);
 }
 
 /**

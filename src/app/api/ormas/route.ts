@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { calculateKelengkapanOrmas, resolveDistrictInfo } from '@/lib/menosidak';
+import { getServerSession } from '@/lib/session';
 import {
   readJsonBody,
   validateCreateOrmasInput,
@@ -304,9 +305,48 @@ export async function POST(req: NextRequest) {
       statusSkt,
     } = validated.data;
 
+    const session = await getServerSession();
+    const effectiveUserId =
+      session?.userType === 'ormas' ? session.id : userId;
+
+    // Aturan ketat: 1 akun pengurus Ormas hanya dapat mewakili 1 organisasi saja
+    if (effectiveUserId) {
+      const existingOwned = await prisma.ormas.findFirst({
+        where: { userId: effectiveUserId },
+        select: { id: true, namaOrmas: true },
+      });
+      if (existingOwned) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Satu akun pengguna Ormas hanya dapat mewakili satu organisasi saja. Akun ini sudah terdaftar untuk "${existingOwned.namaOrmas}".`,
+          },
+          { status: 409 }
+        );
+      }
+      const linkedRows = await prisma.$queryRaw<Array<{ ormas_id: string | null }>>`
+        SELECT ormas_id FROM user_pengajuan WHERE id = ${effectiveUserId} LIMIT 1
+      `;
+      if (linkedRows[0]?.ormas_id) {
+        const linkedOrmas = await prisma.ormas.findUnique({
+          where: { id: linkedRows[0].ormas_id },
+          select: { id: true, namaOrmas: true },
+        });
+        if (linkedOrmas) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: `Satu akun pengguna Ormas hanya dapat mewakili satu organisasi saja. Akun ini sudah terdaftar untuk "${linkedOrmas.namaOrmas}".`,
+            },
+            { status: 409 }
+          );
+        }
+      }
+    }
+
     const created = await prisma.ormas.create({
       data: {
-        userId,
+        userId: effectiveUserId,
         namaOrmas,
         singkatan,
         jenisOrmas,

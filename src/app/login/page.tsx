@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginUserAction } from "@/actions/auth";
 import { isKesbangpolStaffRole } from "@/lib/menosidak";
+import { saveLoginNotice } from "@/services/notificationService";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import {
   AUTH_INPUT_CLASS,
@@ -35,7 +36,10 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const result = await loginUserAction({ username, password });
+      const result = await loginUserAction({
+        username,
+        password,
+      });
 
       if (!result.success || !result.user) {
         setErrorMessage(
@@ -49,6 +53,15 @@ export default function LoginPage() {
         localStorage.removeItem("siormas_submissions_list");
         localStorage.removeItem("siormas_notifications_cache_v1");
         localStorage.setItem("kesbangpol_user", JSON.stringify(result.user));
+        saveLoginNotice({
+          nama: result.user.nama || "Pengguna",
+          roleLabel: isKesbangpolStaffRole(result.user.role) ? "Superadmin" : "Portal Ormas",
+          ormasNama: result.user.ormasNama || result.user.instansi || null,
+          waktu: new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        });
         window.dispatchEvent(new Event("storage"));
       }
 
@@ -92,7 +105,7 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
         <div className="space-y-1.5">
           <label htmlFor="login-email" className={AUTH_LABEL_CLASS}>
-            Surel atau Nama pengguna
+            Email atau Nama Pengguna
           </label>
           <input
             id="login-email"
@@ -101,7 +114,7 @@ export default function LoginPage() {
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="nama@email.com atau nama pengguna"
+            placeholder="nama@email.com atau username"
             className={AUTH_INPUT_CLASS}
           />
         </div>

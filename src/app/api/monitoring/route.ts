@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
+import { isKesbangpolStaffRole } from '@/lib/menosidak';
 import {
   readJsonBody,
   validateCreateMonitoringInput,
@@ -8,6 +10,27 @@ import {
   validateUpdateMonitoringInput,
   validationErrorResponse,
 } from '@/lib/validation';
+
+async function requireAdminSession() {
+  const session = await getServerSession();
+  if (!session) {
+    return {
+      error: NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mengakses data monitoring.' },
+        { status: 401 }
+      ),
+    };
+  }
+  if (session.userType !== 'admin' || !isKesbangpolStaffRole(session.role)) {
+    return {
+      error: NextResponse.json(
+        { success: false, message: 'Akses ditolak: hanya petugas Bakesbangpol yang berwenang.' },
+        { status: 403 }
+      ),
+    };
+  }
+  return { session };
+}
 
 interface RawMonitoringRow {
   id: string;
@@ -51,6 +74,9 @@ function mapMonitoringRow(r: RawMonitoringRow) {
 
 export async function GET(req: NextRequest) {
   try {
+    const auth = await requireAdminSession();
+    if ('error' in auth) return auth.error;
+
     const ormasId = new URL(req.url).searchParams.get('ormasId');
     const rows = ormasId
       ? await prisma.$queryRaw<RawMonitoringRow[]>`
@@ -82,6 +108,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAdminSession();
+    if ('error' in auth) return auth.error;
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -176,6 +205,9 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
+    const auth = await requireAdminSession();
+    if ('error' in auth) return auth.error;
+
     const parsed = await readJsonBody(req);
     if (!parsed.ok) return parsed.response;
 
@@ -206,6 +238,9 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const auth = await requireAdminSession();
+    if ('error' in auth) return auth.error;
+
     const validId = validateSafeId(new URL(req.url).searchParams.get('id'), 'ID monitoring');
     if (!validId.ok) {
       return validationErrorResponse(validId.errors);

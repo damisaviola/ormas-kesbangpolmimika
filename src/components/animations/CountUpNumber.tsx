@@ -26,8 +26,8 @@ export default function CountUpNumber({
     if (!el) return;
 
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setCount(end);
-      return;
+      const rafId = window.requestAnimationFrame(() => setCount(end));
+      return () => window.cancelAnimationFrame(rafId);
     }
 
     const observer = new IntersectionObserver(

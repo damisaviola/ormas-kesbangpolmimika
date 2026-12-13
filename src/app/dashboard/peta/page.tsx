@@ -189,7 +189,7 @@ export default function PetaSebaranPage() {
               )}
             </div>
             <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              Pemetaan wilayah 18 distrik Kabupaten Mimika &middot;{' '}
+              Klaster sebaran agregat per 18 titik distrik Kabupaten Mimika &middot;{' '}
               <span className="tabular-nums font-medium text-[#1D1D1F] dark:text-white">
                 {filteredOrmas.length}
               </span>{' '}

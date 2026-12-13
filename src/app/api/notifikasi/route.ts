@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from '@/lib/session';
 import {
   readJsonBody,
   validateCreateNotifInput,
@@ -79,11 +80,31 @@ interface FormattedNotifItem {
 // GET: Mengambil daftar notifikasi untuk peran (admin / ormas / all)
 export async function GET(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mengakses notifikasi.' },
+        { status: 401 }
+      );
+    }
+
     await ensureNotificationTable();
 
     const { searchParams } = new URL(req.url);
-    const role = (searchParams.get('role') || 'all').toLowerCase();
-    const namaOrmas = searchParams.get('namaOrmas')?.trim();
+    const isAdmin = session.userType === 'admin';
+    let role = (searchParams.get('role') || (isAdmin ? 'admin' : 'ormas')).toLowerCase();
+    let namaOrmas = searchParams.get('namaOrmas')?.trim();
+    let email = searchParams.get('email')?.trim();
+
+    if (!isAdmin) {
+      role = 'ormas';
+      email = session.email;
+      const ownedOrmas = await prisma.ormas.findFirst({
+        where: { OR: [{ userId: session.id }, { emailResmi: session.email }] },
+        select: { namaOrmas: true },
+      });
+      namaOrmas = ownedOrmas?.namaOrmas || undefined;
+    }
 
     // 1. Ambil dari tabel notifikasi_sistem
     let query = `
@@ -95,12 +116,23 @@ export async function GET(req: NextRequest) {
 
     if (role === 'admin') {
       conditions.push(`(peran_target = 'admin' OR peran_target = 'all')`);
+      if (email) {
+        conditions.push(`(target_email IS NULL OR target_email = '' OR LOWER(target_email) = LOWER(?))`);
+        params.push(email);
+      }
     } else if (role === 'ormas') {
-      if (namaOrmas) {
-        conditions.push(`(peran_target = 'ormas' OR peran_target = 'all') AND (target_ormas IS NULL OR target_ormas = '' OR LOWER(target_ormas) = LOWER(?))`);
+      conditions.push(`(peran_target = 'ormas' OR peran_target = 'all')`);
+      if (namaOrmas && email) {
+        conditions.push(
+          `((target_email IS NOT NULL AND target_email != '' AND LOWER(target_email) = LOWER(?)) OR ((target_email IS NULL OR target_email = '') AND (target_ormas IS NULL OR target_ormas = '' OR LOWER(target_ormas) = LOWER(?))))`
+        );
+        params.push(email, namaOrmas);
+      } else if (email) {
+        conditions.push(`(target_email IS NULL OR target_email = '' OR LOWER(target_email) = LOWER(?))`);
+        params.push(email);
+      } else if (namaOrmas) {
+        conditions.push(`(target_ormas IS NULL OR target_ormas = '' OR LOWER(target_ormas) = LOWER(?))`);
         params.push(namaOrmas);
-      } else {
-        conditions.push(`(peran_target = 'ormas' OR peran_target = 'all')`);
       }
     }
 
@@ -229,6 +261,14 @@ export async function GET(req: NextRequest) {
 // POST: Menambahkan notifikasi baru ke database MySQL
 export async function POST(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan untuk mengirim notifikasi.' },
+        { status: 401 }
+      );
+    }
+
     await ensureNotificationTable();
 
     const parsed = await readJsonBody(req);
@@ -300,6 +340,14 @@ export async function POST(req: NextRequest) {
 // PATCH: Menandai notifikasi telah dibaca
 export async function PATCH(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan.' },
+        { status: 401 }
+      );
+    }
+
     await ensureNotificationTable();
 
     const parsed = await readJsonBody(req);
@@ -307,8 +355,18 @@ export async function PATCH(req: NextRequest) {
 
     const id = parsed.data.id;
     const action = typeof parsed.data.action === 'string' ? parsed.data.action.trim() : '';
-    const role = typeof parsed.data.role === 'string' ? parsed.data.role.trim().toLowerCase() : '';
-    const namaOrmas = typeof parsed.data.namaOrmas === 'string' ? parsed.data.namaOrmas.trim() : '';
+    const isAdmin = session.userType === 'admin';
+    let role = typeof parsed.data.role === 'string' ? parsed.data.role.trim().toLowerCase() : '';
+    let namaOrmas = typeof parsed.data.namaOrmas === 'string' ? parsed.data.namaOrmas.trim() : '';
+
+    if (!isAdmin) {
+      role = 'ormas';
+      const ownedOrmas = await prisma.ormas.findFirst({
+        where: { OR: [{ userId: session.id }, { emailResmi: session.email }] },
+        select: { namaOrmas: true },
+      });
+      namaOrmas = ownedOrmas?.namaOrmas || '';
+    }
 
     if (action === 'read_all') {
       if (role && role !== 'admin' && role !== 'ormas' && role !== 'all') {
@@ -372,13 +430,31 @@ export async function PATCH(req: NextRequest) {
 // DELETE: Menghapus notifikasi
 export async function DELETE(req: NextRequest) {
   try {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: 'Sesi login diperlukan.' },
+        { status: 401 }
+      );
+    }
+
     await ensureNotificationTable();
 
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
     const action = searchParams.get('action');
-    const role = searchParams.get('role');
-    const namaOrmas = searchParams.get('namaOrmas');
+    const isAdmin = session.userType === 'admin';
+    let role = searchParams.get('role');
+    let namaOrmas = searchParams.get('namaOrmas');
+
+    if (!isAdmin) {
+      role = 'ormas';
+      const ownedOrmas = await prisma.ormas.findFirst({
+        where: { OR: [{ userId: session.id }, { emailResmi: session.email }] },
+        select: { namaOrmas: true },
+      });
+      namaOrmas = ownedOrmas?.namaOrmas || null;
+    }
 
     if (action === 'clear_all') {
       let query = `DELETE FROM notifikasi_sistem`;

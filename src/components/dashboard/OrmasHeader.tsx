@@ -6,6 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useDashboard } from '@/context/DashboardContext';
 import {
   SystemNotification,
+  LoginNoticePayload,
+  consumeLoginNotice,
   fetchNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
@@ -26,6 +28,7 @@ export default function OrmasHeader() {
   const [notifModalPath, setNotifModalPath] = useState<string | null>(null);
   const [notifTab, setNotifTab] = useState<'all' | 'unread'>('all');
   const [notifications, setNotifications] = useState<SystemNotification[]>([]);
+  const [loginToast, setLoginToast] = useState<LoginNoticePayload | null>(null);
 
   const [currentUser, setCurrentUser] = useState<{
     nama: string;
@@ -57,6 +60,21 @@ export default function OrmasHeader() {
   }, []);
 
   useEffect(() => {
+    let dismissTimer: ReturnType<typeof setTimeout> | null = null;
+    const rafId = window.requestAnimationFrame(() => {
+      const notice = consumeLoginNotice();
+      if (notice) {
+        setLoginToast(notice);
+        dismissTimer = setTimeout(() => setLoginToast(null), 5000);
+      }
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (dismissTimer) clearTimeout(dismissTimer);
+    };
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
     const ormasName = currentUser?.ormasNama || currentUser?.instansi || '';
 
@@ -66,7 +84,7 @@ export default function OrmasHeader() {
 
     const loadNotifs = async () => {
       try {
-        const data = await fetchNotifications('ormas', ormasName);
+        const data = await fetchNotifications('ormas', ormasName, currentUser?.email);
         if (isMounted) setNotifications(data);
       } catch (err) {
         console.error('Error loading ormas notifications:', err);
@@ -435,6 +453,37 @@ export default function OrmasHeader() {
         namaOrmas={currentUser?.ormasNama}
         title={`Notifikasi - ${currentUser?.ormasNama || 'Ormas'}`}
       />
+
+      {/* Toast Notifikasi Login Berhasil */}
+      {loginToast && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-[120] max-w-sm rounded-2xl bg-[#1D1D1F]/95 dark:bg-[#2C2C2E]/95 backdrop-blur-md text-white px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.24)] border border-white/10 flex items-start gap-3"
+        >
+          <span className="mt-0.5 w-6 h-6 rounded-full bg-[#34C759]/20 text-[#30D158] flex items-center justify-center shrink-0">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] font-semibold leading-tight">
+              Login Berhasil · {loginToast.roleLabel}
+            </p>
+            <p className="text-[11.5px] text-white/80 mt-0.5 leading-snug">
+              Selamat datang kembali, {loginToast.nama}
+              {loginToast.ormasNama ? ` (${loginToast.ormasNama})` : ''} ({loginToast.waktu} WIT).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLoginToast(null)}
+            aria-label="Tutup notifikasi login"
+            className="text-white/60 hover:text-white text-sm leading-none p-0.5 cursor-pointer"
+          >
+            &times;
+          </button>
+        </div>
+      )}
     </header>
   );
 }

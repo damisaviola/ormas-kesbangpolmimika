@@ -13,9 +13,6 @@ export default function OrmasProfilPage() {
   const [jabatan, setJabatan] = useState('');
   const [alamat, setAlamat] = useState('');
 
-  const [notifWa, setNotifWa] = useState(true);
-  const [notifEmail, setNotifEmail] = useState(true);
-
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [saved, setSaved] = useState(false);
   const [profileError, setProfileError] = useState('');
@@ -52,8 +49,6 @@ export default function OrmasProfilPage() {
           setJabatan(d.jabatan || '');
           setAlamat(d.alamatTinggal || '');
           if (d.namaOrmas) setNamaOrmas(d.namaOrmas);
-          setNotifWa(Boolean(d.notifWa ?? true));
-          setNotifEmail(Boolean(d.notifEmail ?? true));
         } else {
           if (session.id) setUserId(session.id);
           if (session.nama) setNama(session.nama);
@@ -80,7 +75,7 @@ export default function OrmasProfilPage() {
     };
   }, []);
 
-  const persistProfileToDb = async (overrideNotif?: { wa?: boolean; email?: boolean }) => {
+  const persistProfileToDb = async () => {
     setIsSavingProfile(true);
     setProfileError('');
     try {
@@ -97,8 +92,6 @@ export default function OrmasProfilPage() {
           telepon,
           jabatan,
           alamatTinggal: alamat,
-          notifWa: overrideNotif?.wa ?? notifWa,
-          notifEmail: overrideNotif?.email ?? notifEmail,
         }),
       });
       const json = await res.json();
@@ -403,60 +396,11 @@ export default function OrmasProfilPage() {
         </div>
       </form>
 
-      {/* Card 3: Notification Preferences */}
-      <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-black/[0.05] dark:border-white/[0.06]">
-          <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-            Preferensi Notifikasi
-          </h2>
-          <p className="text-[12px] text-[#86868B] mt-0.5">
-            Pilihan tersimpan otomatis ke database akun Anda.
-          </p>
-        </div>
-
-        <div className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
-          <label className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
-            <div>
-              <p className="text-[13px] font-medium text-[#1D1D1F] dark:text-white">
-                Notifikasi WhatsApp
-              </p>
-              <p className="text-[12px] text-[#86868B] mt-0.5">
-                Pemberitahuan pembaruan status berkas ke nomor WhatsApp terdaftar.
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={notifWa}
-              onChange={(e) => {
-                const next = e.target.checked;
-                setNotifWa(next);
-                persistProfileToDb({ wa: next });
-              }}
-              className="w-4 h-4 accent-[#0071E3] rounded"
-            />
-          </label>
-
-          <label className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
-            <div>
-              <p className="text-[13px] font-medium text-[#1D1D1F] dark:text-white">
-                Notifikasi Email
-              </p>
-              <p className="text-[12px] text-[#86868B] mt-0.5">
-                Salinan bukti pengajuan, jadwal tinjauan, dan surat tanda terdaftar ke email Anda.
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={notifEmail}
-              onChange={(e) => {
-                const next = e.target.checked;
-                setNotifEmail(next);
-                persistProfileToDb({ email: next });
-              }}
-              className="w-4 h-4 accent-[#0071E3] rounded"
-            />
-          </label>
-        </div>
+      {/* Catatan Pemberitahuan Sistem */}
+      <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.05] text-[12px] text-[#6E6E73] dark:text-[#98989D] flex items-center justify-between gap-3">
+        <span>
+          Seluruh pemberitahuan status pengajuan, revisi berkas, dan pengingat masa berlaku dikirimkan melalui panel Lonceng Notifikasi di kanan atas portal.
+        </span>
       </div>
     </div>
   );
