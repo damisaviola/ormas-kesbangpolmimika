@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
@@ -8,11 +8,83 @@ const inter = Inter({
   display: "swap",
 });
 
+const SITE_URL = "https://menosidak-kesbangpolmimika.id";
+const SITE_TITLE = "MENOSIDAK KANDA | Badan Kesatuan Bangsa dan Politik Kabupaten Mimika";
+const SITE_DESCRIPTION =
+  "Sistem Informasi Pengelolaan Data Organisasi Kemasyarakatan (Ormas) resmi Badan Kesatuan Bangsa dan Politik Kabupaten Mimika, Papua Tengah — pendaftaran, verifikasi SKT, direktori, dan pelaporan kegiatan Ormas.";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#C8102E",
+};
+
 export const metadata: Metadata = {
-  title: "MENOSIDAK KANDA | Badan Kesatuan Bangsa dan Politik Kabupaten Mimika",
-  description:
-    "Mengoptimalkan pengelolaan data organisasi kemasyarakatan yang lengkap, akurat, mutakhir, aman, dan akuntabel di wilayah Mimika, Papua Tengah.",
-  keywords: ["Kesbangpol", "Mimika", "ORMAS", "Registrasi Ormas", "Papua Tengah", "Kesbangpol Mimika"],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: "%s | MENOSIDAK KANDA",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: "MENOSIDAK KANDA",
+  authors: [
+    {
+      name: "Badan Kesatuan Bangsa dan Politik Kabupaten Mimika",
+      url: SITE_URL,
+    },
+  ],
+  creator: "Badan Kesatuan Bangsa dan Politik Kabupaten Mimika",
+  publisher: "Pemerintah Kabupaten Mimika",
+  category: "government",
+  keywords: [
+    "MENOSIDAK KANDA",
+    "Kesbangpol Mimika",
+    "Bakesbangpol Kabupaten Mimika",
+    "ORMAS Mimika",
+    "Daftar Ormas Mimika",
+    "Pendaftaran Ormas Mimika",
+    "SKT Ormas Mimika",
+    "Organisasi Kemasyarakatan Papua Tengah",
+    "Timika",
+    "Kabupaten Mimika",
+    "Papua Tengah",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    url: SITE_URL,
+    siteName: "MENOSIDAK KANDA — Bakesbangpol Kabupaten Mimika",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/assets/pic/pemda.jpeg",
+        width: 1200,
+        height: 630,
+        alt: "Kantor Pusat Pemerintahan Kabupaten Mimika — MENOSIDAK KANDA",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/assets/pic/pemda.jpeg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   formatDetection: {
     telephone: false,
     date: false,

@@ -113,8 +113,47 @@ export default async function Home() {
   const resmi = ormasList.filter((item) => item.status === "Resmi").length;
   const proses = total - resmi;
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "GovernmentOrganization",
+        "@id": "https://menosidak-kesbangpolmimika.id/#organization",
+        name: "Badan Kesatuan Bangsa dan Politik Kabupaten Mimika",
+        alternateName: "Bakesbangpol Kabupaten Mimika",
+        url: "https://menosidak-kesbangpolmimika.id",
+        logo: "https://menosidak-kesbangpolmimika.id/assets/pic/meno_adapted.png",
+        image: "https://menosidak-kesbangpolmimika.id/assets/pic/pemda.jpeg",
+        email: "kesbangpol@mimikakab.go.id",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Timika",
+          addressRegion: "Papua Tengah",
+          postalCode: "99910",
+          addressCountry: "ID",
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://menosidak-kesbangpolmimika.id/#website",
+        url: "https://menosidak-kesbangpolmimika.id",
+        name: "MENOSIDAK KANDA",
+        description:
+          "Sistem Informasi Pengelolaan Data Organisasi Kemasyarakatan Kabupaten Mimika, Papua Tengah.",
+        inLanguage: "id-ID",
+        publisher: {
+          "@id": "https://menosidak-kesbangpolmimika.id/#organization",
+        },
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-white text-[#1D1D1F] flex flex-col font-sans">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Navbar */}
       <Navbar />
 
