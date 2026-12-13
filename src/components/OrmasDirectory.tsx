@@ -3,7 +3,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { OrmasItem } from "@/types/ormas";
 import OrmasDetailModal from "@/components/OrmasDetailModal";
-import RevealOnScroll from "@/components/animations/RevealOnScroll";
 import { exportToCsv, printReportPdf, exportFullOrmasToExcel } from "@/utils/exportUtils";
 import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
 
@@ -300,7 +299,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
     <section id="daftar-ormas" className="py-16 sm:py-24 bg-[#F5F5F7] flex-1">
       <div className={`${PUBLIC_CONTAINER_CLASS} space-y-6`}>
         {/* Section Header + Single Lightweight Export Trigger */}
-        <RevealOnScroll animation="fade-up" duration={450} className="relative z-20">
+        <div className="relative z-20">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <p className="text-[12px] font-medium text-[#0071E3] tracking-[0.01em] mb-1.5">
@@ -364,10 +363,10 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
               )}
             </div>
           </div>
-        </RevealOnScroll>
+        </div>
 
         {/* Unified Apple Table Surface (Toolbar + Table together, zero extra box stack) */}
-        <RevealOnScroll animation="fade-up" delay={80} duration={500} threshold={0.05} className="relative z-10">
+        <div className="relative z-10">
           <div className="bg-white rounded-[22px] border border-black/[0.06] overflow-hidden">
           {/* Integrated Filter Toolbar */}
           <div className="p-3.5 sm:p-4 border-b border-black/[0.06] grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
@@ -571,7 +570,7 @@ export default function OrmasDirectory({ initialData = [], onSelectOrmas }: Orma
             </div>
           )}
           </div>
-        </RevealOnScroll>
+        </div>
 
         {!onSelectOrmas && (
           <OrmasDetailModal

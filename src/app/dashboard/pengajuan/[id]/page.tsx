@@ -135,9 +135,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
   const [logs, setLogs] = useState<LogItem[]>([]);
 
   // Tab 1 Form State (Status & Approval)
-  const [approvalStatus, setApprovalStatus] = useState<StatusPengajuan>('diajukan');
+  const [approvalStatus, setApprovalStatus] = useState<StatusPengajuan>('menunggu');
   const [approvalPesan, setApprovalPesan] = useState('');
-  const [currentStatus, setCurrentStatus] = useState<string>('diajukan');
+  const [currentStatus, setCurrentStatus] = useState<string>('menunggu');
 
   // Tab 2 Form State (Metadata)
   const [metadata, setMetadata] = useState({
@@ -188,6 +188,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
   const [docDetails, setDocDetails] = useState<Record<string, UploadedDocDetail>>({});
   const [uploadingDocId, setUploadingDocId] = useState<string | null>(null);
   const [verifyingDocId, setVerifyingDocId] = useState<string | null>(null);
+  const [savingPengurusRole, setSavingPengurusRole] = useState<string | null>(null);
   const [previewDoc, setPreviewDoc] = useState<{
     key: string;
     title: string;
@@ -214,17 +215,21 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     note?: string
   ) => {
     const existingDetail = docDetails[key];
-    if (!existingDetail?.id && !ormasId) {
-      if (isSurat) {
-        setUploadedSurat((prev) => ({ ...prev, [key]: nextStatus === 'terverifikasi' }));
+    if (!existingDetail?.id) {
+      if (!ormasId) {
+        if (isSurat) {
+          setUploadedSurat((prev) => ({ ...prev, [key]: nextStatus === 'terverifikasi' }));
+        } else {
+          setUploadedDocs((prev) => ({ ...prev, [key]: nextStatus === 'terverifikasi' }));
+        }
+        showToast(
+          nextStatus === 'terverifikasi'
+            ? `Dokumen ${title} ditandai valid ✓`
+            : `Status ${title} diperbarui.`
+        );
       } else {
-        setUploadedDocs((prev) => ({ ...prev, [key]: nextStatus === 'terverifikasi' }));
+        showToast(`Berkas ${title} belum diunggah sehingga belum dapat diverifikasi.`);
       }
-      showToast(
-        nextStatus === 'terverifikasi'
-          ? `Dokumen ${title} ditandai valid ✓`
-          : `Status ${title} diperbarui.`
-      );
       return;
     }
 
@@ -479,12 +484,14 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     // Kirim notifikasi sistem resmi ke pihak Ormas pemohon
     const statusLower = String(approvalStatus).toLowerCase();
     const statusLabel =
-      statusLower === 'disetujui' || statusLower === 'resmi'
+      statusLower === 'disetujui' || statusLower === 'resmi' || statusLower === 'aktif'
         ? 'Disetujui (Resmi Terdaftar)'
         : statusLower === 'proses'
         ? 'Sedang Diproses / Verifikasi Lapangan'
-        : statusLower === 'ditangguhkan' || statusLower === 'revisi'
+        : statusLower === 'ditangguhkan' || statusLower === 'revisi' || statusLower === 'perlu_revisi'
         ? 'Perlu Perbaikan / Revisi Berkas'
+        : statusLower === 'bubar'
+        ? 'Bubar / Dicabut'
         : statusLower === 'ditolak'
         ? 'Ditolak'
         : approvalStatus;
@@ -693,6 +700,98 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
     } catch (err) {
       console.error('Error saving metadata:', err);
       showToast('Terjadi kesalahan jaringan saat menyimpan metadata.');
+    }
+  };
+
+  const handleSavePengurus = async (roleTitle: string, nama: string, toastText: string) => {
+    const trimmed = nama.trim();
+    if (!trimmed) {
+      showToast(`Nama ${roleTitle} wajib diisi!`);
+      return;
+    }
+
+    const roleLower = roleTitle.toLowerCase();
+    const existing = members.find((m) => {
+      const mRole = m.jabatan.toLowerCase();
+      if (roleLower.includes('ketua')) {
+        return mRole === 'ketua' || mRole === 'ketua umum';
+      }
+      if (roleLower.includes('sekretaris')) {
+        return mRole === 'sekretaris' || mRole === 'sekretaris umum';
+      }
+      if (roleLower.includes('bendahara')) {
+        return mRole === 'bendahara' || mRole === 'bendahara umum';
+      }
+      return mRole === roleLower;
+    });
+
+    setSavingPengurusRole(roleTitle);
+    try {
+      const res = await fetch('/api/pengurus', {
+        method: existing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          existing
+            ? {
+                id: existing.id,
+                nama: trimmed,
+                jabatan: existing.jabatan,
+                actorName: 'Verifikator Kesbangpol Mimika',
+              }
+            : {
+                ormasId: ormasId || undefined,
+                namaOrmas: metadata.namaOrmas,
+                userEmail: pendaftarEmail || undefined,
+                nama: trimmed,
+                jabatan: roleTitle,
+                actorName: 'Verifikator Kesbangpol Mimika',
+              }
+        ),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json.message || `Gagal menyimpan data ${roleTitle}.`);
+        return;
+      }
+
+      if (existing) {
+        setMembers((prev) =>
+          prev.map((m) => (m.id === existing.id ? { ...m, nama: trimmed } : m))
+        );
+      } else {
+        setMembers((prev) => [
+          ...prev,
+          {
+            id: json.data?.id || `PGR-${Date.now().toString().slice(-6)}`,
+            nama: trimmed,
+            nik: '',
+            jk: 'Laki-laki',
+            tanggalLahir: '-',
+            jabatan: roleTitle,
+          },
+        ]);
+      }
+
+      if (roleLower.includes('ketua')) setKetuaNama(trimmed);
+      else if (roleLower.includes('sekretaris')) setSekretarisNama(trimmed);
+      else if (roleLower.includes('bendahara')) setBendaharaNama(trimmed);
+
+      const now = new Date();
+      setLogs((prev) => [
+        {
+          timestamp: `${now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-')} ${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`,
+          aktivitas: existing ? 'Pembaruan Data Anggota / Pengurus' : 'Penambahan Anggota / Pengurus',
+          pesan: `Pengurus ${roleTitle} (${trimmed}) disimpan oleh Verifikator Kesbangpol.`,
+          oleh: 'Verifikator Kesbangpol Mimika',
+        },
+        ...prev,
+      ]);
+
+      showToast(toastText);
+    } catch {
+      showToast(`Terjadi kesalahan jaringan saat menyimpan ${roleTitle}.`);
+    } finally {
+      setSavingPengurusRole(null);
     }
   };
 
@@ -1233,12 +1332,15 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   onChange={(e) => setApprovalStatus(e.target.value as StatusPengajuan)}
                   className="w-full px-3.5 py-2.5 bg-[#F5F5F7] dark:bg-white/[0.07] rounded-xl font-medium text-[#1D1D1F] dark:text-white outline-none focus:ring-2 focus:ring-[#0071E3]/20 cursor-pointer"
                 >
-                  <option value="disiapkan">disiapkan</option>
-                  <option value="diajukan">diajukan</option>
-                  <option value="ditolak">ditolak</option>
-                  <option value="resmi">resmi</option>
-                  <option value="bubar">bubar</option>
-                  <option value="ditangguhkan">ditangguhkan</option>
+                  <option value="menunggu">Menunggu Verifikasi (menunggu)</option>
+                  <option value="disiapkan">Disiapkan (disiapkan)</option>
+                  <option value="diajukan">Diajukan (diajukan)</option>
+                  <option value="proses">Verifikasi Lapangan (proses)</option>
+                  <option value="revisi">Perlu Perbaikan / Revisi (revisi)</option>
+                  <option value="ditangguhkan">Ditangguhkan (ditangguhkan)</option>
+                  <option value="resmi">Disetujui / Resmi Terdaftar (resmi)</option>
+                  <option value="ditolak">Ditolak (ditolak)</option>
+                  <option value="bubar">Bubar / Dicabut (bubar)</option>
                 </select>
               </div>
 
@@ -1793,9 +1895,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 saveLabel: 'Simpan Data Ketua',
                 toastText: 'Data Ketua disimpan',
                 slots: [
-                  { id: 'foto', label: 'Foto Ketua', hint: '4x6 PDF Max 1 MB' },
-                  { id: 'ktp', label: 'Scan KTP Ketua', hint: 'PDF Max 1 MB' },
-                  { id: 'biodata', label: 'File Biodata Ketua', hint: 'PDF Max 1 MB' },
+                  { id: 'foto', label: 'Foto Ketua', hint: '4x6 JPG / PNG / PDF' },
+                  { id: 'ktp', label: 'Foto KTP Ketua', hint: 'JPG / PNG / PDF Max 5 MB' },
+                  { id: 'biodata', label: 'File Biodata Ketua', hint: 'PDF Max 5 MB' },
                 ],
               },
               {
@@ -1808,9 +1910,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 saveLabel: 'Simpan Data Sekretaris',
                 toastText: 'Data Sekretaris disimpan',
                 slots: [
-                  { id: 'foto', label: 'Foto Sekretaris', hint: '4x6 PDF Max 1 MB' },
-                  { id: 'ktp', label: 'Scan KTP Sekretaris', hint: 'PDF Max 1 MB' },
-                  { id: 'biodata', label: 'Biodata Sekretaris', hint: 'PDF Max 1 MB' },
+                  { id: 'foto', label: 'Foto Sekretaris', hint: '4x6 JPG / PNG / PDF' },
+                  { id: 'ktp', label: 'Foto KTP Sekretaris', hint: 'JPG / PNG / PDF Max 5 MB' },
+                  { id: 'biodata', label: 'Biodata Sekretaris', hint: 'PDF Max 5 MB' },
                 ],
               },
               {
@@ -1823,9 +1925,9 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 saveLabel: 'Simpan Data Bendahara',
                 toastText: 'Data Bendahara disimpan',
                 slots: [
-                  { id: 'foto', label: 'Foto Bendahara', hint: '4x6 PDF Max 1 MB' },
-                  { id: 'ktp', label: 'Scan KTP Bendahara', hint: 'PDF Max 1 MB' },
-                  { id: 'biodata', label: 'Biodata Bendahara', hint: 'PDF Max 1 MB' },
+                  { id: 'foto', label: 'Foto Bendahara', hint: '4x6 JPG / PNG / PDF' },
+                  { id: 'ktp', label: 'Foto KTP Bendahara', hint: 'JPG / PNG / PDF Max 5 MB' },
+                  { id: 'biodata', label: 'Biodata Bendahara', hint: 'PDF Max 5 MB' },
                 ],
               },
             ].map((officer) => (
@@ -1854,40 +1956,125 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {officer.slots.map((slot) => {
                     const fileKey = `${officer.key}-${slot.id}`;
-                    const selectedName = officerFiles[fileKey];
+                    const resolvedDocKey = resolveDokumenKey(slot.label).key;
+                    const persistedDetail = docDetails[resolvedDocKey];
+                    const selectedName = persistedDetail?.namaFile || officerFiles[fileKey];
+                    const isUploadingSlot = uploadingDocId === resolvedDocKey;
+                    const slotStatus = persistedDetail
+                      ? getDokumenStatusMeta(persistedDetail.statusUnggah)
+                      : null;
+                    const isImg = Boolean(
+                      persistedDetail?.fileUrl &&
+                        isImageDocument(persistedDetail.format, persistedDetail.namaFile)
+                    );
+
                     return (
-                      <label
+                      <div
                         key={fileKey}
-                        className="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] hover:border-[#0071E3] dark:hover:border-[#0A84FF] transition-colors cursor-pointer flex flex-col justify-between gap-2 group"
+                        className="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between gap-2.5"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="text-[12px] font-medium text-[#1D1D1F] dark:text-white">
-                              {slot.label}
-                            </p>
-                            <p className="text-[11px] text-[#86868B] mt-0.5">{slot.hint}</p>
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[12px] font-medium text-[#1D1D1F] dark:text-white">
+                                {slot.label}
+                              </p>
+                              <p className="text-[11px] text-[#86868B] mt-0.5">{slot.hint}</p>
+                            </div>
+                            {slotStatus && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${
+                                  slotStatus.status === 'terverifikasi'
+                                    ? 'bg-[#34C759]/12 text-[#1D8A38] dark:text-[#30D158]'
+                                    : slotStatus.status === 'perlu_revisi'
+                                    ? 'bg-[#FF3B30]/12 text-[#D70015] dark:text-[#FF6961]'
+                                    : 'bg-[#FF9F0A]/14 text-[#B26A00] dark:text-[#FFB340]'
+                                }`}
+                              >
+                                {slotStatus.label}
+                              </span>
+                            )}
                           </div>
-                          <span className="w-7 h-7 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] text-[#86868B] group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] flex items-center justify-center shrink-0 transition-colors">
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                            </svg>
+
+                          {persistedDetail && isImg && persistedDetail.fileUrl && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openDocPreview(
+                                  resolvedDocKey,
+                                  persistedDetail.namaDokumen,
+                                  persistedDetail,
+                                  false
+                                )
+                              }
+                              className="w-full h-24 rounded-lg overflow-hidden bg-[#F5F5F7] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.08] cursor-pointer block"
+                              title="Klik untuk memperbesar & verifikasi"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={persistedDetail.fileUrl}
+                                alt={slot.label}
+                                className="w-full h-full object-contain"
+                              />
+                            </button>
+                          )}
+
+                          <span className="block text-[11px] font-medium text-[#0071E3] dark:text-[#0A84FF] truncate">
+                            {isUploadingSlot ? 'Mengompresi & mengunggah...' : selectedName || 'Belum ada berkas'}
                           </span>
                         </div>
-                        <span className="text-[11px] font-medium text-[#0071E3] dark:text-[#0A84FF] truncate">
-                          {selectedName || 'Pilih berkas...'}
-                        </span>
-                        <input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) {
-                              setOfficerFiles((prev) => ({ ...prev, [fileKey]: f.name }));
-                            }
-                          }}
-                          className="hidden"
-                        />
-                      </label>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+                          {persistedDetail?.fileUrl && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openDocPreview(
+                                  resolvedDocKey,
+                                  persistedDetail.namaDokumen,
+                                  persistedDetail,
+                                  false
+                                )
+                              }
+                              className="px-2.5 py-1 text-[11px] font-medium rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3]/15 transition-colors cursor-pointer"
+                            >
+                              Lihat &amp; Verifikasi
+                            </button>
+                          )}
+                          {persistedDetail && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleAdminDeleteDocument(
+                                  resolvedDocKey,
+                                  persistedDetail.namaDokumen,
+                                  false
+                                )
+                              }
+                              className="px-2.5 py-1 text-[11px] font-medium rounded-full text-[#D70015] dark:text-[#FF6961] bg-[#FF3B30]/10 hover:bg-[#FF3B30]/15 transition-colors cursor-pointer"
+                            >
+                              Hapus
+                            </button>
+                          )}
+                          <label className="ml-auto px-2.5 py-1 text-[11px] font-medium rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.14] transition-colors cursor-pointer">
+                            <span>{persistedDetail ? 'Ganti' : 'Unggah'}</span>
+                            <input
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png,.webp"
+                              disabled={isUploadingSlot}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) {
+                                  setOfficerFiles((prev) => ({ ...prev, [fileKey]: f.name }));
+                                  void handleAdminFileUpload(resolvedDocKey, slot.label, f, false);
+                                }
+                                e.target.value = '';
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
@@ -1895,10 +2082,11 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                 <div className="pt-1 flex justify-end">
                   <button
                     type="button"
-                    onClick={() => showToast(officer.toastText)}
-                    className={APPLE_PRIMARY_BTN_CLASS}
+                    disabled={savingPengurusRole === officer.roleTitle}
+                    onClick={() => void handleSavePengurus(officer.roleTitle, officer.value, officer.toastText)}
+                    className={`${APPLE_PRIMARY_BTN_CLASS} disabled:opacity-50`}
                   >
-                    {officer.saveLabel}
+                    {savingPengurusRole === officer.roleTitle ? 'Menyimpan...' : officer.saveLabel}
                   </button>
                 </div>
               </div>
@@ -2512,7 +2700,7 @@ export default function TinjauPengajuanPage({ params }: { params: Promise<{ id: 
                   rel="noopener noreferrer"
                   className="px-3 py-1.5 rounded-full bg-[#F5F5F7] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white font-medium hover:bg-black/[0.05]"
                 >
-                  Buka di Tab Baru &nearr;
+                  Buka di Tab Baru ↗
                 </a>
                 <a
                   href={`${previewDoc.detail.fileUrl}?download=1`}

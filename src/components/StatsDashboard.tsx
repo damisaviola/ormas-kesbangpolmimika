@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import RevealOnScroll from "@/components/animations/RevealOnScroll";
 import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
 
 interface StatsSummary {
@@ -56,7 +55,6 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
   return (
     <section id="statistik" className="py-16 sm:py-20 bg-white border-b border-black/[0.06]">
       <div className={PUBLIC_CONTAINER_CLASS}>
-        <RevealOnScroll animation="fade-up" duration={450}>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
             <div>
               <p className="text-[12px] font-medium text-[#0071E3] tracking-[0.01em] mb-1.5">
@@ -70,13 +68,11 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               Rekapitulasi langsung basis data Bakesbangpol Mimika.
             </p>
           </div>
-        </RevealOnScroll>
 
         {/* 3 Lightweight Apple Bento Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
           {/* Card 1: Total */}
-          <RevealOnScroll animation="fade-up" delay={40} duration={500} className="h-full">
-            <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
+          <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Total Organisasi</span>
               <span className="w-7 h-7 rounded-full bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center shrink-0">
@@ -102,12 +98,10 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               </div>
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Semua kategori organisasi</p>
             </div>
-            </div>
-          </RevealOnScroll>
+          </div>
 
           {/* Card 2: Dalam Proses */}
-          <RevealOnScroll animation="fade-up" delay={100} duration={500} className="h-full">
-            <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
+          <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Dalam Verifikasi</span>
               <span className="w-7 h-7 rounded-full bg-[#FF9F0A]/15 text-[#9A5B00] flex items-center justify-center shrink-0">
@@ -133,12 +127,10 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               </div>
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Validasi berkas &amp; lapangan</p>
             </div>
-            </div>
-          </RevealOnScroll>
+          </div>
 
           {/* Card 3: Resmi Aktif */}
-          <RevealOnScroll animation="fade-up" delay={160} duration={500} className="h-full">
-            <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 transition-colors duration-150 flex flex-col justify-between">
+          <div className="h-full bg-[#F5F5F7] hover:bg-[#EFEFF2] rounded-[22px] p-6 sm:p-7 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] font-medium text-[#6E6E73]">Resmi Terdaftar</span>
               <span className="w-7 h-7 rounded-full bg-[#34C759]/15 text-[#1B7A34] flex items-center justify-center shrink-0">
@@ -164,8 +156,7 @@ export default function StatsDashboard({ initialStats }: StatsDashboardProps) {
               </div>
               <p className="text-[12px] text-[#6E6E73] mt-2.5">Memiliki surat resmi aktif &amp; sah</p>
             </div>
-            </div>
-          </RevealOnScroll>
+          </div>
         </div>
       </div>
     </section>

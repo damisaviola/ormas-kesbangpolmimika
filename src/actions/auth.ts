@@ -170,7 +170,7 @@ export async function loginUserAction(payload: {
         id: adminUser.id,
         email: adminUser.email,
         nama: adminUser.nama,
-        role: adminUser.role,
+        role: 'superadmin',
         userType: 'admin',
       });
 
@@ -180,7 +180,7 @@ export async function loginUserAction(payload: {
           id: adminUser.id,
           nama: adminUser.nama,
           email: adminUser.email,
-          role: adminUser.role, // 'superadmin' | 'verifikator'
+          role: 'superadmin',
           nip: adminUser.nip,
           instansi: adminUser.instansi || 'Badan Kesbangpol Kabupaten Mimika',
           telepon: adminUser.telepon,

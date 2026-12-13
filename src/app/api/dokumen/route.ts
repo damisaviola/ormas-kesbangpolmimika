@@ -159,7 +159,6 @@ export async function PATCH(req: NextRequest) {
     });
 
     try {
-      const logId = `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const statusText =
         rawStatus === 'terverifikasi'
           ? 'Terverifikasi'
@@ -167,18 +166,17 @@ export async function PATCH(req: NextRequest) {
           ? 'Perlu Revisi'
           : 'Menunggu Verifikasi';
       const catatanSuffix = catatanRaw ? ` — Catatan: ${catatanRaw}` : '';
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO log_aktivitas (id, nama_ormas, ormas_id, pengajuan_id, user_email, aktivitas, pesan, oleh, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-        logId,
-        doc.ormas?.namaOrmas || doc.namaDokumen,
-        doc.ormasId,
-        pengajuanId || null,
-        doc.ormas?.emailResmi || null,
-        `Verifikasi Berkas: ${doc.namaDokumen}`,
-        `Status berkas "${doc.namaDokumen}" (${doc.namaFile || '-'}) ditetapkan menjadi ${statusText}${catatanSuffix}.`,
-        actorName
-      );
+      await prisma.logAktivitas.create({
+        data: {
+          namaOrmas: doc.ormas?.namaOrmas || doc.namaDokumen,
+          ormasId: doc.ormasId,
+          pengajuanId: pengajuanId || null,
+          userEmail: doc.ormas?.emailResmi || null,
+          aktivitas: `Verifikasi Berkas: ${doc.namaDokumen}`,
+          pesan: `Status berkas "${doc.namaDokumen}" (${doc.namaFile || '-'}) ditetapkan menjadi ${statusText}${catatanSuffix}.`,
+          oleh: actorName,
+        },
+      });
     } catch (logErr) {
       console.warn('Error logging document verification:', logErr);
     }
@@ -328,22 +326,20 @@ export async function DELETE(req: NextRequest) {
     // 3. Catat riwayat penghapusan berkas ke log_aktivitas
     const actor = actorName || (targetOrmas?.namaOrmas ?? 'Pemohon Ormas');
     const userEmailToLog = userEmail || targetOrmas?.emailResmi || null;
-    const logId = `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const logAktivitas = `Hapus Berkas: ${doc.namaDokumen}`;
     const logPesan = `Berkas "${doc.namaFile || doc.namaDokumen}" berhasil dihapus dari sistem oleh ${actor}.`;
 
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO log_aktivitas (id, nama_ormas, ormas_id, pengajuan_id, user_email, aktivitas, pesan, oleh, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      logId,
-      targetOrmas?.namaOrmas || doc.namaDokumen,
-      targetOrmas?.id || doc.ormasId || null,
-      pengajuanId || null,
-      userEmailToLog,
-      logAktivitas,
-      logPesan,
-      actor
-    );
+    await prisma.logAktivitas.create({
+      data: {
+        namaOrmas: targetOrmas?.namaOrmas || doc.namaDokumen,
+        ormasId: targetOrmas?.id || doc.ormasId || null,
+        pengajuanId: pengajuanId || null,
+        userEmail: userEmailToLog,
+        aktivitas: logAktivitas,
+        pesan: logPesan,
+        oleh: actor,
+      },
+    });
 
     const now = new Date();
     const dateStr = now.toLocaleDateString('id-ID', {

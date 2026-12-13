@@ -256,7 +256,7 @@ export async function POST(req: NextRequest) {
 
     await prisma.$executeRawUnsafe(
       `INSERT INTO notifikasi_sistem (id, judul, pesan, tipe, kategori, pengirim, peran_target, target_ormas, target_email, tautan, dibaca, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, NOW())`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, UTC_TIMESTAMP())`,
       notifId,
       title,
       message,

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import TableBadge from '@/components/dashboard/TableBadge';
+import MonitoringKegiatanPanel from '@/components/dashboard/MonitoringKegiatanPanel';
 import {
   AppleModal,
   APPLE_MODAL_BTN_PRIMARY,
@@ -40,6 +41,7 @@ function parseChecklist(raw: string | null): ChecklistState {
 }
 
 export default function MonitoringEvaluasiPage() {
+  const [activeTab, setActiveTab] = useState<'kegiatan' | 'lapangan'>('kegiatan');
   const [items, setItems] = useState<MonitoringItem[]>([]);
   const [ormasList, setOrmasList] = useState<RegisteredOrmas[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -241,35 +243,71 @@ export default function MonitoringEvaluasiPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-[22px] sm:text-[26px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.02em] leading-tight">
-            Monitoring Lapangan
+            {activeTab === 'kegiatan' ? 'Monitoring Laporan Kegiatan' : 'Monitoring Lapangan'}
           </h1>
           <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-            Jadwal kunjungan, hasil pemeriksaan, dan tindak lanjut Ormas.
+            {activeTab === 'kegiatan'
+              ? 'Pantau, tinjau, dan verifikasi laporan kegiatan yang dikirimkan oleh Ormas.'
+              : 'Jadwal kunjungan, hasil pemeriksaan, dan tindak lanjut lapangan Ormas.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Link
-            href="/dashboard/cetak?template=monitoring"
-            className="inline-flex items-center px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] transition-colors"
-          >
-            Cetak Laporan
-          </Link>
-          <button
-            type="button"
-            onClick={() => {
-              setFormError('');
-              setShowAddModal(true);
-            }}
-            className="inline-flex items-center px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-[#0071E3] hover:bg-[#0077ED] text-white transition-colors cursor-pointer"
-          >
-            + Tambah Monitoring
-          </button>
+          {activeTab === 'lapangan' && (
+            <>
+              <Link
+                href="/dashboard/cetak?template=monitoring"
+                className="inline-flex items-center px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] transition-colors"
+              >
+                Cetak Laporan
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError('');
+                  setShowAddModal(true);
+                }}
+                className="inline-flex items-center px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-[#0071E3] hover:bg-[#0077ED] text-white transition-colors cursor-pointer"
+              >
+                + Tambah Monitoring
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Toolbar with Inline Counts */}
-      <div className="p-3.5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Mode Switch: Monitoring Laporan Kegiatan vs Monitoring Lapangan */}
+      <div className="inline-flex items-center p-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
+        <button
+          type="button"
+          onClick={() => setActiveTab('kegiatan')}
+          className={`px-4 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
+            activeTab === 'kegiatan'
+              ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-xs'
+              : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+          }`}
+        >
+          Laporan Kegiatan Ormas
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('lapangan')}
+          className={`px-4 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
+            activeTab === 'lapangan'
+              ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-xs'
+              : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+          }`}
+        >
+          Monitoring Lapangan ({counts.total})
+        </button>
+      </div>
+
+      {activeTab === 'kegiatan' ? (
+        <MonitoringKegiatanPanel embedded />
+      ) : (
+        <>
+          {/* Toolbar with Inline Counts */}
+          <div className="p-3.5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.05] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {[
             { id: 'all', label: `Semua (${counts.total})` },
@@ -383,6 +421,8 @@ export default function MonitoringEvaluasiPage() {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* Modal Tambah Monitoring */}
       <AppleModal

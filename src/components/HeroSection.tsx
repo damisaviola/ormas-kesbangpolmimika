@@ -1,75 +1,76 @@
 import Image from "next/image";
 import Link from "next/link";
-import RevealOnScroll from "@/components/animations/RevealOnScroll";
 import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
 
 export default function HeroSection() {
   return (
     <section
       id="beranda"
-      className="relative w-full min-h-dvh flex items-center justify-center pt-24 sm:pt-32 pb-14 sm:pb-24 overflow-hidden border-b border-slate-800 bg-slate-950"
+      className="relative w-full pt-[68px] bg-white"
     >
-      {/* Background Image Pemda dengan Ambient Glow & Matte Overlay */}
-      <div className="absolute inset-0 z-0 w-full h-full">
+      {/* Full-Viewport Apple-Style Architectural Hero */}
+      <div className="relative w-full h-[calc(100dvh-70px)] min-h-[520px] flex items-center justify-center overflow-hidden bg-[#1D1D1F]">
         <Image
           src="/assets/pic/pemda.jpeg"
-          alt="Gedung Pemda Mimika"
+          alt="Gedung Pusat Pemerintahan Kantor Bupati Kabupaten Mimika"
           fill
           priority
           sizes="100vw"
-          quality={75}
-          className="object-cover object-center opacity-30"
+          quality={85}
+          className="object-cover object-center blur-[3px] scale-[1.03]"
         />
-        {/* Gradient Overlay untuk Kedalaman Visual yang Elegan */}
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/75 to-slate-950"></div>
-        {/* Lightweight Radial Soft Ambient Light */}
-        <div
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] sm:w-[850px] lg:w-[1150px] h-[350px] sm:h-[450px] pointer-events-none"
-          style={{
-            background: "radial-gradient(ellipse at center, rgba(37, 99, 235, 0.16) 0%, rgba(37, 99, 235, 0) 70%)",
-          }}
-        />
-      </div>
 
-      <div className={`relative z-10 ${PUBLIC_CONTAINER_CLASS} text-center space-y-6 sm:space-y-8`}>
-        {/* Main Hero Title - Apple Display Proportions */}
-        <RevealOnScroll animation="fade-up" duration={500} delay={80}>
-          <div className="space-y-4 sm:space-y-5">
-            <p className="text-[13px] sm:text-[15px] font-medium text-sky-200/90 tracking-[-0.01em]">
-              Badan Kesatuan Bangsa dan Politik Kabupaten Mimika
+        {/* Smooth Balanced Apple Keynote Scrim */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-black/40 to-black/50"
+        />
+
+        {/* Centered Apple Display Typography & Minimalist Merah-Putih CTAs */}
+        <div className={`relative z-10 ${PUBLIC_CONTAINER_CLASS} text-center`}>
+          <div className="max-w-3xl mx-auto space-y-4">
+            <p className="inline-flex items-center gap-2 text-[13px] sm:text-[14px] font-medium tracking-[-0.005em] text-white/90">
+              <span
+                className="inline-flex h-1.5 w-4 rounded-full overflow-hidden border border-white/40 shrink-0"
+                aria-hidden="true"
+              >
+                <span className="w-1/2 h-full bg-[#C8102E]" />
+                <span className="w-1/2 h-full bg-white" />
+              </span>
+              <span>Badan Kesatuan Bangsa dan Politik Kabupaten Mimika</span>
             </p>
-            <h1 className="text-[34px] sm:text-[48px] md:text-[56px] lg:text-[64px] xl:text-[72px] font-semibold tracking-[-0.036em] leading-[1.06] font-heading bg-gradient-to-r from-white via-sky-100 to-blue-200 bg-clip-text text-transparent">
+
+            <h1 className="text-[40px] sm:text-[54px] md:text-[62px] lg:text-[70px] font-semibold tracking-[-0.04em] leading-[1.04] font-heading text-white">
               MENOSIDAK KANDA
             </h1>
-            <p className="text-[15px] sm:text-[17px] md:text-[18px] lg:text-[19px] text-slate-300/95 leading-[1.6] max-w-3xl lg:max-w-4xl mx-auto font-normal tracking-[-0.01em]">
-              Mengoptimalkan pengelolaan data organisasi kemasyarakatan yang lengkap, akurat, mutakhir, aman, dan akuntabel.
+
+            <p className="text-[17px] sm:text-[19px] md:text-[21px] font-normal tracking-[-0.016em] leading-[1.45] text-white/88 max-w-2xl mx-auto">
+              Sistem Pengelolaan Data Organisasi Kemasyarakatan Kabupaten Mimika.
             </p>
           </div>
-        </RevealOnScroll>
 
-        {/* Action Buttons - Ringkas & Fokus */}
-        <RevealOnScroll animation="fade-up" duration={500} delay={150}>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 px-6 sm:px-7 py-3 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white font-medium text-[14px] sm:text-[15px] tracking-[-0.01em] transition-colors"
+              className="inline-flex items-center justify-center min-w-[138px] px-7 py-3 rounded-full bg-[#C8102E] hover:bg-[#B00E28] text-white font-medium text-[15px] tracking-[-0.01em]"
             >
-              <span>Masuk Aplikasi</span>
-              <svg className="w-4 h-4 text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-              </svg>
+              Login
             </Link>
 
             <Link
               href="/register"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 text-white font-medium text-[14px] sm:text-[15px] tracking-[-0.01em] border border-white/15 transition-colors"
+              className="inline-flex items-center justify-center min-w-[138px] px-7 py-3 rounded-full bg-white/95 hover:bg-white text-[#C8102E] font-medium text-[15px] tracking-[-0.01em] border border-white/70"
             >
-              <span>Buat Akun</span>
-              <span className="text-sky-300" aria-hidden="true">&rarr;</span>
+              Daftar
             </Link>
           </div>
-        </RevealOnScroll>
+        </div>
+      </div>
 
+      {/* Minimalist Merah-Putih Hairline Accent Divider */}
+      <div className="h-[2px] w-full flex border-b border-black/[0.06]" aria-hidden="true">
+        <span className="w-1/2 h-full bg-[#C8102E]" />
+        <span className="w-1/2 h-full bg-white" />
       </div>
     </section>
   );

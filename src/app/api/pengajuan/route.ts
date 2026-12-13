@@ -311,19 +311,17 @@ export async function POST(req: NextRequest) {
 
       // 7. Catat ke log_aktivitas
       try {
-        const logId = `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        await tx.$executeRawUnsafe(
-          `INSERT INTO log_aktivitas (id, nama_ormas, ormas_id, pengajuan_id, user_email, aktivitas, pesan, oleh, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-          logId,
-          ormas.namaOrmas,
-          ormas.id,
-          pengajuan.id,
-          resolvedEmail,
-          `Pendaftaran ${jenisPengajuan}`,
-          `No. Tiket: ${finalTicket} diajukan secara daring ke Bakesbangpol Kab. Mimika`,
-          targetUser?.nama || ormas.namaOrmas
-        );
+        await tx.logAktivitas.create({
+          data: {
+            namaOrmas: ormas.namaOrmas,
+            ormasId: ormas.id,
+            pengajuanId: pengajuan.id,
+            userEmail: resolvedEmail,
+            aktivitas: `Pendaftaran ${jenisPengajuan}`,
+            pesan: `No. Tiket: ${finalTicket} diajukan secara daring ke Bakesbangpol Kab. Mimika`,
+            oleh: targetUser?.nama || ormas.namaOrmas,
+          },
+        });
       } catch (logErr) {
         console.error('Error logging new submission activity:', logErr);
       }
@@ -349,7 +347,7 @@ export async function POST(req: NextRequest) {
         const notifId = `NTF-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         await tx.$executeRawUnsafe(
           `INSERT INTO notifikasi_sistem (id, judul, pesan, tipe, kategori, pengirim, peran_target, target_ormas, target_email, tautan, dibaca, created_at)
-           VALUES (?, ?, ?, 'info', 'pengajuan', ?, 'admin', ?, ?, ?, FALSE, NOW())`,
+           VALUES (?, ?, ?, 'info', 'pengajuan', ?, 'admin', ?, ?, ?, FALSE, UTC_TIMESTAMP())`,
           notifId,
           `Pengajuan Ormas Baru: ${ormas.namaOrmas}`,
           `Akun ${targetUser?.nama || resolvedEmail || ormas.namaOrmas} mengajukan pendaftaran organisasi (${finalTicket}).`,
@@ -467,6 +465,8 @@ export async function PATCH(req: NextRequest) {
       ? 'Aktif'
       : statusLower === 'ditolak'
       ? 'Ditolak'
+      : statusLower === 'bubar'
+      ? 'Bubar'
       : statusLower === 'revisi' || statusLower === 'ditangguhkan'
       ? 'Perlu Perbaikan'
       : 'Menunggu Verifikasi';
@@ -515,26 +515,26 @@ export async function PATCH(req: NextRequest) {
     });
 
     try {
-      const logId = `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const statusLabel = isApproved
         ? 'Disetujui'
         : statusLower === 'proses'
         ? 'Diproses'
         : statusLower === 'ditolak'
         ? 'Ditolak'
+        : statusLower === 'bubar'
+        ? 'Bubar'
         : nextStatus;
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO log_aktivitas (id, nama_ormas, ormas_id, pengajuan_id, user_email, aktivitas, pesan, oleh, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-        logId,
-        existing.ormas?.namaOrmas || existing.nomorTiket,
-        existing.ormasId,
-        existing.id,
-        existing.ormas?.emailResmi || null,
-        `Status Pengajuan: ${statusLabel}`,
-        nextCatatan || `Status pengajuan diubah menjadi ${statusLabel} oleh Bakesbangpol Mimika`,
-        nextPetugas || 'Bakesbangpol Mimika'
-      );
+      await prisma.logAktivitas.create({
+        data: {
+          namaOrmas: existing.ormas?.namaOrmas || existing.nomorTiket,
+          ormasId: existing.ormasId,
+          pengajuanId: existing.id,
+          userEmail: existing.ormas?.emailResmi || null,
+          aktivitas: `Status Pengajuan: ${statusLabel}`,
+          pesan: nextCatatan || `Status pengajuan diubah menjadi ${statusLabel} oleh Bakesbangpol Mimika`,
+          oleh: nextPetugas || 'Bakesbangpol Mimika',
+        },
+      });
     } catch (logErr) {
       console.error('Error recording log_aktivitas in pengajuan PATCH:', logErr);
     }

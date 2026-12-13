@@ -35,13 +35,7 @@ const ALLOWED_UPLOAD_MIMES = new Set([
 ]);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 
-export const STAFF_ROLES = [
-  'admin',
-  'superadmin',
-  'kepala_badan',
-  'kepala_bidang',
-  'verifikator',
-] as const;
+export const STAFF_ROLES = ['superadmin', 'admin'] as const;
 
 export const USER_ACCOUNT_STATUSES = ['menunggu', 'aktif', 'nonaktif'] as const;
 
@@ -56,6 +50,7 @@ export const PENGAJUAN_STATUSES = [
   'revisi',
   'ditangguhkan',
   'ditolak',
+  'bubar',
 ] as const;
 
 export const JENIS_PENGAJUAN_LIST = [
@@ -75,6 +70,7 @@ export const ORMAS_SKT_STATUSES = [
   'Ditolak',
   'Perlu Perbaikan',
   'Resmi',
+  'Bubar',
 ] as const;
 
 export const MONITORING_STATUSES = [
@@ -91,6 +87,20 @@ export const PEMBINAAN_TYPES = [
 ] as const;
 
 export const PEMBINAAN_STATUSES = ['diajukan', 'diproses', 'selesai'] as const;
+
+export const KEGIATAN_CATEGORIES = [
+  'Sosial & Kemanusiaan',
+  'Rapat / Musyawarah',
+  'Pelatihan & Edukasi',
+  'Keagamaan',
+  'Kebudayaan & Adat',
+  'Lingkungan Hidup',
+  'Kepemudaan & Olahraga',
+  'Kesehatan & Bencana',
+  'Lainnya',
+] as const;
+
+export const KEGIATAN_STATUSES = ['dilaporkan', 'diterima', 'perlu_perbaikan'] as const;
 
 export const JABATAN_TINGKAT = [
   'Utama',
@@ -2163,5 +2173,209 @@ export function validateCreateNotifInput(body: Record<string, unknown>): Validat
     targetOrmas,
     targetEmail,
     link,
+  });
+}
+
+function checkDokumentasiDataUrl(
+  v: ValidationCollector,
+  val: unknown
+): string | null | undefined {
+  if (val === undefined) return undefined;
+  if (val === null || val === '') return null;
+  if (typeof val !== 'string') {
+    v.addError('fotoDokumentasi', 'Format lampiran dokumentasi tidak valid.');
+    return null;
+  }
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 5_000_000) {
+    v.addError('fotoDokumentasi', 'Ukuran lampiran dokumentasi melebihi batas (maks. ~3.5 MB).');
+    return null;
+  }
+  const isAllowedData =
+    DATA_IMAGE_REGEX.test(trimmed) ||
+    /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/i.test(trimmed);
+  if (!isAllowedData) {
+    v.addError('fotoDokumentasi', 'Lampiran harus berupa gambar (PNG/JPG/WEBP) atau PDF.');
+    return null;
+  }
+  return trimmed;
+}
+
+/** 21. Laporan Kegiatan Ormas */
+export function validateCreateKegiatanInput(body: Record<string, unknown>): ValidationOutcome<{
+  ormasId: string | null;
+  namaOrmas: string | null;
+  userEmail: string | null;
+  judulKegiatan: string;
+  kategoriKegiatan: string;
+  tanggalKegiatan: string;
+  lokasi: string;
+  jumlahPeserta: number;
+  penanggungJawab: string | null;
+  deskripsi: string;
+  fotoDokumentasi: string | null;
+}> {
+  const v = new ValidationCollector();
+  const ormasId = checkString(v, 'ormasId', body.ormasId, 'ID Ormas', { max: 80 });
+  if (ormasId && !SAFE_ID_REGEX.test(ormasId)) v.addError('ormasId', 'ID Ormas tidak valid.');
+
+  const namaOrmas = checkString(v, 'namaOrmas', body.namaOrmas, 'Nama Ormas', { max: 180 });
+  const userEmail = checkEmail(v, 'userEmail', body.userEmail, 'Email pelapor');
+  const judulKegiatan = checkString(v, 'judulKegiatan', body.judulKegiatan, 'Judul kegiatan', {
+    required: true,
+    min: 3,
+    max: 200,
+  });
+  const kategoriKegiatan =
+    checkEnum(v, 'kategoriKegiatan', body.kategoriKegiatan, 'Kategori kegiatan', KEGIATAN_CATEGORIES, {
+      defaultVal: 'Sosial & Kemanusiaan',
+      caseInsensitive: true,
+    }) || 'Sosial & Kemanusiaan';
+  const tanggalKegiatan = checkCalendarDate(
+    v,
+    'tanggalKegiatan',
+    body.tanggalKegiatan,
+    'Tanggal kegiatan',
+    { required: true }
+  );
+  const lokasi = checkString(v, 'lokasi', body.lokasi, 'Lokasi pelaksanaan', {
+    required: true,
+    min: 2,
+    max: 300,
+  });
+  const jumlahPeserta = checkIntRange(v, 'jumlahPeserta', body.jumlahPeserta, 'Jumlah peserta', {
+    min: 0,
+    max: 100000,
+    defaultVal: 0,
+  });
+  const penanggungJawab = checkString(
+    v,
+    'penanggungJawab',
+    body.penanggungJawab,
+    'Penanggung jawab kegiatan',
+    { max: 150, allowDash: true }
+  );
+  const deskripsi = checkString(v, 'deskripsi', body.deskripsi, 'Ringkasan / uraian kegiatan', {
+    required: true,
+    min: 5,
+    max: 4000,
+  });
+  const fotoDokumentasi = checkDokumentasiDataUrl(v, body.fotoDokumentasi) ?? null;
+
+  return v.result({
+    ormasId,
+    namaOrmas,
+    userEmail,
+    judulKegiatan: judulKegiatan || '',
+    kategoriKegiatan,
+    tanggalKegiatan: tanggalKegiatan || '',
+    lokasi: lokasi || '',
+    jumlahPeserta,
+    penanggungJawab,
+    deskripsi: deskripsi || '',
+    fotoDokumentasi,
+  });
+}
+
+export function validateUpdateKegiatanInput(body: Record<string, unknown>): ValidationOutcome<{
+  id: string;
+  judulKegiatan?: string;
+  kategoriKegiatan?: string;
+  tanggalKegiatan?: string;
+  lokasi?: string;
+  jumlahPeserta?: number;
+  penanggungJawab?: string | null;
+  deskripsi?: string;
+  fotoDokumentasi?: string | null;
+  status?: 'dilaporkan' | 'diterima' | 'perlu_perbaikan';
+  catatanVerifikator?: string | null;
+}> {
+  const v = new ValidationCollector();
+  const id = checkString(v, 'id', body.id, 'ID laporan kegiatan', { required: true, max: 80 });
+  if (id && !SAFE_ID_REGEX.test(id)) v.addError('id', 'Format ID laporan tidak valid.');
+
+  const judulKegiatan =
+    body.judulKegiatan !== undefined
+      ? checkString(v, 'judulKegiatan', body.judulKegiatan, 'Judul kegiatan', {
+          required: true,
+          min: 3,
+          max: 200,
+        }) || undefined
+      : undefined;
+  const kategoriKegiatan =
+    body.kategoriKegiatan !== undefined
+      ? checkEnum(
+          v,
+          'kategoriKegiatan',
+          body.kategoriKegiatan,
+          'Kategori kegiatan',
+          KEGIATAN_CATEGORIES,
+          { caseInsensitive: true }
+        )
+      : undefined;
+  const tanggalKegiatan =
+    body.tanggalKegiatan !== undefined
+      ? checkCalendarDate(v, 'tanggalKegiatan', body.tanggalKegiatan, 'Tanggal kegiatan', {
+          required: true,
+        }) || undefined
+      : undefined;
+  const lokasi =
+    body.lokasi !== undefined
+      ? checkString(v, 'lokasi', body.lokasi, 'Lokasi pelaksanaan', {
+          required: true,
+          min: 2,
+          max: 300,
+        }) || undefined
+      : undefined;
+  const jumlahPeserta =
+    body.jumlahPeserta !== undefined
+      ? checkIntRange(v, 'jumlahPeserta', body.jumlahPeserta, 'Jumlah peserta', {
+          min: 0,
+          max: 100000,
+          defaultVal: 0,
+        })
+      : undefined;
+  const penanggungJawab =
+    body.penanggungJawab !== undefined
+      ? checkString(v, 'penanggungJawab', body.penanggungJawab, 'Penanggung jawab', {
+          max: 150,
+          allowDash: true,
+        })
+      : undefined;
+  const deskripsi =
+    body.deskripsi !== undefined
+      ? checkString(v, 'deskripsi', body.deskripsi, 'Ringkasan kegiatan', {
+          required: true,
+          min: 5,
+          max: 4000,
+        }) || undefined
+      : undefined;
+  const fotoDokumentasi = checkDokumentasiDataUrl(v, body.fotoDokumentasi);
+  const status =
+    body.status !== undefined
+      ? checkEnum(v, 'status', body.status, 'Status laporan', KEGIATAN_STATUSES, {
+          required: true,
+        })
+      : undefined;
+  const catatanVerifikator =
+    body.catatanVerifikator !== undefined
+      ? checkString(v, 'catatanVerifikator', body.catatanVerifikator, 'Catatan verifikator', {
+          max: 1500,
+        })
+      : undefined;
+
+  return v.result({
+    id: id || '',
+    judulKegiatan,
+    kategoriKegiatan,
+    tanggalKegiatan,
+    lokasi,
+    jumlahPeserta,
+    penanggungJawab,
+    deskripsi,
+    fotoDokumentasi,
+    status,
+    catatanVerifikator,
   });
 }

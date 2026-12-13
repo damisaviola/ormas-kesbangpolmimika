@@ -376,12 +376,16 @@ export function resolveNotificationLink(
     if (currentRole === 'admin' && link.startsWith('/dashboard-ormas')) {
       if (link.includes('organisasi')) {
         link = '/dashboard/organisasi';
+      } else if (link.includes('kegiatan')) {
+        link = '/dashboard/monitoring';
       } else {
         link = '/dashboard/pengajuan';
       }
     } else if (currentRole === 'ormas' && link.startsWith('/dashboard') && !link.startsWith('/dashboard-ormas')) {
       if (link.includes('organisasi')) {
         link = '/dashboard-ormas/organisasi';
+      } else if (link.includes('kegiatan')) {
+        link = '/dashboard-ormas/kegiatan';
       } else if (link.includes('kalender')) {
         link = '/dashboard-ormas/kalender';
       } else {
@@ -432,6 +436,9 @@ export function resolveNotificationLink(
     ) {
       return '/dashboard/kalender';
     }
+    if (titleLower.includes('kegiatan') || msgLower.includes('kegiatan')) {
+      return '/dashboard/monitoring';
+    }
     if (titleLower.includes('pengguna') || titleLower.includes('user') || msgLower.includes('akun')) {
       return '/dashboard/database/pengguna';
     }
@@ -466,6 +473,9 @@ export function resolveNotificationLink(
     }
     if (titleLower.includes('panduan') || msgLower.includes('panduan')) {
       return '/dashboard-ormas/panduan';
+    }
+    if (titleLower.includes('kegiatan') || msgLower.includes('kegiatan')) {
+      return '/dashboard-ormas/kegiatan';
     }
     if (titleLower.includes('profil') || String(category) === 'profil') {
       return '/dashboard-ormas/profil';

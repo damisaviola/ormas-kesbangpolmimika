@@ -55,6 +55,7 @@ export default function DocumentChecklistCard({
   const isDocVerified = statusMeta.status === 'terverifikasi';
   const isNeedsRevision = statusMeta.status === 'perlu_revisi';
   const hasFile = Boolean(detail && fileUrl);
+  const canVerify = hasFile || isUploaded;
 
   return (
     <div
@@ -248,15 +249,26 @@ export default function DocumentChecklistCard({
 
         <button
           type="button"
-          disabled={isVerifying}
+          disabled={isVerifying || !canVerify}
           onClick={onToggleVerify}
-          className={`w-full sm:w-auto px-4 py-2 text-[12px] font-medium rounded-full transition-colors inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50 ${
-            isDocVerified
-              ? 'bg-[#34C759] hover:bg-[#2EB850] text-white'
-              : 'bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#2094FF] text-white'
+          title={
+            !canVerify
+              ? 'Berkas belum diunggah oleh pemohon'
+              : isDocVerified
+              ? 'Batalkan status terverifikasi'
+              : 'Tandai berkas terverifikasi'
+          }
+          className={`w-full sm:w-auto px-4 py-2 text-[12px] font-medium rounded-full transition-colors inline-flex items-center justify-center gap-1.5 shrink-0 ${
+            !canVerify
+              ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[#86868B] dark:text-[#8E8E93] cursor-not-allowed'
+              : isDocVerified
+              ? 'bg-[#34C759] hover:bg-[#2EB850] text-white cursor-pointer disabled:opacity-50'
+              : 'bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#2094FF] text-white cursor-pointer disabled:opacity-50'
           }`}
         >
-          {isDocVerified ? (
+          {!canVerify ? (
+            <span>Belum Diunggah</span>
+          ) : isDocVerified ? (
             <>
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />

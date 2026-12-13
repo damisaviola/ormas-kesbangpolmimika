@@ -132,6 +132,13 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
           url: '/dashboard-ormas/organisasi',
         },
         {
+          id: 'm-kegiatan-ormas',
+          category: 'Menu',
+          title: 'Laporan Kegiatan Ormas',
+          subtitle: 'Catat dan kirim laporan kegiatan organisasi',
+          url: '/dashboard-ormas/kegiatan',
+        },
+        {
           id: 'm-panduan',
           category: 'Menu',
           title: 'Panduan & Syarat Pendaftaran',
@@ -175,6 +182,13 @@ export default function HeaderSearchBar({ mode = 'admin' }: HeaderSearchBarProps
         title: 'Jadwal & Masa Berlaku',
         subtitle: 'Pemantauan masa berlaku izin Ormas',
         url: '/dashboard/kalender',
+      },
+      {
+        id: 'm-kegiatan-admin',
+        category: 'Menu',
+        title: 'Laporan Kegiatan Ormas',
+        subtitle: 'Pantau dan tinjau laporan kegiatan dari Ormas',
+        url: '/dashboard/monitoring',
       },
     ];
   }, [mode]);

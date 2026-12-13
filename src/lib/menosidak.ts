@@ -7,9 +7,9 @@ export interface MimikaDistrictInfo {
   svgY: number;
 }
 
-/** Shared full-width responsive horizontal gutter for desktop and mobile landing/public pages. */
+/** Shared centered editorial container for desktop and mobile landing/public pages. */
 export const PUBLIC_CONTAINER_CLASS =
-  'w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20';
+  'w-full max-w-[1060px] mx-auto px-4 sm:px-6';
 
 export const MIMIKA_DISTRICTS: MimikaDistrictInfo[] = [
   { name: 'Mimika Baru', wilayah: 'Perkotaan & Sentral', lat: -4.5481, lng: 136.8899, svgX: 465, svgY: 360 },
@@ -76,6 +76,12 @@ const DOKUMEN_TITLE_TO_KEY: ReadonlyArray<[string, { key: string; isSurat: boole
   ['dokumen program kerja', { key: 'program', isSurat: false }],
   ['dokumen bukti kepemilikan', { key: 'kepemilikan', isSurat: false }],
   ['dokumen susunan pengurus', { key: 'susunan', isSurat: false }],
+  ['foto ktp ketua', { key: 'ktp_ketua', isSurat: false }],
+  ['scan ktp ketua', { key: 'ktp_ketua', isSurat: false }],
+  ['foto ktp sekretaris', { key: 'ktp_sekretaris', isSurat: false }],
+  ['scan ktp sekretaris', { key: 'ktp_sekretaris', isSurat: false }],
+  ['foto ktp bendahara', { key: 'ktp_bendahara', isSurat: false }],
+  ['scan ktp bendahara', { key: 'ktp_bendahara', isSurat: false }],
   ['surat permohonan pendaftaran', { key: 'permohonan', isSurat: true }],
   ['surat permohonan', { key: 'permohonan', isSurat: true }],
   ['surat keterangan domisili', { key: 'domisili', isSurat: true }],
@@ -449,44 +455,32 @@ export function evaluatePemutakhiranStatus(params: {
 }
 
 // -------------------------------------------------------------
-// RBAC 5 Peran MENOSIDAK KANDA (Spesifikasi 1.10)
+// RBAC MENOSIDAK KANDA (Superadmin Akses Penuh & Pengurus Ormas)
 // -------------------------------------------------------------
-export type AppUserRole =
-  | 'superadmin'
-  | 'kepala_badan'
-  | 'kepala_bidang'
-  | 'verifikator'
-  | 'admin_ormas';
+export type AppUserRole = 'superadmin' | 'admin_ormas';
 
 export const APP_ROLE_LABELS: Record<string, string> = {
-  superadmin: 'Admin Aplikasi',
-  kepala_badan: 'Kepala Badan',
-  kepala_bidang: 'Kepala Bidang',
-  verifikator: 'Operator / Petugas Ormas',
+  superadmin: 'Superadmin',
+  admin: 'Superadmin',
   admin_ormas: 'Pengurus Ormas',
-  admin: 'Admin Aplikasi',
   pengguna: 'Pengurus Ormas',
 };
 
 export function getRoleDisplayName(role?: string | null): string {
-  if (!role) return 'Petugas';
+  if (!role) return 'Superadmin';
   return APP_ROLE_LABELS[role] || role;
 }
 
 export function isKesbangpolStaffRole(role?: string | null): boolean {
-  return ['superadmin', 'kepala_badan', 'kepala_bidang', 'verifikator', 'admin'].includes(
-    (role || '').toLowerCase()
-  );
+  return ['superadmin', 'admin'].includes((role || '').toLowerCase());
 }
 
 export function canManageUsersAndSettings(role?: string | null): boolean {
-  return ['superadmin', 'kepala_badan', 'admin'].includes((role || '').toLowerCase());
+  return ['superadmin', 'admin'].includes((role || '').toLowerCase());
 }
 
 export function canPrintOfficialSkt(role?: string | null): boolean {
-  return ['superadmin', 'kepala_badan', 'kepala_bidang', 'verifikator', 'admin'].includes(
-    (role || '').toLowerCase()
-  );
+  return ['superadmin', 'admin'].includes((role || '').toLowerCase());
 }
 
 /**

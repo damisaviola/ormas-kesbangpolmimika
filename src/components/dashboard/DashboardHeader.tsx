@@ -95,6 +95,7 @@ export default function DashboardHeader() {
       if (seg === 'peta') label = 'Peta Sebaran';
       if (seg === 'monitoring') label = 'Monitoring';
       if (seg === 'pembinaan') label = 'Pembinaan';
+      if (seg === 'kegiatan') label = 'Laporan Kegiatan';
       if (seg === 'cetak') label = 'Cetak';
       if (seg === 'pengaturan') label = 'Pengaturan';
       if (seg === 'kalender') label = 'Jadwal Masa Berlaku';

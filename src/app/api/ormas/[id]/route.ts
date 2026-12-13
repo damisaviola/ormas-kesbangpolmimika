@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { calculateKelengkapanOrmas, resolveDistrictInfo } from '@/lib/menosidak';
+import {
+  calculateKelengkapanOrmas,
+  isKesbangpolStaffRole,
+  resolveDistrictInfo,
+} from '@/lib/menosidak';
+import { getServerSession } from '@/lib/session';
 import { validateSafeId, validationErrorResponse } from '@/lib/validation';
 
 export async function GET(
@@ -214,6 +219,88 @@ export async function GET(
     console.error('Error fetching ormas detail:', message);
     return NextResponse.json(
       { success: false, message: 'Gagal memuat detail Ormas.', error: message },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession();
+    if (!session || !isKesbangpolStaffRole(session.role)) {
+      return NextResponse.json(
+        { success: false, message: 'Hanya Superadmin yang berwenang menghapus data organisasi.' },
+        { status: 403 }
+      );
+    }
+
+    const { id } = await context.params;
+    const validId = validateSafeId(id, 'ID Ormas');
+    if (!validId.ok) {
+      return validationErrorResponse(validId.errors);
+    }
+    const ormasId = validId.data;
+
+    const existing = await prisma.ormas.findUnique({
+      where: { id: ormasId },
+      select: { id: true, namaOrmas: true, singkatan: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { success: false, message: 'Data organisasi tidak ditemukan.' },
+        { status: 404 }
+      );
+    }
+
+    // Bersihkan relasi tabel runtime / tautan akun opsional sebelum menghapus record utama
+    try {
+      await prisma.$executeRaw`DELETE FROM kegiatan_ormas WHERE ormas_id = ${ormasId}`;
+    } catch {
+      // Tabel kegiatan_ormas mungkin belum dibuat
+    }
+    try {
+      await prisma.$executeRaw`DELETE FROM notifikasi_sistem WHERE ormas_id = ${ormasId}`;
+    } catch {
+      // Tabel notifikasi_sistem mungkin belum dibuat
+    }
+    try {
+      await prisma.$executeRaw`UPDATE user_pengajuan SET ormas_id = NULL WHERE ormas_id = ${ormasId}`;
+    } catch {
+      // Kolom opsional ormas_id mungkin belum tersedia
+    }
+
+    await prisma.ormas.delete({
+      where: { id: ormasId },
+    });
+
+    try {
+      await prisma.logAktivitas.create({
+        data: {
+          namaOrmas: existing.namaOrmas,
+          ormasId: existing.id,
+          userEmail: session.email,
+          aktivitas: 'Hapus Data Organisasi',
+          pesan: `Organisasi "${existing.namaOrmas}"${existing.singkatan ? ` (${existing.singkatan})` : ''} dihapus permanen oleh ${session.nama || 'Superadmin'}.`,
+          oleh: session.nama || 'Superadmin',
+        },
+      });
+    } catch {
+      // Abaikan kegagalan log agar penghapusan tetap sukses
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `Organisasi "${existing.namaOrmas}" berhasil dihapus.`,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Error deleting ormas:', message);
+    return NextResponse.json(
+      { success: false, message: 'Gagal menghapus data organisasi.', error: message },
       { status: 500 }
     );
   }

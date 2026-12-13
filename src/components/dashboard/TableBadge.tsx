@@ -14,6 +14,7 @@ export default function TableBadge({ status, label }: TableBadgeProps) {
       case 'disetujui':
       case 'resmi':
       case 'aktif':
+      case 'diterima':
         return {
           pill: 'bg-[#34C759]/12 text-[#1D8A38] dark:bg-[#30D158]/15 dark:text-[#30D158]',
           dot: 'bg-[#34C759] dark:bg-[#30D158]',
@@ -21,12 +22,17 @@ export default function TableBadge({ status, label }: TableBadgeProps) {
       case 'proses':
       case 'diajukan':
       case 'perpanjangan':
+      case 'revisi':
+      case 'perlu_revisi':
+      case 'perlu_perbaikan':
+      case 'ditangguhkan':
         return {
           pill: 'bg-[#FF9F0A]/12 text-[#B26A00] dark:bg-[#FF9F0A]/15 dark:text-[#FFB340]',
           dot: 'bg-[#FF9F0A]',
         };
       case 'menunggu':
       case 'disiapkan':
+      case 'dilaporkan':
         return {
           pill: 'bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]',
           dot: 'bg-[#0071E3] dark:bg-[#0A84FF]',

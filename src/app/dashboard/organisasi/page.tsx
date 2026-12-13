@@ -6,6 +6,7 @@ import TableBadge from '@/components/dashboard/TableBadge';
 import QrCodeSvg from '@/components/dashboard/QrCodeSvg';
 import {
   AppleModal,
+  AppleConfirmModal,
   APPLE_MODAL_INPUT,
   APPLE_MODAL_SELECT,
   APPLE_MODAL_LABEL,
@@ -52,6 +53,10 @@ export default function OrganisasiPage() {
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
 
+  // Delete Ormas Confirm State
+  const [selectedOrmasForDelete, setSelectedOrmasForDelete] = useState<RegisteredOrmas | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   // Add Ormas Modal State
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSavingNew, setIsSavingNew] = useState(false);
@@ -81,6 +86,34 @@ export default function OrganisasiPage() {
       console.error('Failed to load ormas from API:', err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleConfirmDeleteOrmas = async () => {
+    if (!selectedOrmasForDelete || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/ormas/${encodeURIComponent(selectedOrmasForDelete.id)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setOrmasData((prev) => prev.filter((item) => item.id !== selectedOrmasForDelete.id));
+        if (selectedOrmasForDetail?.id === selectedOrmasForDelete.id) {
+          setSelectedOrmasForDetail(null);
+        }
+        setToastMsg(json.message || `Organisasi "${selectedOrmasForDelete.namaOrmas}" berhasil dihapus.`);
+        setTimeout(() => setToastMsg(null), 3500);
+        setSelectedOrmasForDelete(null);
+      } else {
+        setToastMsg(json.message || 'Gagal menghapus data organisasi.');
+        setTimeout(() => setToastMsg(null), 3500);
+      }
+    } catch {
+      setToastMsg('Gagal menghubungkan ke server saat menghapus organisasi.');
+      setTimeout(() => setToastMsg(null), 3500);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -585,20 +618,34 @@ export default function OrganisasiPage() {
                       <p className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">{item.telepon}</p>
                       <p className="truncate max-w-[140px]">{item.email}</p>
                     </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedOrmasForDetail(item);
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3]/[0.08] dark:hover:bg-[#0A84FF]/[0.15] rounded-full transition-colors cursor-pointer"
-                        title="Lihat Detail Profil Organisasi"
-                      >
-                        <span>Detail</span>
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedOrmasForDetail(item);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3]/[0.08] dark:hover:bg-[#0A84FF]/[0.15] rounded-full transition-colors cursor-pointer"
+                          title="Lihat Detail Profil Organisasi"
+                        >
+                          <span>Detail</span>
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5l7 7-7 7" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedOrmasForDelete(item);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#D70015] dark:text-[#FF6961] hover:bg-[#FF3B30]/[0.10] dark:hover:bg-[#FF453A]/[0.18] rounded-full transition-colors cursor-pointer"
+                          title={`Hapus ${item.namaOrmas}`}
+                        >
+                          <span>Hapus</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                   );
@@ -658,6 +705,13 @@ export default function OrganisasiPage() {
         footer={
           selectedOrmasForDetail ? (
             <>
+              <button
+                type="button"
+                onClick={() => setSelectedOrmasForDelete(selectedOrmasForDetail)}
+                className="px-4 py-2 rounded-full text-[13px] font-medium text-[#D70015] dark:text-[#FF6961] bg-[#FF3B30]/[0.08] hover:bg-[#FF3B30]/[0.15] transition-colors w-full sm:w-auto cursor-pointer"
+              >
+                Hapus Organisasi
+              </button>
               <button
                 type="button"
                 onClick={() =>
@@ -776,7 +830,7 @@ export default function OrganisasiPage() {
                   target="_blank"
                   className="text-[11px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline"
                 >
-                  Halaman Verifikasi QR &nearr;
+                  Halaman Verifikasi QR ↗
                 </Link>
               </div>
 
@@ -1080,6 +1134,28 @@ export default function OrganisasiPage() {
           </div>
         </div>
       </AppleModal>
+
+      {/* Konfirmasi Hapus Organisasi */}
+      <AppleConfirmModal
+        isOpen={Boolean(selectedOrmasForDelete)}
+        onClose={() => {
+          if (!isDeleting) setSelectedOrmasForDelete(null);
+        }}
+        onConfirm={handleConfirmDeleteOrmas}
+        tone="danger"
+        loading={isDeleting}
+        loadingLabel="Menghapus..."
+        title="Hapus Data Organisasi?"
+        description={
+          selectedOrmasForDelete
+            ? isDeleting
+              ? `Sedang menghapus "${selectedOrmasForDelete.namaOrmas}" beserta seluruh data terkait dari database...`
+              : `Organisasi "${selectedOrmasForDelete.namaOrmas}" beserta seluruh data pengurus, dokumen persyaratan, pengajuan, monitoring, pembinaan, dan laporan kegiatan terkait akan dihapus permanen dari database.`
+            : ''
+        }
+        confirmLabel="Hapus Permanen"
+        cancelLabel="Batal"
+      />
     </div>
   );
 }

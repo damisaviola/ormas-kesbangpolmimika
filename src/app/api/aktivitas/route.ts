@@ -120,22 +120,20 @@ export async function POST(req: NextRequest) {
     const { namaOrmas, userEmail, pengajuanId, ormasId, aktivitas, pesan, oleh: cleanOleh } =
       validated.data;
 
-    const logId = `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO log_aktivitas (id, nama_ormas, ormas_id, pengajuan_id, user_email, aktivitas, pesan, oleh, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      logId,
-      namaOrmas,
-      ormasId,
-      pengajuanId,
-      userEmail,
-      aktivitas,
-      pesan,
-      cleanOleh
-    );
-
     const now = new Date();
+    const createdLog = await prisma.logAktivitas.create({
+      data: {
+        namaOrmas,
+        ormasId,
+        pengajuanId,
+        userEmail,
+        aktivitas,
+        pesan,
+        oleh: cleanOleh,
+        createdAt: now,
+      },
+    });
+
     const dateStr = now.toLocaleDateString('id-ID', {
       day: '2-digit',
       month: '2-digit',
@@ -148,13 +146,13 @@ export async function POST(req: NextRequest) {
     });
 
     const newLogItem = {
-      id: logId,
+      id: createdLog.id,
       timestamp: `${dateStr} ${timeStr}`,
       aktivitas,
       pesan,
       oleh: cleanOleh,
       namaOrmas,
-      createdAt: now.toISOString(),
+      createdAt: createdLog.createdAt.toISOString(),
     };
 
     return NextResponse.json({

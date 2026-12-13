@@ -107,6 +107,7 @@ model Ormas {
   pengajuan         Pengajuan[]
   monitoring        MonitoringOrmas[]
   pembinaan         PembinaanOrmas[]
+  kegiatan          KegiatanOrmas[]
 
   @@map("ormas")
 }
@@ -348,4 +349,31 @@ model PengaturanAplikasi {
   updatedAt           DateTime @updatedAt @map("updated_at")
 
   @@map("pengaturan_aplikasi")
+}
+
+// -------------------------------------------------------------
+// 14. Laporan Kegiatan Organisasi Kemasyarakatan (Input Ormas)
+// -------------------------------------------------------------
+model KegiatanOrmas {
+  id                 String   @id @default(uuid())
+  ormasId            String   @map("ormas_id")
+  namaOrmas          String   @map("nama_ormas")
+  userEmail          String?  @map("user_email")
+  judulKegiatan      String   @map("judul_kegiatan")
+  kategoriKegiatan   String   @map("kategori_kegiatan")
+  tanggalKegiatan    String   @map("tanggal_kegiatan")
+  lokasi             String   @db.Text
+  jumlahPeserta      Int      @default(0) @map("jumlah_peserta")
+  penanggungJawab    String?  @map("penanggung_jawab")
+  deskripsi          String   @db.Text
+  fotoDokumentasi    String?  @map("foto_dokumentasi") @db.LongText
+  status             String   @default("dilaporkan") // "dilaporkan" | "diterima" | "perlu_perbaikan"
+  catatanVerifikator String?  @map("catatan_verifikator") @db.Text
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  ormas              Ormas    @relation(fields: [ormasId], references: [id], onDelete: Cascade)
+
+  @@index([ormasId], map: "idx_kegiatan_ormas_id")
+  @@map("kegiatan_ormas")
 }

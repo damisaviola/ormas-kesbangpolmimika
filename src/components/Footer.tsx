@@ -1,13 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import RevealOnScroll from "@/components/animations/RevealOnScroll";
 import DynamicFooterContact from "@/components/DynamicFooterContact";
 import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
 
 export default function Footer() {
   return (
     <footer id="kontak" className="bg-white text-[#6E6E73] border-t border-black/[0.08] py-12 sm:py-14">
-      <RevealOnScroll animation="fade-up" duration={450} threshold={0.05}>
         <div className={`${PUBLIC_CONTAINER_CLASS} space-y-8 text-[13px]`}>
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-8 pb-8 border-b border-black/[0.08]">
             <div className="flex items-start gap-3.5">
@@ -16,14 +14,21 @@ export default function Footer() {
                 alt="Lambang Kabupaten Mimika"
                 width={36}
                 height={36}
-                className="h-9 w-auto object-contain shrink-0 mt-0.5"
+                className="h-9 w-9 object-contain shrink-0 mt-0.5"
+              />
+              <Image
+                src="/assets/pic/logo_kesbangpol.jpeg"
+                alt="Logo Kesbangpol Kabupaten Mimika"
+                width={36}
+                height={36}
+                className="h-9 w-9 rounded-lg object-contain bg-black shrink-0 mt-0.5 ring-1 ring-black/10"
               />
               <Image
                 src="/assets/pic/meno_adapted.png"
                 alt="Logo MENOSIDAK KANDA"
                 width={36}
                 height={36}
-                className="h-9 w-auto object-contain shrink-0 mt-0.5"
+                className="h-9 w-9 object-contain shrink-0 mt-0.5"
               />
               <div className="space-y-0.5">
                 <p className="text-[14px] font-semibold text-[#1D1D1F] tracking-[-0.015em] font-heading">
@@ -65,7 +70,6 @@ export default function Footer() {
             </div>
           </div>
         </div>
-      </RevealOnScroll>
     </footer>
   );
 }

@@ -343,6 +343,12 @@ export default function OrmasBerandaPage() {
                 Tanda Terima
               </button>
               <Link
+                href="/dashboard-ormas/kegiatan"
+                className="px-4 py-2 rounded-full text-[13px] font-medium bg-white dark:bg-[#1C1C1E] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-colors"
+              >
+                Laporan Kegiatan
+              </Link>
+              <Link
                 href="/dashboard-ormas/organisasi"
                 className="px-4 py-2 rounded-full text-[13px] font-medium bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] text-white transition-colors"
               >

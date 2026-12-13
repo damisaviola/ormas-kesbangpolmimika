@@ -199,7 +199,6 @@ export async function POST(req: NextRequest) {
     // 5. Catat otomatis riwayat ke tabel log_aktivitas
     let activityLogData = null;
     try {
-      const logId = `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const logAktivitas = isReplacing ? `Ganti Berkas: ${title}` : `Unggah Dokumen: ${title}`;
       const logPesan = isReplacing
         ? `Berkas lama "${oldFileName}" diganti dengan "${file.name}" (dikompres ${savingsRatio}% hemat, dari ${originalSizeFormatted} menjadi ${compressedSizeFormatted})`
@@ -207,18 +206,17 @@ export async function POST(req: NextRequest) {
       const logOleh = actorNameParam || targetOrmas.namaOrmas || 'Pemohon Ormas';
       const userEmailToLog = userEmailParam || targetOrmas.emailResmi || null;
 
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO log_aktivitas (id, nama_ormas, ormas_id, pengajuan_id, user_email, aktivitas, pesan, oleh, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-        logId,
-        targetOrmas.namaOrmas || null,
-        targetOrmas.id || null,
-        pengajuanIdParam || null,
-        userEmailToLog,
-        logAktivitas,
-        logPesan,
-        logOleh
-      );
+      await prisma.logAktivitas.create({
+        data: {
+          namaOrmas: targetOrmas.namaOrmas || null,
+          ormasId: targetOrmas.id || null,
+          pengajuanId: pengajuanIdParam || null,
+          userEmail: userEmailToLog,
+          aktivitas: logAktivitas,
+          pesan: logPesan,
+          oleh: logOleh,
+        },
+      });
 
       const now = new Date();
       const dateStr = now.toLocaleDateString('id-ID', {

@@ -55,16 +55,25 @@ export default function AuthSplitLayout({
                 width={40}
                 height={40}
                 priority
-                className="h-10 w-auto object-contain"
+                className="h-10 w-10 object-contain shrink-0"
+              />
+              <span className="h-7 w-px bg-white/20" aria-hidden="true" />
+              <Image
+                src="/assets/pic/logo_kesbangpol.jpeg"
+                alt="Logo Kesbangpol Kabupaten Mimika"
+                width={40}
+                height={40}
+                priority
+                className="h-10 w-10 rounded-xl object-contain bg-black shrink-0 ring-1 ring-white/20"
               />
               <span className="h-7 w-px bg-white/20" aria-hidden="true" />
               <Image
                 src="/assets/pic/meno_adapted.png"
-                alt="Logo Bakesbangpol Mimika"
+                alt="Logo MENOSIDAK KANDA"
                 width={40}
                 height={40}
                 priority
-                className="h-10 w-auto object-contain"
+                className="h-10 w-10 object-contain shrink-0"
               />
             </div>
 
@@ -86,22 +95,30 @@ export default function AuthSplitLayout({
       <main className="lg:col-span-6 flex flex-col justify-between px-6 py-6 sm:px-10 sm:py-8 lg:px-14 lg:py-12 xl:px-20 2xl:px-24 bg-white dark:bg-[#000000]">
         {/* Mobile Header */}
         <header className="flex lg:hidden items-center justify-between">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Image
               src="/assets/pic/logo_kabupatenmimika_removebg.png"
               alt="Lambang Kabupaten Mimika"
               width={32}
               height={32}
               priority
-              className="h-8 w-auto object-contain"
+              className="h-8 w-8 object-contain shrink-0"
             />
             <Image
-              src="/assets/pic/meno_adapted.png"
-              alt="Logo Bakesbangpol Mimika"
+              src="/assets/pic/logo_kesbangpol.jpeg"
+              alt="Logo Kesbangpol Kabupaten Mimika"
               width={32}
               height={32}
               priority
-              className="h-8 w-auto object-contain"
+              className="h-8 w-8 rounded-lg object-contain bg-black shrink-0 ring-1 ring-black/10"
+            />
+            <Image
+              src="/assets/pic/meno_adapted.png"
+              alt="Logo MENOSIDAK KANDA"
+              width={32}
+              height={32}
+              priority
+              className="h-8 w-8 object-contain shrink-0"
             />
             <span className="text-[13px] font-semibold tracking-[-0.015em] text-[#1D1D1F] dark:text-white">
               SI-ORMAS

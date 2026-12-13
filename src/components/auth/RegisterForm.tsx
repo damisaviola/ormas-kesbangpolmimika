@@ -109,7 +109,7 @@ export default function RegisterForm() {
         </>
       }
       leftDescription="Buat akun pengguna terlebih dahulu. Pendaftaran dan pengajuan data Ormas dilakukan langsung setelah masuk ke dashboard."
-      maxWidthClass="max-w-[460px] lg:max-w-none"
+      maxWidthClass="max-w-[420px]"
     >
       <div>
         <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.028em] leading-tight text-[#1D1D1F] dark:text-white font-heading">
@@ -133,43 +133,45 @@ export default function RegisterForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <div className="space-y-1.5">
-          <label htmlFor="register-name" className={AUTH_LABEL_CLASS}>
-            Nama Lengkap <span className="text-[#FF3B30]">*</span>
-          </label>
-          <input
-            id="register-name"
-            type="text"
-            autoComplete="name"
-            required
-            value={nama}
-            onChange={(e) => setNama(e.target.value)}
-            placeholder="Nama lengkap"
-            className={AUTH_INPUT_CLASS}
-          />
-        </div>
+      <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label htmlFor="register-name" className={AUTH_LABEL_CLASS}>
+              Nama Lengkap <span className="text-[#FF3B30]">*</span>
+            </label>
+            <input
+              id="register-name"
+              type="text"
+              autoComplete="name"
+              required
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+              placeholder="Nama lengkap"
+              className={AUTH_INPUT_CLASS}
+            />
+          </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="register-username" className={AUTH_LABEL_CLASS}>
-            Nama Pengguna <span className="text-[#FF3B30]">*</span>
-          </label>
-          <input
-            id="register-username"
-            type="text"
-            autoComplete="username"
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="contoh: pengurus.ormas"
-            className={AUTH_INPUT_CLASS}
-          />
+          <div className="space-y-1.5">
+            <label htmlFor="register-username" className={AUTH_LABEL_CLASS}>
+              Nama Pengguna <span className="text-[#FF3B30]">*</span>
+            </label>
+            <input
+              id="register-username"
+              type="text"
+              autoComplete="username"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="pengurus.ormas"
+              className={AUTH_INPUT_CLASS}
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label htmlFor="register-email" className={AUTH_LABEL_CLASS}>
-              Surel <span className="text-[#FF3B30]">*</span>
+              Email <span className="text-[#FF3B30]">*</span>
             </label>
             <input
               id="register-email"

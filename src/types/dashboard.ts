@@ -7,6 +7,8 @@ export type StatusPengajuan =
   | 'ditangguhkan'
   | 'menunggu'
   | 'proses'
+  | 'revisi'
+  | 'perlu_revisi'
   | 'disetujui'
   | 'Disiapkan'
   | 'Diajukan'
@@ -135,6 +137,25 @@ export interface PembinaanItem {
   tindakLanjut: string | null;
   status: 'diajukan' | 'diproses' | 'selesai';
   createdAt: string;
+}
+
+export interface KegiatanOrmasItem {
+  id: string;
+  ormasId: string;
+  namaOrmas: string;
+  userEmail?: string | null;
+  judulKegiatan: string;
+  kategoriKegiatan: string;
+  tanggalKegiatan: string;
+  lokasi: string;
+  jumlahPeserta: number;
+  penanggungJawab: string | null;
+  deskripsi: string;
+  fotoDokumentasi: string | null;
+  status: 'dilaporkan' | 'diterima' | 'perlu_perbaikan';
+  catatanVerifikator: string | null;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface LogCetakItem {

@@ -220,7 +220,7 @@ export default function ProfilPage() {
 
             <div className="space-y-1.5">
               <label className="block text-[12px] font-medium text-[#1D1D1F] dark:text-white">
-                Email Kedinasan
+                Email
               </label>
               <input
                 type="email"

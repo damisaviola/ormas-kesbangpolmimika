@@ -42,7 +42,6 @@ export default function DatabasePenggunaPage() {
     email: string;
     nip: string;
     role: string;
-    instansi: string;
     namaOrmas: string;
     singkatan: string;
     telepon: string;
@@ -53,7 +52,6 @@ export default function DatabasePenggunaPage() {
     email: '',
     nip: '',
     role: 'superadmin',
-    instansi: 'Badan Kesbangpol Kabupaten Mimika',
     namaOrmas: '',
     singkatan: '',
     telepon: '',
@@ -163,14 +161,14 @@ export default function DatabasePenggunaPage() {
   const handleExportCsv = () => {
     const timestamp = new Date().toISOString().slice(0, 10);
     if (activeTab === 'admin') {
-      const headers = ['No', 'ID', 'Nama Petugas', 'NIP', 'Email Kedinasan', 'Peran Otoritas', 'Instansi', 'Status Akun', 'Terakhir Login'];
+      const headers = ['No', 'ID', 'Nama Petugas', 'NIP', 'Email', 'Peran Otoritas', 'Instansi', 'Status Akun', 'Terakhir Login'];
       const rows = filteredAdminUsers.map((u, i) => [
         i + 1,
         u.id,
         u.nama,
         u.nip || '-',
         u.email,
-        u.rawRole === 'verifikator' ? 'Verifikator Berkas' : 'Superadmin Kesbangpol',
+        'Superadmin',
         u.instansi || 'Badan Kesbangpol Kabupaten Mimika',
         u.status,
         u.terakhirLogin || '-',
@@ -222,18 +220,18 @@ export default function DatabasePenggunaPage() {
   // Handle Print PDF
   const handlePrintPdf = () => {
     if (activeTab === 'admin') {
-      const headers = ['Nama Petugas', 'NIP', 'Email Kedinasan', 'Peran Otoritas', 'Status', 'Terakhir Login'];
+      const headers = ['Nama Petugas', 'NIP', 'Email', 'Peran Otoritas', 'Status', 'Terakhir Login'];
       const rows = filteredAdminUsers.map((u) => [
         u.nama,
         u.nip || '-',
         u.email,
-        u.rawRole === 'verifikator' ? 'Verifikator' : 'Superadmin',
+        'Superadmin',
         u.status,
         u.terakhirLogin || '-',
       ]);
       printReportPdf({
-        title: 'LAPORAN DATA ADMINISTRATOR & PETUGAS KESBANGPOL',
-        subtitle: 'Daftar Aparatur Sipil & Petugas Verifikator Portal SI-ORMAS Kab. Mimika',
+        title: 'LAPORAN DATA ADMINISTRATOR KESBANGPOL',
+        subtitle: 'Daftar Akun Superadmin Portal SI-ORMAS Kab. Mimika',
         headers,
         rows,
         keteranganFilter: `Total: ${filteredAdminUsers.length} Petugas Terdata`,
@@ -324,7 +322,7 @@ export default function DatabasePenggunaPage() {
         nip: addAccountType === 'admin' ? newUser.nip.trim() : null,
         instansi:
           addAccountType === 'admin'
-            ? newUser.instansi.trim() || 'Badan Kesbangpol Kabupaten Mimika'
+            ? 'Badan Kesbangpol Kabupaten Mimika'
             : newUser.namaOrmas.trim(),
         namaOrmas: addAccountType === 'ormas' ? newUser.namaOrmas.trim() : null,
         telepon: newUser.telepon.trim() || null,
@@ -348,7 +346,6 @@ export default function DatabasePenggunaPage() {
         email: '',
         nip: '',
         role: 'superadmin',
-        instansi: 'Badan Kesbangpol Kabupaten Mimika',
         namaOrmas: '',
         singkatan: '',
         telepon: '',
@@ -538,7 +535,7 @@ export default function DatabasePenggunaPage() {
         >
           <p className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">Admin Kesbangpol</p>
           <p className="mt-2 text-[28px] font-semibold text-[#1D1D1F] dark:text-white tracking-[-0.03em] tabular-nums leading-none">{adminCount}</p>
-          <p className="mt-2 text-[11px] text-[#86868B]">Petugas &amp; Verifikator Pendaftaran</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Akun Superadmin (Akses Penuh)</p>
         </button>
 
         <button
@@ -676,7 +673,7 @@ export default function DatabasePenggunaPage() {
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2.5">
               <h2 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                Administrator & Petugas Verifikator
+                Administrator (Superadmin)
               </h2>
               <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-black/[0.05] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]">
                 {filteredAdminUsers.length}
@@ -755,12 +752,17 @@ export default function DatabasePenggunaPage() {
                             <p className="text-[11px] text-[#86868B] mt-0.5">Daftar: {u.tanggalDaftar || '-'}</p>
                           </td>
                           <td className="py-3.5 px-4 text-center">
-                            <div className="flex flex-col items-center gap-1">
+                            <div className="flex flex-col items-center gap-1.5">
                               <TableBadge status={u.status} />
                               <button
+                                type="button"
                                 onClick={() => handleToggleStatus(u)}
                                 title={u.status === 'aktif' ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}
-                                className="text-[11px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white transition-colors cursor-pointer"
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                                  u.status === 'aktif'
+                                    ? 'bg-[#FF3B30]/[0.08] text-[#D70015] border-[#FF3B30]/25 hover:bg-[#FF3B30]/[0.15] dark:bg-[#FF453A]/15 dark:text-[#FF6961] dark:border-[#FF453A]/30'
+                                    : 'bg-[#34C759]/12 text-[#1D7F38] border-[#34C759]/30 hover:bg-[#34C759]/20 dark:bg-[#30D158]/15 dark:text-[#30D158] dark:border-[#30D158]/30'
+                                }`}
                               >
                                 {u.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}
                               </button>
@@ -939,9 +941,10 @@ export default function DatabasePenggunaPage() {
                             <p className="text-[11px] text-[#86868B] mt-0.5">Daftar: {u.tanggalDaftar || '-'}</p>
                           </td>
                           <td className="py-3.5 px-4 text-center">
-                            <div className="flex flex-col items-center gap-1">
+                            <div className="flex flex-col items-center gap-1.5">
                               <TableBadge status={u.status} />
                               <button
+                                type="button"
                                 onClick={() => handleToggleStatus(u)}
                                 title={
                                   u.status === 'aktif'
@@ -950,10 +953,12 @@ export default function DatabasePenggunaPage() {
                                     ? 'Setujui & Aktifkan Akun Pengurus'
                                     : 'Aktifkan Akun Ormas'
                                 }
-                                className={`text-[11px] transition-colors cursor-pointer ${
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                                   u.status === 'menunggu'
-                                    ? 'px-2 py-0.5 rounded-full font-medium bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF] hover:bg-[#0071E3]/15'
-                                    : 'text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white'
+                                    ? 'bg-[#0071E3] text-white border-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:border-[#0A84FF] shadow-2xs'
+                                    : u.status === 'aktif'
+                                    ? 'bg-[#FF3B30]/[0.08] text-[#D70015] border-[#FF3B30]/25 hover:bg-[#FF3B30]/[0.15] dark:bg-[#FF453A]/15 dark:text-[#FF6961] dark:border-[#FF453A]/30'
+                                    : 'bg-[#34C759]/12 text-[#1D7F38] border-[#34C759]/30 hover:bg-[#34C759]/20 dark:bg-[#30D158]/15 dark:text-[#30D158] dark:border-[#30D158]/30'
                                 }`}
                               >
                                 {u.status === 'aktif'
@@ -1098,12 +1103,12 @@ export default function DatabasePenggunaPage() {
                 </div>
                 <div>
                   <label className={APPLE_MODAL_LABEL}>
-                    Email Kedinasan <span className="text-[#FF3B30]">*</span>
+                    Email <span className="text-[#FF3B30]">*</span>
                   </label>
                   <input
                     type="email"
                     required
-                    placeholder="petugas@mimikakab.go.id"
+                    placeholder="nama@email.com"
                     value={newUser.email}
                     onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
                     className={APPLE_MODAL_INPUT}
@@ -1111,29 +1116,15 @@ export default function DatabasePenggunaPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className={APPLE_MODAL_LABEL}>Kewenangan Akun</label>
-                  <select
-                    value={newUser.role}
-                    onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
-                    className={`${APPLE_MODAL_SELECT} font-medium`}
-                  >
-                    <option value="superadmin">Admin Aplikasi (Superadmin)</option>
-                    <option value="kepala_badan">Kepala Badan</option>
-                    <option value="kepala_bidang">Kepala Bidang</option>
-                    <option value="verifikator">Operator / Petugas Ormas</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={APPLE_MODAL_LABEL}>Satuan Kerja</label>
-                  <input
-                    type="text"
-                    value={newUser.instansi}
-                    onChange={(e) => setNewUser({ ...newUser, instansi: e.target.value })}
-                    className={APPLE_MODAL_INPUT}
-                  />
-                </div>
+              <div>
+                <label className={APPLE_MODAL_LABEL}>Kewenangan Akun</label>
+                <select
+                  value="superadmin"
+                  onChange={() => setNewUser({ ...newUser, role: 'superadmin' })}
+                  className={`${APPLE_MODAL_SELECT} font-medium`}
+                >
+                  <option value="superadmin">Superadmin (Semua Hak Akses)</option>
+                </select>
               </div>
             </>
           ) : (
@@ -1324,21 +1315,21 @@ export default function DatabasePenggunaPage() {
               </div>
             </div>
 
-            <div>
-              <label className={APPLE_MODAL_LABEL}>
-                {isAdminAccount(selectedUserForEdit)
-                  ? 'Satuan Kerja / Instansi'
-                  : 'Nama Organisasi Kemasyarakatan'}
-              </label>
-              <input
-                type="text"
-                value={selectedUserForEdit.instansi || ''}
-                onChange={(e) =>
-                  setSelectedUserForEdit({ ...selectedUserForEdit, instansi: e.target.value })
-                }
-                className={APPLE_MODAL_INPUT}
-              />
-            </div>
+            {!isAdminAccount(selectedUserForEdit) && (
+              <div>
+                <label className={APPLE_MODAL_LABEL}>
+                  Nama Organisasi Kemasyarakatan
+                </label>
+                <input
+                  type="text"
+                  value={selectedUserForEdit.instansi || ''}
+                  onChange={(e) =>
+                    setSelectedUserForEdit({ ...selectedUserForEdit, instansi: e.target.value })
+                  }
+                  className={APPLE_MODAL_INPUT}
+                />
+              </div>
+            )}
 
             <div>
               <label className={APPLE_MODAL_LABEL}>Status Akun</label>
@@ -1419,14 +1410,14 @@ export default function DatabasePenggunaPage() {
       >
         {selectedUserForDetail && (
           <dl className={APPLE_MODAL_GROUP}>
-            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-              <dt className="text-[#86868B]">
-                {isAdminAccount(selectedUserForDetail) ? 'Satuan Kerja' : 'Organisasi Kemasyarakatan'}
-              </dt>
-              <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
-                {selectedUserForDetail.ormasNama || selectedUserForDetail.instansi || '-'}
-              </dd>
-            </div>
+            {!isAdminAccount(selectedUserForDetail) && (
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <dt className="text-[#86868B]">Organisasi Kemasyarakatan</dt>
+                <dd className="font-medium text-[#1D1D1F] dark:text-white sm:text-right">
+                  {selectedUserForDetail.ormasNama || selectedUserForDetail.instansi || '-'}
+                </dd>
+              </div>
+            )}
 
             {isAdminAccount(selectedUserForDetail) ? (
               <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">

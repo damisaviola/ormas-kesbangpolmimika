@@ -251,22 +251,15 @@ export async function POST(req: NextRequest) {
     }
 
     const isTargetAdmin = (STAFF_ROLES as readonly string[]).includes(role.toLowerCase());
-    const normalizeStaffRole = (val?: string | null) => {
-      const clean = String(val || '').toLowerCase();
-      if (clean === 'kepala_badan' || clean === 'kepala_bidang' || clean === 'verifikator') {
-        return clean;
-      }
-      return 'superadmin';
-    };
 
     if (isTargetAdmin) {
-      // Simpan ke tabel `admin_kesbangpol`
+      // Simpan ke tabel `admin_kesbangpol` dengan role tunggal superadmin (akses penuh)
       const newAdmin = await prisma.adminKesbangpol.create({
         data: {
           nama,
           email: cleanEmail,
           password: password,
-          role: normalizeStaffRole(role),
+          role: 'superadmin',
           status: 'aktif',
           instansi: instansi || 'Badan Kesbangpol Kabupaten Mimika',
           telepon,
@@ -354,12 +347,7 @@ export async function PUT(req: NextRequest) {
       if (nama) updateData.nama = nama;
       if (email) updateData.email = email;
       if (role) {
-        const cleanRole = role.toLowerCase();
-        updateData.role = ['superadmin', 'kepala_badan', 'kepala_bidang', 'verifikator'].includes(
-          cleanRole
-        )
-          ? cleanRole
-          : 'superadmin';
+        updateData.role = 'superadmin';
       }
       if (status) updateData.status = status;
       if (instansi) updateData.instansi = instansi;

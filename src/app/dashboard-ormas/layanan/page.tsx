@@ -210,7 +210,7 @@ export default function OrmasLayananPengaduanPage() {
               target="_blank"
               className="text-[12px] font-medium text-[#0071E3] hover:underline"
             >
-              Buka Verifikasi QR Digital &nearr;
+              Buka Verifikasi QR Digital ↗
             </Link>
           </div>
         </div>

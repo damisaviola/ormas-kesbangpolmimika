@@ -1907,40 +1907,195 @@ export default function OrmasOrganisasiPage() {
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {[
-              { role: 'Ketua Umum', label: 'Nama Lengkap Ketua', value: ketuaNama, setter: setKetuaNama },
-              { role: 'Sekretaris', label: 'Nama Lengkap Sekretaris', value: sekretarisNama, setter: setSekretarisNama },
-              { role: 'Bendahara', label: 'Nama Lengkap Bendahara', value: bendaharaNama, setter: setBendaharaNama },
-            ].map((item) => (
-              <div
-                key={item.role}
-                className={`${APPLE_INNER_CARD_CLASS} flex flex-col sm:flex-row sm:items-end justify-between gap-3`}
-              >
-                <div className="flex-1 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
-                      {item.role}
-                    </span>
-                  </div>
-                  <label className={APPLE_MODAL_LABEL}>{item.label}</label>
-                  <input
-                    type="text"
-                    value={item.value}
-                    onChange={(e) => item.setter(e.target.value)}
-                    placeholder={`Masukkan nama lengkap ${item.role.toLowerCase()}`}
-                    className={APPLE_MODAL_INPUT}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleSavePengurus(item.role, item.value)}
-                  className={`${APPLE_MODAL_BTN_PRIMARY} w-full sm:w-auto shrink-0`}
+              {
+                role: 'Ketua Umum',
+                label: 'Nama Lengkap Ketua',
+                ktpId: 'ktp_ketua',
+                ktpTitle: 'Foto KTP Ketua',
+                value: ketuaNama,
+                setter: setKetuaNama,
+              },
+              {
+                role: 'Sekretaris',
+                label: 'Nama Lengkap Sekretaris',
+                ktpId: 'ktp_sekretaris',
+                ktpTitle: 'Foto KTP Sekretaris',
+                value: sekretarisNama,
+                setter: setSekretarisNama,
+              },
+              {
+                role: 'Bendahara',
+                label: 'Nama Lengkap Bendahara',
+                ktpId: 'ktp_bendahara',
+                ktpTitle: 'Foto KTP Bendahara',
+                value: bendaharaNama,
+                setter: setBendaharaNama,
+              },
+            ].map((item) => {
+              const ktpDetail = docDetails[item.ktpId];
+              const isKtpUploaded = Boolean(uploadedDocs[item.ktpId] || ktpDetail);
+              const isKtpUploading = uploadingDocId === item.ktpId;
+              const ktpStatusMeta = getDokumenStatusMeta(
+                ktpDetail?.statusUnggah || (isKtpUploaded ? 'sudah_unggah' : 'belum_unggah')
+              );
+
+              return (
+                <div
+                  key={item.role}
+                  className={`${APPLE_INNER_CARD_CLASS} space-y-4`}
                 >
-                  Simpan
-                </button>
-              </div>
-            ))}
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div className="flex-1 space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                          {item.role}
+                        </span>
+                      </div>
+                      <label className={APPLE_MODAL_LABEL}>{item.label}</label>
+                      <input
+                        type="text"
+                        value={item.value}
+                        onChange={(e) => item.setter(e.target.value)}
+                        placeholder={`Masukkan nama lengkap ${item.role.toLowerCase()}`}
+                        className={APPLE_MODAL_INPUT}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSavePengurus(item.role, item.value)}
+                      className={`${APPLE_MODAL_BTN_PRIMARY} w-full sm:w-auto shrink-0`}
+                    >
+                      Simpan
+                    </button>
+                  </div>
+
+                  {/* Form Upload Foto KTP Pengurus Inti */}
+                  <div className="pt-3.5 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[12.5px] font-semibold text-[#1D1D1F] dark:text-white">
+                          {item.ktpTitle}
+                        </p>
+                        <p className="text-[11px] text-[#86868B] dark:text-[#98989D]">
+                          Unggah foto atau scan KTP yang jelas terbaca (JPG, PNG, WEBP, atau PDF, maks. 5 MB).
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
+                          ktpStatusMeta.status === 'terverifikasi'
+                            ? 'bg-[#34C759]/12 text-[#1D8337] dark:bg-[#30D158]/15 dark:text-[#30D158]'
+                            : ktpStatusMeta.status === 'perlu_revisi'
+                            ? 'bg-[#FF3B30]/12 text-[#D70015] dark:bg-[#FF453A]/15 dark:text-[#FF6961]'
+                            : ktpStatusMeta.status === 'sudah_unggah'
+                            ? 'bg-[#FF9F0A]/14 text-[#B26A00] dark:bg-[#FF9F0A]/20 dark:text-[#FFB340]'
+                            : 'bg-black/[0.05] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#98989D]'
+                        }`}
+                      >
+                        {isKtpUploaded ? ktpStatusMeta.label : 'Belum Diunggah'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.08]">
+                      {ktpDetail ? (
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          {ktpDetail.fileUrl && isImageDocument(ktpDetail.format, ktpDetail.namaFile) ? (
+                            <a
+                              href={ktpDetail.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-12 h-9 rounded-lg overflow-hidden bg-[#F5F5F7] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08] shrink-0"
+                              title="Lihat Foto KTP ukuran penuh"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={ktpDetail.fileUrl}
+                                alt={item.ktpTitle}
+                                className="w-full h-full object-cover"
+                              />
+                            </a>
+                          ) : (
+                            <span className="w-9 h-9 rounded-lg bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] text-[10px] font-semibold flex items-center justify-center shrink-0">
+                              {ktpDetail.format || 'FILE'}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1 text-[11px]">
+                            <p className="truncate font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                              {ktpDetail.namaFile}
+                            </p>
+                            <p className="text-[#86868B] dark:text-[#98989D] tabular-nums mt-0.5">
+                              {ktpDetail.originalSizeFormatted && ktpDetail.compressedSizeFormatted
+                                ? `${ktpDetail.originalSizeFormatted} → ${ktpDetail.compressedSizeFormatted}${ktpDetail.ratio ? ` (Hemat ${ktpDetail.ratio})` : ''}`
+                                : 'Tersimpan di database'}
+                            </p>
+                            {ktpDetail.catatanVerifikator && (
+                              <p className="text-[10.5px] text-[#0071E3] dark:text-[#0A84FF] mt-0.5">
+                                Catatan Verifikator: {ktpDetail.catatanVerifikator}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[12px] text-[#86868B] dark:text-[#98989D]">
+                          Belum ada foto KTP yang diunggah untuk {item.role}.
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        {ktpDetail?.fileUrl && (
+                          <a
+                            href={ktpDetail.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 text-[11px] font-medium text-[#1D1D1F] dark:text-white bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border border-black/[0.06] dark:border-white/[0.08] rounded-full transition-colors"
+                          >
+                            Lihat
+                          </a>
+                        )}
+                        {isKtpUploaded && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteDocument(item.ktpId, item.ktpTitle, false)}
+                            className="px-3 py-1.5 text-[11px] font-medium text-[#D70015] dark:text-[#FF6961] bg-[#FF3B30]/10 hover:bg-[#FF3B30]/15 rounded-full transition-colors cursor-pointer"
+                          >
+                            Hapus
+                          </button>
+                        )}
+                        <label
+                          className={`px-3.5 py-1.5 text-[11px] font-medium rounded-full transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                            isKtpUploaded
+                              ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/[0.1] hover:bg-black/[0.03] dark:hover:bg-white/[0.1]'
+                              : 'bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#2094FF] text-white'
+                          }`}
+                        >
+                          <span>
+                            {isKtpUploading
+                              ? 'Mengompresi...'
+                              : isKtpUploaded
+                              ? 'Ganti Foto KTP'
+                              : 'Unggah Foto KTP'}
+                          </span>
+                          <input
+                            type="file"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf"
+                            disabled={isKtpUploading}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                handleFileUpload(item.ktpId, item.ktpTitle, file, false);
+                              }
+                              e.target.value = '';
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-col sm:flex-row justify-between gap-2.5">
