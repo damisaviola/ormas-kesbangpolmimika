@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { getServerSession } from "@/lib/session";
+import { isKesbangpolStaffRole } from "@/lib/menosidak";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import ServiceInfoSection from "@/components/ServiceInfoSection";
@@ -96,7 +98,16 @@ async function getOrmasFromDatabase(): Promise<OrmasItem[]> {
 }
 
 export default async function Home() {
-  const ormasList = await getOrmasFromDatabase();
+  const [ormasList, session] = await Promise.all([
+    getOrmasFromDatabase(),
+    getServerSession(),
+  ]);
+
+  const dashboardHref = session
+    ? session.userType === "admin" || isKesbangpolStaffRole(session.role)
+      ? "/dashboard"
+      : "/dashboard-ormas"
+    : null;
 
   const total = ormasList.length;
   const resmi = ormasList.filter((item) => item.status === "Resmi").length;
@@ -108,7 +119,7 @@ export default async function Home() {
       <Navbar />
 
       {/* Hero Section */}
-      <HeroSection />
+      <HeroSection dashboardHref={dashboardHref} />
 
       {/* Tujuan Layanan & Informasi Pelayanan */}
       <ServiceInfoSection />

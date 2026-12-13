@@ -2,7 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { PUBLIC_CONTAINER_CLASS } from "@/lib/menosidak";
 
-export default function HeroSection() {
+interface HeroSectionProps {
+  dashboardHref?: string | null;
+}
+
+export default function HeroSection({ dashboardHref = null }: HeroSectionProps) {
   return (
     <section
       id="beranda"
@@ -50,19 +54,30 @@ export default function HeroSection() {
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center min-w-[138px] px-7 py-3 rounded-full bg-[#C8102E] hover:bg-[#B00E28] text-white font-medium text-[15px] tracking-[-0.01em]"
-            >
-              Login
-            </Link>
+            {dashboardHref ? (
+              <Link
+                href={dashboardHref}
+                className="inline-flex items-center justify-center min-w-[168px] px-8 py-3 rounded-full bg-[#C8102E] hover:bg-[#B00E28] text-white font-medium text-[15px] tracking-[-0.01em]"
+              >
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center min-w-[138px] px-7 py-3 rounded-full bg-[#C8102E] hover:bg-[#B00E28] text-white font-medium text-[15px] tracking-[-0.01em]"
+                >
+                  Login
+                </Link>
 
-            <Link
-              href="/register"
-              className="inline-flex items-center justify-center min-w-[138px] px-7 py-3 rounded-full bg-white/95 hover:bg-white text-[#C8102E] font-medium text-[15px] tracking-[-0.01em] border border-white/70"
-            >
-              Daftar
-            </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex items-center justify-center min-w-[138px] px-7 py-3 rounded-full bg-white/95 hover:bg-white text-[#C8102E] font-medium text-[15px] tracking-[-0.01em] border border-white/70"
+                >
+                  Daftar
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
