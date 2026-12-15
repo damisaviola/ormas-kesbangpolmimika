@@ -1,10 +1,16 @@
 'use server';
 
 import crypto from 'crypto';
+import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { clearServerSession, setServerSession } from '@/lib/session';
 import { matchLocalDemoAccount } from '@/lib/localDemoAuth';
+import {
+  checkLoginRateLimit,
+  clearLoginFailures,
+  recordLoginFailure,
+} from '@/lib/rateLimit';
 import { validateLoginInput, validateRegisterInput } from '@/lib/validation';
 
 export interface RegisterResult {
@@ -192,8 +198,36 @@ export async function loginUserAction(payload: {
     const { identifier: cleanIdentifier, password } = validated.data;
     const expectedType = payload.expectedUserType;
 
-    // 0. Akun demo lokal dari .env.local (aktif hanya bila LOCAL_DEMO_ENABLED=true)
-    const localDemoMatch = matchLocalDemoAccount(cleanIdentifier, password);
+    // Rate limiting brute-force (per IP & per akun, jendela 15 menit)
+    const reqHeaders = await headers();
+    const forwardedFor = reqHeaders.get('x-forwarded-for') || '';
+    const clientIp =
+      forwardedFor.split(',')[0]?.trim() ||
+      reqHeaders.get('x-real-ip')?.trim() ||
+      'unknown';
+    const ipKey = `ip:${clientIp}`;
+    const acctKey = `acct:${cleanIdentifier.toLowerCase()}`;
+
+    const ipLimit = checkLoginRateLimit(ipKey, 15);
+    if (!ipLimit.allowed) {
+      return {
+        success: false,
+        error: `Terlalu banyak percobaan masuk dari perangkat ini. Silakan coba lagi dalam ${ipLimit.retryAfterMinutes} menit.`,
+      };
+    }
+    const acctLimit = checkLoginRateLimit(acctKey, 7);
+    if (!acctLimit.allowed) {
+      return {
+        success: false,
+        error: `Terlalu banyak percobaan kata sandi salah untuk akun ini. Silakan coba lagi dalam ${acctLimit.retryAfterMinutes} menit.`,
+      };
+    }
+
+    // 0. Akun demo lokal dari .env.local (HANYA di luar produksi & bila LOCAL_DEMO_ENABLED=true)
+    const localDemoMatch =
+      process.env.NODE_ENV !== 'production'
+        ? matchLocalDemoAccount(cleanIdentifier, password)
+        : null;
     if (localDemoMatch) {
       if (expectedType && localDemoMatch.sessionUser.userType !== expectedType) {
         return {
@@ -233,11 +267,15 @@ export async function loginUserAction(payload: {
 
       const pwCheck = verifyPassword(password, adminUser.password);
       if (!pwCheck.valid) {
+        recordLoginFailure(ipKey);
+        recordLoginFailure(acctKey);
         return {
           success: false,
           error: 'Kata sandi yang Anda masukkan salah. Silakan coba lagi.',
         };
       }
+
+      clearLoginFailures(acctKey);
 
       // Update waktu login terakhir (+ auto-upgrade password legacy ke scrypt hash)
       await prisma.adminKesbangpol.update({
@@ -347,11 +385,15 @@ export async function loginUserAction(payload: {
 
       const pwCheck = verifyPassword(password, ormasUser.password);
       if (!pwCheck.valid) {
+        recordLoginFailure(ipKey);
+        recordLoginFailure(acctKey);
         return {
           success: false,
           error: 'Kata sandi yang Anda masukkan salah. Silakan coba lagi.',
         };
       }
+
+      clearLoginFailures(acctKey);
 
       // Update waktu login terakhir (+ auto-upgrade password legacy ke scrypt hash)
       await prisma.userPengajuan.update({
@@ -435,6 +477,8 @@ export async function loginUserAction(payload: {
       };
     }
 
+    recordLoginFailure(ipKey);
+    recordLoginFailure(acctKey);
     return {
       success: false,
       error: 'Akun dengan surel atau nama pengguna tersebut tidak ditemukan.',
