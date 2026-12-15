@@ -13,14 +13,14 @@ export default function Footer() {
         <span className="w-1/2 h-full bg-white/90" />
       </div>
 
-      {/* Matching Kantor Bupati Background Image */}
+      {/* Matching Kantor Bupati Background Image (Pre-blurred for 60fps scroll) */}
       <Image
-        src="/assets/pic/pemda.jpeg"
+        src="/assets/pic/pemda_blur.jpg"
         alt="Latar Gedung Pusat Pemerintahan Kabupaten Mimika"
         fill
         sizes="100vw"
-        quality={80}
-        className="object-cover object-center blur-[3px] scale-[1.03]"
+        quality={78}
+        className="object-cover object-center"
       />
 
       {/* Balanced Dark Apple Scrim for High Readability */}
@@ -34,7 +34,7 @@ export default function Footer() {
           <div className={`${PUBLIC_CONTAINER_CLASS} space-y-8 text-[13px]`}>
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-8 pb-8 border-b border-white/15">
               <div className="flex items-start gap-3.5">
-                <div className="inline-flex items-center gap-2 px-2.5 py-2 rounded-2xl bg-white/95 backdrop-blur-md ring-1 ring-white/40 shrink-0">
+                <div className="inline-flex items-center gap-2 px-2.5 py-2 rounded-2xl bg-white ring-1 ring-white/40 shrink-0">
                   <Image
                     src="/assets/pic/logo_kabupatenmimika_removebg.png"
                     alt="Lambang Kabupaten Mimika"

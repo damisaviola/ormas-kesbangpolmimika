@@ -15,13 +15,13 @@ export default function HeroSection({ dashboardHref = null }: HeroSectionProps) 
       {/* Full-Viewport Apple-Style Architectural Hero */}
       <div className="relative w-full h-[calc(100dvh-70px)] min-h-[520px] flex items-center justify-center overflow-hidden bg-[#1D1D1F]">
         <Image
-          src="/assets/pic/pemda.jpeg"
+          src="/assets/pic/pemda_blur.jpg"
           alt="Gedung Pusat Pemerintahan Kantor Bupati Kabupaten Mimika"
           fill
           priority
           sizes="100vw"
-          quality={85}
-          className="object-cover object-center blur-[3px] scale-[1.03] hero-bg-enter"
+          quality={82}
+          className="object-cover object-center hero-bg-enter"
         />
 
         {/* Smooth Balanced Apple Keynote Scrim */}

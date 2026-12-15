@@ -37,38 +37,33 @@ export default function Navbar() {
     : "/dashboard-ormas";
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
-        setActiveSection("kontak");
-        return;
-      }
+    const sections = ["beranda", "layanan", "statistik", "daftar-ormas", "kontak"];
+    const elements = sections
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
 
-      const sections = ["beranda", "layanan", "statistik", "daftar-ormas", "kontak"];
-      const scrollPos = window.scrollY + 140;
+    if (elements.length === 0) return;
 
-      for (const section of sections) {
-        const el = document.getElementById(section);
-        if (el) {
-          const top = el.offsetTop;
-          const height = el.offsetHeight;
-          if (scrollPos >= top && scrollPos < top + height) {
-            setActiveSection(section);
-            break;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
           }
         }
+      },
+      {
+        rootMargin: "-25% 0px -60% 0px",
+        threshold: 0,
       }
-    };
+    );
 
-    const rafId = window.requestAnimationFrame(handleScroll);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", handleScroll);
-    };
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
   }, []);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 w-full h-[68px] bg-white/95 backdrop-blur-xl text-[#1D1D1F] border-t-2 border-t-[#C8102E] border-b border-black/[0.08]">
+    <header className="fixed top-0 left-0 right-0 z-50 w-full h-[68px] bg-white text-[#1D1D1F] border-t-2 border-t-[#C8102E] border-b border-black/[0.08]">
       <div className={`${PUBLIC_CONTAINER_CLASS} h-full flex items-center justify-between gap-4`}>
         {/* Brand Lockup */}
         <a href="#beranda" className="flex items-center gap-2.5 min-w-0 shrink-0">

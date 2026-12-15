@@ -66,15 +66,15 @@ export default function RevealOnScroll({
   const getInitialClass = () => {
     switch (animation) {
       case 'fade-up':
-        return 'translate-y-8 opacity-0';
+        return 'translate-y-4 opacity-0';
       case 'fade-down':
-        return '-translate-y-8 opacity-0';
+        return '-translate-y-4 opacity-0';
       case 'fade-left':
-        return '-translate-x-8 opacity-0';
+        return '-translate-x-4 opacity-0';
       case 'fade-right':
-        return 'translate-x-8 opacity-0';
+        return 'translate-x-4 opacity-0';
       case 'zoom-in':
-        return 'scale-95 opacity-0';
+        return 'scale-[0.98] opacity-0';
       case 'fade':
       default:
         return 'opacity-0';
@@ -83,7 +83,7 @@ export default function RevealOnScroll({
 
   const activeClass = isVisible
     ? 'translate-y-0 translate-x-0 scale-100 opacity-100'
-    : getInitialClass();
+    : `${getInitialClass()} will-change-[transform,opacity]`;
 
   return (
     <Component
@@ -92,7 +92,7 @@ export default function RevealOnScroll({
         transitionDuration: `${duration}ms`,
         transitionDelay: `${delay}ms`,
       }}
-      className={`transform-gpu transition-all ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity] ${activeClass} ${className}`}
+      className={`transition-[transform,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] ${activeClass} ${className}`}
     >
       {children}
     </Component>
