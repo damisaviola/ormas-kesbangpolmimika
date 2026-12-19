@@ -180,6 +180,9 @@ function formatWaktuLoginWit(): string {
   });
 }
 
+const INVALID_CREDENTIALS_MESSAGE =
+  'Surel/nama pengguna atau kata sandi yang Anda masukkan salah.';
+
 export async function loginUserAction(payload: {
   username: string;
   password: string;
@@ -271,7 +274,7 @@ export async function loginUserAction(payload: {
         recordLoginFailure(acctKey);
         return {
           success: false,
-          error: 'Kata sandi yang Anda masukkan salah. Silakan coba lagi.',
+          error: INVALID_CREDENTIALS_MESSAGE,
         };
       }
 
@@ -389,7 +392,7 @@ export async function loginUserAction(payload: {
         recordLoginFailure(acctKey);
         return {
           success: false,
-          error: 'Kata sandi yang Anda masukkan salah. Silakan coba lagi.',
+          error: INVALID_CREDENTIALS_MESSAGE,
         };
       }
 
@@ -481,7 +484,7 @@ export async function loginUserAction(payload: {
     recordLoginFailure(acctKey);
     return {
       success: false,
-      error: 'Akun dengan surel atau nama pengguna tersebut tidak ditemukan.',
+      error: INVALID_CREDENTIALS_MESSAGE,
     };
   } catch (error) {
     console.error('Kesalahan saat login ke database:', error);
