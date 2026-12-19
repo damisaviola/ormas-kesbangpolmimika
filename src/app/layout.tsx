@@ -100,14 +100,29 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const gaMeasurementId =
-    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-JTDNT4KMZW";
+  const rawGaId = (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-JTDNT4KMZW").trim();
+  const gaMeasurementId = /^G-[A-Z0-9]+$/i.test(rawGaId) ? rawGaId : "";
 
   return (
     <html
       lang="id"
       className={`${inter.variable} font-sans h-full antialiased scroll-smooth`}
     >
+      <head>
+        {gaMeasurementId ? (
+          <>
+            <script
+              async
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+            />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${gaMeasurementId}');`,
+              }}
+            />
+          </>
+        ) : null}
+      </head>
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 font-sans">
         {gaMeasurementId ? <GoogleAnalytics measurementId={gaMeasurementId} /> : null}
         {children}
